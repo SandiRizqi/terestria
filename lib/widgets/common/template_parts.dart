@@ -257,3 +257,61 @@ class FormSectionLabel extends StatelessWidget {
     );
   }
 }
+
+/// Kartu template pembungkus beberapa tile (mis. bagian Settings): putih,
+/// radius 18, garis tipis. Berupa `Material` sehingga riak sentuh
+/// `ListTile` terlihat dan sudut terpotong rapi.
+class TemplateGroupCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry margin;
+  final EdgeInsetsGeometry? padding;
+
+  const TemplateGroupCard({
+    super.key,
+    required this.child,
+    this.margin = EdgeInsets.zero,
+    this.padding,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: margin,
+      child: Material(
+        color: AppTheme.cardBackground,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(_cardRadius),
+          side: BorderSide(color: Colors.grey.shade200),
+        ),
+        child: padding == null ? child : Padding(padding: padding!, child: child),
+      ),
+    );
+  }
+}
+
+/// Judul kelompok kecil berhuruf kapital abu ("ACCOUNT", "BASIC", …).
+class TemplateSectionLabel extends StatelessWidget {
+  final String text;
+  final EdgeInsetsGeometry padding;
+
+  const TemplateSectionLabel(
+    this.text, {
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(20, 0, 20, 10),
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: padding,
+        child: Text(
+          text.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+            color: AppTheme.textSecondary,
+          ),
+        ),
+      );
+}

@@ -6,6 +6,7 @@ import '../../services/background/background_tracking_service.dart';
 import '../../services/settings_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/backup/backup_actions.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../widgets/settings/diagnostic_log_section.dart';
 import 'gps_settings_screen.dart';
 
@@ -110,23 +111,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Settings')),
+        backgroundColor: AppTheme.scaffoldBackground,
+        appBar: templateAppBar(context, title: 'Settings'),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Settings', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5)),
-        elevation: 0,
-        backgroundColor: AppTheme.primaryGreen,
+      appBar: templateAppBar(
+        context,
+        title: 'Settings',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.restore_rounded),
+          TileIconButton(
+            icon: Icons.restore_rounded,
             tooltip: 'Reset to Defaults',
             onPressed: _showResetDialog,
           ),
+          const SizedBox(width: 16),
         ],
       ),
       body: SafeArea(
@@ -134,13 +136,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             _buildHeader(),
-            const SizedBox(height: 16),
 
             // Appearance Section
             _buildSectionTitle('Appearance'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: _buildDarkModeTile(),
             ),
 
@@ -148,9 +148,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // Photo Section
             _buildSectionTitle('Photo'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: _buildPhotoWatermarkTile(),
             ),
 
@@ -158,9 +157,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // Data Collection Section
             _buildSectionTitle('Data Collection'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: Column(
                 children: [
                   _buildSliderTile(
@@ -214,9 +212,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // Measurement Units Section
             _buildSectionTitle('Measurement Units'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: Column(
                 children: [
                   _buildAreaUnitTile(),
@@ -230,9 +227,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             
             // Map Colors Section
             _buildSectionTitle('Map Colors'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: Column(
                 children: [
                   _buildColorTile(
@@ -284,9 +280,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             
             // Map Appearance Section
             _buildSectionTitle('Map Appearance'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: Column(
                 children: [
                   _buildSliderTile(
@@ -335,9 +330,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             
             // PDF Settings Section
             _buildSectionTitle('PDF Processing'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: _buildPdfDpiTile(),
             ),
 
@@ -345,9 +339,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // GPS / Location Section
             _buildSectionTitle('Location'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: ListTile(
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -377,9 +370,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // Cadangan data lokal (ZIP) — sama dengan opsi di dialog logout.
             _buildSectionTitle('Data'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: Builder(
                 // Context tile sendiri → share sheet berasal dari tile ini.
                 builder: (tileContext) => ListTile(
@@ -422,53 +414,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Kalimat pengantar (dulu banner hijau "App Preferences").
   Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: AppTheme.primaryGreen,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'App Preferences',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.5,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Customize units, colors, and appearance',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-            ),
-          ),
-        ],
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(20, 4, 20, 18),
+      child: Text(
+        'Customize units, colors, and appearance',
+        style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: AppTheme.primaryColor,
-          letterSpacing: 0.5,
-        ),
-      ),
-    );
-  }
+  Widget _buildSectionTitle(String title) => TemplateSectionLabel(title);
 
   Widget _buildDarkModeTile() {
     return SwitchListTile(
@@ -793,10 +750,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildPreviewCard() {
-    return Container(
+    return TemplateGroupCard(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(20),
-      decoration: AppTheme.getCardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -4,6 +4,7 @@ import '../../models/settings/gps_settings.dart';
 import '../../services/gps_settings_service.dart';
 import '../../services/location_service_v2.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../utils/ui_feedback.dart';
 
 /// Layar pengaturan tuning GPS. Kontrol dasar tampil langsung; sisanya di balik
@@ -72,23 +73,24 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('GPS & Location Accuracy')),
+        backgroundColor: AppTheme.scaffoldBackground,
+        appBar: templateAppBar(context, title: 'GPS & Location Accuracy'),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        title: const Text('GPS & Location Accuracy',
-            style: TextStyle(fontWeight: FontWeight.w700)),
+      appBar: templateAppBar(
+        context,
+        title: 'GPS & Location Accuracy',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.restore_rounded),
+          TileIconButton(
+            icon: Icons.restore_rounded,
             tooltip: 'Reset to defaults',
             onPressed: _reset,
           ),
+          const SizedBox(width: 16),
         ],
       ),
       body: SafeArea(
@@ -142,9 +144,8 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
               ),
             ]),
             _sectionTitle('Advanced'),
-            Container(
+            TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: AppTheme.getCardDecoration,
               child: Material(
                 type: MaterialType.transparency,
                 child: ExpansionTile(
@@ -306,14 +307,17 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-              child: ElevatedButton.icon(
+              child: FilledButton.icon(
                 onPressed: _restartTracking,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Restart tracking now'),
-                style: ElevatedButton.styleFrom(
+                label: const Text('Restart tracking now',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.primaryGreen,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                 ),
               ),
             ),
@@ -331,19 +335,11 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
     );
   }
 
-  Widget _sectionTitle(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-        child: Text(t,
-            style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AppTheme.primaryColor,
-                letterSpacing: 0.5)),
-      );
+  Widget _sectionTitle(String t) => TemplateSectionLabel(t,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 10));
 
-  Widget _card(List<Widget> children) => Container(
+  Widget _card(List<Widget> children) => TemplateGroupCard(
         margin: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: AppTheme.getCardDecoration,
         child: Material(
           type: MaterialType.transparency,
           child: Column(children: children),

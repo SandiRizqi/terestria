@@ -7,6 +7,8 @@ import 'package:geoform_app/services/layer_service.dart';
 import 'package:geoform_app/models/user_model.dart';
 import 'package:geoform_app/screens/profile/profile_screen.dart';
 import 'package:geoform_app/screens/readiness/field_readiness_screen.dart';
+import 'package:geoform_app/screens/settings/gps_settings_screen.dart';
+import 'package:geoform_app/screens/settings/settings_screen.dart';
 import 'package:geoform_app/services/readiness/field_readiness.dart';
 import 'package:geoform_app/theme/app_theme.dart';
 import 'package:geoform_app/widgets/common/template_parts.dart';
@@ -174,6 +176,35 @@ void main() {
       expect(find.text('Edit Style'), findsOneWidget);
       expect(find.text('Delete'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('T19 Settings', () {
+    testWidgets('Settings: AppBar template + Reset, judul bagian kapital, '
+        'kartu bagian template', (tester) async {
+      await _push(tester, const SettingsScreen());
+      _expectTemplateAppBar(tester, 'Settings');
+      expect(find.byTooltip('Reset to Defaults'), findsOneWidget);
+      expect(find.text('APPEARANCE'), findsOneWidget);
+      expect(find.text('Dark Mode'), findsOneWidget);
+      expect(
+          find.ancestor(
+              of: find.text('Dark Mode'),
+              matching: find.byType(TemplateGroupCard)),
+          findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('GPS settings: AppBar template + Reset, tombol restart hijau',
+        (tester) async {
+      await _push(tester, const GpsSettingsScreen());
+      _expectTemplateAppBar(tester, 'GPS & Location Accuracy');
+      expect(find.byTooltip('Reset to defaults'), findsOneWidget);
+      expect(find.text('BASIC'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Restart tracking now'), 500);
+      final restart = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Restart tracking now'));
+      expect(restart.onPressed, isNotNull);
     });
   });
 }

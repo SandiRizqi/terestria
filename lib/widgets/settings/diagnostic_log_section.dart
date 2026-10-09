@@ -7,6 +7,7 @@ import '../../services/logging/diagnostic_mode.dart';
 import '../../services/logging/log_exporter.dart';
 import '../../services/logging/log_setup.dart';
 import '../../theme/app_theme.dart';
+import '../common/template_parts.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart' show friendlyErrorMessage;
@@ -221,9 +222,8 @@ class _DiagnosticLogSectionState extends State<DiagnosticLogSection> {
         ? 'Counting…'
         : '${stats.files} file${stats.files == 1 ? '' : 's'} · ${formatBytes(stats.bytes)}';
 
-    return Container(
+    return TemplateGroupCard(
       margin: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: AppTheme.getCardDecoration,
       // Material transparan: efek sentuh ListTile tampil di atas latar kartu.
       child: Material(
         type: MaterialType.transparency,
