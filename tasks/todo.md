@@ -37,10 +37,16 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
   - `TmsBasemapDialog` (edit) = layar penuh "Edit Basemap" dengan form yang sama; nilai kembali `Basemap` sama.
   - `FormSectionLabel` pindah ke `template_parts.dart` (di-export ulang dari `create_project_parts.dart`).
   - Test 1085 → 1093 (termasuk Add → TMS → Save masuk daftar).
-- [ ] T14: Pemilih basemap (satu sheet untuk tiga peta).
+- [x] T14: Pemilih basemap (satu sheet untuk tiga peta).
+  - `BasemapSelectorSheet` gaya template: judul "Choose basemap" + ubin "Manage", kartu basemap (ubin ikon; aktif = hijau penuh, garis hijau, "Active"), tipe Built-in / PDF / Custom TMS. Pilih + tutup dan Manage sama.
+  - Navigasi & peta notifikasi kini memakai sheet ini; salinan privat (−204 baris) dihapus — sekaligus menghilangkan `setState` setelah sheet ditutup (`.then(_loadBasemaps)` di salinan lama).
+  - Test 1093 → 1096.
+
+### Hasil Fase 4
+- Test 1059 → 1096 lulus; analyze 0 error / 29 warning (sama dengan baseline).
 
 ### Checkpoint D
-- [ ] Test hijau; analyze tidak memburuk.
+- [x] Test hijau (1096); analyze 0 error / 29 warning.
 - [ ] (User, di HP) beranda, collector, project dari server, daftar/tambah/edit basemap, pemilih basemap di tiga peta.
 - [ ] (User) putuskan Fase 5: T15 peta koleksi data seperti template 8; T16+ layar lain.
 

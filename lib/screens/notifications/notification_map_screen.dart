@@ -29,7 +29,7 @@ import '../../widgets/map/road_network_layer.dart';
 import '../../widgets/map/basemap_layers.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../theme/app_theme.dart';
-import '../basemap/basemap_management_screen.dart';
+import '../basemap/basemap_selector_sheet.dart';
 import '../data_collection/widgets/user_location_marker.dart';
 import '../navigation/widgets/instruction_bar.dart';
 import '../navigation/widgets/step_list_sheet.dart';
@@ -1026,7 +1026,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => _BasemapSelectorSheet(
+      builder: (_) => BasemapSelectorSheet(
         currentBasemap:     _selectedBasemap,
         onBasemapSelected:  (basemap) async {
           await _basemapService.setSelectedBasemap(basemap.id);
@@ -2201,93 +2201,3 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
   }
 }
 
-// ═══════════════════════════════════════════════════════════
-// Basemap Selector Sheet
-// ═══════════════════════════════════════════════════════════
-
-class _BasemapSelectorSheet extends StatefulWidget {
-  final Basemap?           currentBasemap;
-  final Function(Basemap)  onBasemapSelected;
-
-  const _BasemapSelectorSheet({required this.currentBasemap, required this.onBasemapSelected});
-
-  @override
-  State<_BasemapSelectorSheet> createState() => _BasemapSelectorSheetState();
-}
-
-class _BasemapSelectorSheetState extends State<_BasemapSelectorSheet> {
-  final BasemapService _basemapService = BasemapService();
-  List<Basemap> _basemaps  = [];
-  bool          _isLoading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBasemaps();
-  }
-
-  Future<void> _loadBasemaps() async {
-    final basemaps = await _basemapService.getBasemaps();
-    setState(() { _basemaps = basemaps; _isLoading = false; });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Container(
-        decoration: BoxDecoration(
-          color:        AppTheme.scaffoldBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize:      MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Select Basemap', style: Theme.of(context).textTheme.titleLarge),
-                TextButton.icon(
-                  icon:  const Icon(Icons.settings),
-                  label: const Text('Manage'),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const BasemapManagementScreen()),
-                    ).then((_) => _loadBasemaps());
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (_isLoading)
-              const Center(child: CircularProgressIndicator())
-            else
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount:  _basemaps.length,
-                  itemBuilder: (context, index) {
-                    final basemap    = _basemaps[index];
-                    final isSelected = widget.currentBasemap?.id == basemap.id;
-                    return ListTile(
-                      leading:  Icon(Icons.map, color: isSelected ? AppTheme.primaryColor : Colors.grey),
-                      title:    Text(basemap.name, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                      subtitle: Text(basemap.type == BasemapType.builtin ? 'Built-in' : 'Custom', style: const TextStyle(fontSize: 12)),
-                      trailing: isSelected ? Icon(Icons.check_circle, color: AppTheme.primaryColor) : null,
-                      onTap: () {
-                        widget.onBasemapSelected(basemap);
-                        Navigator.pop(context);
-                      },
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}

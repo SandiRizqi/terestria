@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import '../../models/basemap_model.dart';
 import '../../services/basemap_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import 'basemap_management_screen.dart';
 
-/// Bottom sheet untuk memilih basemap aktif.
-/// Digunakan di DataCollectionScreen dan NavigationScreen.
+/// Bottom sheet untuk memilih basemap aktif (gaya template: kartu, yang aktif
+/// bergaris hijau + "Active"). Dipakai layar koleksi data, navigasi, dan
+/// peta notifikasi.
 class BasemapSelectorSheet extends StatefulWidget {
   final Basemap? currentBasemap;
   final ValueChanged<Basemap> onBasemapSelected;
@@ -41,43 +43,75 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
     }
   }
 
+  void _openManagement() {
+    Navigator.pop(context);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const BasemapManagementScreen(),
+      ),
+    );
+  }
+
+  static String _typeLabel(Basemap basemap) => switch (basemap.type) {
+        BasemapType.builtin => 'Built-in',
+        BasemapType.pdf => 'PDF',
+        BasemapType.custom => 'Custom TMS',
+      };
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Header ──────────────────────────────────────────────────────
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'Choose basemap',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                TextButton.icon(
-                  icon: const Icon(Icons.settings_rounded, size: 16),
-                  label: const Text('Manage'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.primaryGreen,
-                    visualDensity: VisualDensity.compact,
+                const Expanded(
+                  child: Text(
+                    'Choose basemap',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
                   ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const BasemapManagementScreen(),
+                ),
+                Material(
+                  color: templateTileColor,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    onTap: _openManagement,
+                    borderRadius: BorderRadius.circular(14),
+                    child: const Padding(
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.settings_rounded,
+                              size: 18, color: AppTheme.textPrimary),
+                          SizedBox(width: 6),
+                          Text(
+                            'Manage',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
               ],
             ),
-            const Divider(height: 12),
+            const SizedBox(height: 14),
 
             // ── List ────────────────────────────────────────────────────────
             if (_isLoading)
@@ -98,63 +132,67 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
               )
             else
               Flexible(
-                child: ListView.builder(
+                child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: _basemaps.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final basemap = _basemaps[index];
                     final isSelected =
                         widget.currentBasemap?.id == basemap.id;
-                    return ListTile(
-                      dense: true,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 4),
-                      leading: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppTheme.primaryGreen.withValues(alpha: 0.12)
-                              : Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          Icons.map_rounded,
-                          size: 18,
-                          color: isSelected
-                              ? AppTheme.primaryGreen
-                              : Colors.grey.shade500,
-                        ),
-                      ),
-                      title: Text(
-                        basemap.name,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: isSelected
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                          color: isSelected
-                              ? AppTheme.primaryGreen
-                              : null,
-                        ),
-                      ),
-                      subtitle: Text(
-                        basemap.type == BasemapType.builtin
-                            ? 'Built-in'
-                            : basemap.type == BasemapType.pdf
-                                ? 'PDF'
-                                : 'Custom TMS',
-                        style:
-                            const TextStyle(fontSize: 11),
-                      ),
-                      trailing: isSelected
-                          ? const Icon(Icons.check_circle_rounded,
-                              color: AppTheme.primaryGreen, size: 20)
-                          : null,
+                    return TemplateCard(
+                      selected: isSelected,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
                       onTap: () {
                         widget.onBasemapSelected(basemap);
                         Navigator.pop(context);
                       },
+                      child: Row(
+                        children: [
+                          IconTile(
+                            icon: basemap.type == BasemapType.pdf
+                                ? Icons.picture_as_pdf_rounded
+                                : Icons.map_rounded,
+                            color: AppTheme.primaryGreen,
+                            filled: isSelected,
+                            size: 44,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  basemap.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                                Text(
+                                  _typeLabel(basemap),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (isSelected) ...[
+                            const SizedBox(width: 8),
+                            const StatusPill(
+                              label: 'Active',
+                              color: AppTheme.primaryGreen,
+                              filled: true,
+                            ),
+                          ],
+                        ],
+                      ),
                     );
                   },
                 ),
