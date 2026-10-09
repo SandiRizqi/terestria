@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/analysis/analysis_file_model.dart';
 import '../../theme/app_theme.dart';
+import '../common/template_parts.dart';
 
 /// Baris satu File dalam sebuah project analisis, dengan aksi "Add as Basemap"
 /// untuk file PDF georeference.
@@ -15,11 +16,11 @@ class AnalysisFileTile extends StatelessWidget {
   final VoidCallback? onShare;
 
   const AnalysisFileTile({
-    Key? key,
+    super.key,
     required this.file,
     this.onAddAsBasemap,
     this.onShare,
-  }) : super(key: key);
+  });
 
   String _formatDate(DateTime? date) {
     if (date == null) return '';
@@ -36,30 +37,22 @@ class AnalysisFileTile extends StatelessWidget {
       if (created.isNotEmpty) created,
     ];
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingSmall),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.spacingMedium),
+    final buttonShape =
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TemplateCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppTheme.errorColor.withOpacity(0.1),
-                    borderRadius:
-                        BorderRadius.circular(AppTheme.borderRadiusSmall),
-                  ),
-                  child: const Icon(Icons.picture_as_pdf_rounded,
-                      color: AppTheme.errorColor),
-                ),
-                const SizedBox(width: AppTheme.spacingMedium),
+                const IconTile(
+                    icon: Icons.picture_as_pdf_rounded,
+                    color: AppTheme.errorColor,
+                    size: 48),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +60,9 @@ class AnalysisFileTile extends StatelessWidget {
                       Text(
                         file.title,
                         style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.w600),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary),
                       ),
                       const SizedBox(height: 4),
                       Row(
@@ -79,8 +74,9 @@ class AnalysisFileTile extends StatelessWidget {
                           Expanded(
                             child: Text(
                               subtitleParts.join(' • '),
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.grey[600]),
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppTheme.textSecondary),
                             ),
                           ),
                         ],
@@ -100,6 +96,12 @@ class AnalysisFileTile extends StatelessWidget {
                       icon: const Icon(Icons.add_location_alt_outlined,
                           size: 18),
                       label: const Text('Add as Basemap'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.primaryGreen,
+                        side: const BorderSide(color: AppTheme.primaryGreen),
+                        minimumSize: const Size(0, 44),
+                        shape: buttonShape,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -107,6 +109,12 @@ class AnalysisFileTile extends StatelessWidget {
                     onPressed: onShare,
                     icon: const Icon(Icons.share_outlined, size: 18),
                     label: const Text('Share'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.textPrimary,
+                      side: BorderSide(color: Colors.grey.shade300),
+                      minimumSize: const Size(0, 44),
+                      shape: buttonShape,
+                    ),
                   ),
                 ],
               ),
@@ -128,8 +136,8 @@ class _BlockChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: AppTheme.primaryGreen.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
+        color: AppTheme.primaryGreen.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         code,

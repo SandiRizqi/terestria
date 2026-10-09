@@ -15,6 +15,7 @@ import '../../services/basemap_service.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/pdf/pdf_basemap_importer.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../utils/share_origin.dart';
 import '../../widgets/analysis/analysis_file_tile.dart';
 
@@ -308,14 +309,7 @@ class _AnalysisFilesScreenState extends State<AnalysisFilesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        title: Text(
-          widget.title,
-          style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-        elevation: 0,
-      ),
+      appBar: templateAppBar(context, title: widget.title),
       body: Column(
         children: [
           _buildSearchBar(),
@@ -332,24 +326,12 @@ class _AnalysisFilesScreenState extends State<AnalysisFilesScreen> {
 
   Widget _buildSearchBar() {
     return Padding(
-      padding: const EdgeInsets.all(AppTheme.spacingMedium),
-      child: TextField(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: TemplateSearchField(
         controller: _searchController,
+        hintText: 'Search files (title / block)…',
         onChanged: _onSearchChanged,
-        decoration: InputDecoration(
-          hintText: 'Search files (title / block)…',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    _loadFirstPage(search: '');
-                  },
-                )
-              : null,
-          isDense: true,
-        ),
+        onClear: () => _loadFirstPage(search: ''),
       ),
     );
   }
@@ -394,7 +376,12 @@ class _EmptyView extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-        Icon(Icons.folder_open_outlined, size: 64, color: Colors.grey[400]),
+        Center(
+          child: IconTile(
+              icon: Icons.folder_open_outlined,
+              color: AppTheme.primaryGreen,
+              size: 72),
+        ),
         const SizedBox(height: 12),
         const Center(
           child: Text(
@@ -464,7 +451,12 @@ class _ErrorView extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-        Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+        Center(
+          child: IconTile(
+              icon: Icons.error_outline,
+              color: AppTheme.errorColor,
+              size: 72),
+        ),
         const SizedBox(height: 16),
         Center(
           child: Padding(
@@ -478,10 +470,16 @@ class _ErrorView extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Center(
-          child: ElevatedButton.icon(
+          child: FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
             label: const Text('Try again'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primaryGreen,
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
           ),
         ),
       ],

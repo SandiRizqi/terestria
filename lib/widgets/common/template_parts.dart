@@ -315,3 +315,61 @@ class TemplateSectionLabel extends StatelessWidget {
         ),
       );
 }
+
+/// Kotak cari gaya template: putih, radius 14, ikon cari, tombol hapus saat
+/// berisi. [onClear] dipanggil setelah teks dikosongkan.
+class TemplateSearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hintText;
+  final ValueChanged<String>? onChanged;
+  final VoidCallback? onClear;
+
+  const TemplateSearchField({
+    super.key,
+    required this.controller,
+    required this.hintText,
+    this.onChanged,
+    this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: Colors.grey.shade300),
+    );
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => TextField(
+        controller: controller,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: hintText,
+          prefixIcon:
+              const Icon(Icons.search_rounded, color: AppTheme.textSecondary),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close_rounded, size: 20),
+                  onPressed: () {
+                    controller.clear();
+                    onClear?.call();
+                  },
+                ),
+          filled: true,
+          fillColor: AppTheme.cardBackground,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: border,
+          enabledBorder: border,
+          focusedBorder: border.copyWith(
+            borderSide:
+                const BorderSide(color: AppTheme.primaryGreen, width: 2),
+          ),
+        ),
+      ),
+    );
+  }
+}

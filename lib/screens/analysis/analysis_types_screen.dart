@@ -5,6 +5,7 @@ import '../../utils/ui_feedback.dart' show friendlyErrorMessage;
 import '../../models/analysis/analysis_type_model.dart';
 import '../../services/analysis_report_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../widgets/analysis/analysis_type_card.dart';
 import 'analysis_companies_screen.dart';
 
@@ -100,14 +101,7 @@ class _AnalysisTypesScreenState extends State<AnalysisTypesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        title: const Text(
-          'Analysis Report',
-          style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-        elevation: 0,
-      ),
+      appBar: templateAppBar(context, title: 'Analysis Report'),
       body: Column(
         children: [
           if (!_isLoading && _errorMessage == null && _types.isNotEmpty)
@@ -125,24 +119,12 @@ class _AnalysisTypesScreenState extends State<AnalysisTypesScreen> {
 
   Widget _buildSearchBar() {
     return Padding(
-      padding: const EdgeInsets.all(AppTheme.spacingMedium),
-      child: TextField(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: TemplateSearchField(
         controller: _searchController,
+        hintText: 'Search analysis types…',
         onChanged: (value) => setState(() => _query = value.trim()),
-        decoration: InputDecoration(
-          hintText: 'Search analysis types…',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _query = '');
-                  },
-                )
-              : null,
-          isDense: true,
-        ),
+        onClear: () => setState(() => _query = ''),
       ),
     );
   }
@@ -162,7 +144,7 @@ class _AnalysisTypesScreenState extends State<AnalysisTypesScreen> {
       return _NoResultView(query: _query);
     }
     return ListView.builder(
-      padding: const EdgeInsets.all(AppTheme.spacingMedium),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       itemCount: types.length,
       itemBuilder: (context, index) {
         final type = types[index];
@@ -184,7 +166,12 @@ class _NoResultView extends StatelessWidget {
       // ListView agar RefreshIndicator tetap berfungsi.
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-        Icon(Icons.search_off_rounded, size: 64, color: Colors.grey[400]),
+        Center(
+          child: IconTile(
+              icon: Icons.search_off_rounded,
+              color: AppTheme.primaryGreen,
+              size: 72),
+        ),
         const SizedBox(height: 12),
         Center(
           child: Text(
@@ -207,7 +194,12 @@ class _EmptyView extends StatelessWidget {
       // ListView so RefreshIndicator still works on empty state.
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-        Icon(Icons.analytics_outlined, size: 64, color: Colors.grey[400]),
+        Center(
+          child: IconTile(
+              icon: Icons.analytics_outlined,
+              color: AppTheme.primaryGreen,
+              size: 72),
+        ),
         const SizedBox(height: 12),
         const Center(
           child: Text(
@@ -231,7 +223,12 @@ class _ErrorView extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-        Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+        Center(
+          child: IconTile(
+              icon: Icons.error_outline,
+              color: AppTheme.errorColor,
+              size: 72),
+        ),
         const SizedBox(height: 16),
         Center(
           child: Padding(
@@ -245,10 +242,16 @@ class _ErrorView extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Center(
-          child: ElevatedButton.icon(
+          child: FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
             label: const Text('Try again'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primaryGreen,
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+            ),
           ),
         ),
       ],

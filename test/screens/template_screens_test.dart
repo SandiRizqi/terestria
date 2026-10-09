@@ -1,12 +1,19 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/layer_model.dart';
 import 'package:geoform_app/models/notification_model.dart';
 import 'package:geoform_app/screens/notifications/notifications_screen.dart';
 import 'package:geoform_app/screens/layers/layers_screen.dart';
+import 'package:geoform_app/services/analysis_report_service.dart';
 import 'package:geoform_app/services/layer_service.dart';
 import 'package:geoform_app/models/user_model.dart';
+import 'package:geoform_app/screens/analysis/analysis_companies_screen.dart';
+import 'package:geoform_app/screens/analysis/analysis_files_screen.dart';
+import 'package:geoform_app/screens/analysis/analysis_types_screen.dart';
 import 'package:geoform_app/screens/profile/profile_screen.dart';
 import 'package:geoform_app/screens/readiness/field_readiness_screen.dart';
 import 'package:geoform_app/screens/settings/gps_settings_screen.dart';
@@ -248,5 +255,101 @@ void main() {
     expect(find.text('Notification Settings'), findsOneWidget);
     expect(find.text('Delete All'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('T21 Analysis', () {
+    AnalysisReportService service(Object Function(String endpoint) body) =>
+        AnalysisReportService(
+          getter: (endpoint, {queryParameters}) async =>
+              http.Response(jsonEncode(body(endpoint)), 200),
+        );
+
+    Map<String, Object> page(List<Map<String, Object>> data) => {
+          'success': true,
+          'page': 1,
+          'page_size': 10,
+          'total_pages': 1,
+          'total_count': data.length,
+          'data': data,
+        };
+
+    testWidgets('jenis analisis: AppBar template, kotak cari, kartu',
+        (tester) async {
+      await _push(
+        tester,
+        AnalysisTypesScreen(
+          service: service((_) => {
+                'success': true,
+                'data': [
+                  {'id': 1, 'name': 'Kerapatan', 'code': 'krp', 'company_count': 3},
+                ],
+              }),
+        ),
+      );
+      _expectTemplateAppBar(tester, 'Analysis Report');
+      expect(find.byType(TemplateSearchField), findsOneWidget);
+      expect(
+          find.ancestor(
+              of: find.text('Kerapatan'), matching: find.byType(TemplateCard)),
+          findsOneWidget);
+      expect(find.text('3 PT'), findsOneWidget);
+    });
+
+    testWidgets('PT: AppBar template (nama jenis), kartu PT', (tester) async {
+      await _push(
+        tester,
+        AnalysisCompaniesScreen(
+          typeCode: 'krp',
+          typeName: 'Kerapatan',
+          service: service((_) => page([
+                {
+                  'company_id': 20,
+                  'comp_name': 'PT NPN',
+                  'comp_code': 'C1',
+                  'comp_group': 'TAP',
+                  'file_count': 5,
+                },
+              ])),
+        ),
+      );
+      _expectTemplateAppBar(tester, 'Kerapatan');
+      expect(find.byType(TemplateSearchField), findsOneWidget);
+      expect(
+          find.ancestor(
+              of: find.text('PT NPN'), matching: find.byType(TemplateCard)),
+          findsOneWidget);
+    });
+
+    testWidgets('file: AppBar template (nama PT), kartu + Add as Basemap/Share',
+        (tester) async {
+      await _push(
+        tester,
+        AnalysisFilesScreen(
+          typeCode: 'krp',
+          companyId: 20,
+          title: 'PT NPN',
+          service: service((_) => page([
+                {
+                  'id': 1,
+                  'title': 'Peta_G03.pdf',
+                  'block_code': 'G03',
+                  'file_name': 'Peta_G03.pdf',
+                  'file_size': 1048576,
+                  'content_type': 'application/pdf',
+                  'download_url': 'https://signed/1',
+                },
+              ])),
+        ),
+      );
+      _expectTemplateAppBar(tester, 'PT NPN');
+      expect(
+          find.ancestor(
+              of: find.text('Peta_G03.pdf'),
+              matching: find.byType(TemplateCard)),
+          findsOneWidget);
+      expect(find.text('Add as Basemap'), findsOneWidget);
+      expect(find.text('Share'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
