@@ -55,7 +55,7 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
 - [x] T17: Profile — AppBar template; header hijau → kartu (avatar inisial, username, nama lengkap); judul bagian kapital kecil; kartu info (`TemplateCard` + ubin ikon, lencana "Active", token monospace disamarkan, tombol Copy) sama. `loadUser` bisa disuntik untuk test.
 - [x] T18: Layers — AppBar template + ubin Refresh; layer = `TemplateCard` (ubin berwarna gaya layer itu, nama, lencana tipe, field label, switch aktif, ⋮ Edit Style/Delete); kosong = ubin besar + Import Layer; FAB Import; sheet editor: judul tebal + tombol hijau penuh. Impor & editor tidak berubah.
 - [x] T19: Settings + GPS settings — AppBar template + ubin Reset (kedua layar); banner hijau → kalimat pengantar; judul bagian kapital abu (`TemplateSectionLabel`); kartu bagian = `TemplateGroupCard` (Material radius 18: riak sentuh ListTile terlihat — dulu `Container` berwarna memicu assertion debug ListTile); Restart tracking now = tombol hijau penuh. Semua kontrol & dialog tetap.
-- [ ] T20: Notifications + pengaturan notifikasi.
+- [x] T20: Notifications + pengaturan — AppBar template + ubin Mark all as read + ⋮ (Notification Settings / Delete All); "N unread" pindah ke atas daftar; notifikasi = `TemplateCard` (belum dibaca bergaris hijau, ubin ikon, tombol Delete, geser hapus tetap); kosong = ubin besar; sheet detail: tombol hijau radius 14. Pengaturan: AppBar template + topik dalam `TemplateGroupCard` (tak bisa di-pump di test: `NotificationTopicService` membuat `FirebaseMessaging.instance`). Label menu ⋮ kini `Flexible` (overflow 72 px di font test / teks besar).
 - [ ] T21: Analysis (jenis, perusahaan, file).
 - [ ] T22: Cache management.
 - [ ] T23: Location provider.

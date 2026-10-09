@@ -9,9 +9,21 @@ import '../../theme/app_theme.dart';
 import 'notification_settings_screen.dart';
 import 'notification_map_screen.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/template_parts.dart';
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({Key? key}) : super(key: key);
+  /// Untuk test: muat daftar & jumlah belum dibaca (bawaan dari DB) dan
+  /// tarik inbox server (bawaan [NotificationSyncService.sync]).
+  final Future<List<NotificationModel>> Function()? loadNotifications;
+  final Future<int> Function()? loadUnreadCount;
+  final Future<int> Function()? syncInbox;
+
+  const NotificationsScreen({
+    super.key,
+    this.loadNotifications,
+    this.loadUnreadCount,
+    this.syncInbox,
+  });
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -30,14 +42,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     super.initState();
     _loadNotifications();
     // Tarik inbox server saat layar dibuka (menambal push yang tertunda).
-    _syncService.sync().then((added) {
+    (widget.syncInbox ?? _syncService.sync)().then((added) {
       if (added > 0 && mounted) _loadNotifications();
     });
   }
 
   /// Sinkron server lalu muat ulang (dipakai pull-to-refresh).
   Future<void> _syncAndReload() async {
-    await _syncService.sync();
+    await (widget.syncInbox ?? _syncService.sync)();
     await _loadNotifications();
   }
 
@@ -47,19 +59,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     });
 
     try {
-      final notifications = await _databaseService.loadNotifications();
-      final unreadCount = await _databaseService.getUnreadNotificationCount();
-      
+      final notifications = await (widget.loadNotifications ??
+          _databaseService.loadNotifications)();
+      final unreadCount = await (widget.loadUnreadCount ??
+          _databaseService.getUnreadNotificationCount)();
+      if (!mounted) return;
+
       setState(() {
         _notifications = notifications;
         _unreadCount = unreadCount;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
-      
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -228,31 +244,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Notifications',
-              style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-            ),
-            if (_unreadCount > 0)
-              Text(
-                '$_unreadCount unread',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.normal,
-                  color: Colors.white70,
-                ),
-              ),
-          ],
-        ),
+      appBar: templateAppBar(
+        context,
+        title: 'Notifications',
         actions: [
           if (_unreadCount > 0)
-            IconButton(
-              icon: const Icon(Icons.done_all),
+            TileIconButton(
+              icon: Icons.done_all,
               onPressed: _markAllAsRead,
               tooltip: 'Mark all as read',
             ),
@@ -281,7 +279,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       size: 20,
                     ),
                     SizedBox(width: 12),
-                    Text('Notification Settings'),
+                    Flexible(child: Text('Notification Settings')),
                   ],
                 ),
               ),
@@ -297,17 +295,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       size: 20,
                     ),
                     const SizedBox(width: 12),
-                    Text(
+                    Flexible(
+                      child: Text(
                       'Delete All',
                       style: TextStyle(
                         color: _notifications.isNotEmpty ? Colors.red : Colors.grey,
                       ),
+                    ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: _isLoading
@@ -317,10 +318,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.notifications_none_rounded,
+                      const IconTile(
+                        icon: Icons.notifications_none_rounded,
+                        color: AppTheme.primaryGreen,
                         size: 80,
-                        color: Colors.grey[400],
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -347,11 +348,28 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: RefreshIndicator(
                     onRefresh: _syncAndReload,
                     child: ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _notifications.length,
+                      padding: const EdgeInsets.only(top: 4, bottom: 8),
+                      itemCount: _notifications.length + 1,
                       itemBuilder: (context, index) {
-                        final notification = _notifications[index];
-                        return _buildNotificationItem(notification);
+                        if (index == 0) {
+                          // Jumlah belum dibaca (dulu subjudul AppBar hijau).
+                          return _unreadCount > 0
+                              ? Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                                  child: Text(
+                                    '$_unreadCount unread',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                )
+                              : const SizedBox.shrink();
+                        }
+                        return _buildNotificationItem(
+                            _notifications[index - 1]);
                       },
                     ),
                   ),
@@ -411,124 +429,99 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
         );
       },
-      child: InkWell(
-        onTap: () {
-          _markAsRead(notification);
-          _showNotificationDetail(notification);
-        },
-        child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          decoration: notification.isRead
-              ? AppTheme.getCardDecoration
-              : BoxDecoration(
-                  color: AppTheme.primaryGreen.withOpacity(0.04),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppTheme.primaryGreen.withOpacity(0.4),
-                    width: 1.5,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.primaryGreen.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        // Belum dibaca = garis hijau (seperti sebelumnya).
+        child: TemplateCard(
+          selected: !notification.isRead,
+          onTap: () {
+            _markAsRead(notification);
+            _showNotificationDetail(notification);
+          },
+          padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              IconTile(
+                icon: Icons.notifications,
+                color: notification.isRead
+                    ? AppTheme.textSecondary
+                    : AppTheme.primaryGreen,
+                size: 44,
+              ),
+              const SizedBox(width: 12),
+              // Content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (!notification.isRead)
+                          Container(
+                            width: 8,
+                            height: 8,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: const BoxDecoration(
+                              color: AppTheme.primaryGreen,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        Expanded(
+                          child: Text(
+                            notification.title,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: notification.isRead
+                                  ? FontWeight.w600
+                                  : FontWeight.w800,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      notification.body,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: notification.isRead
+                            ? AppTheme.textSecondary
+                            : AppTheme.textPrimary,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.access_time,
+                          size: 14,
+                          color: AppTheme.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          timeAgo,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Icon
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: notification.isRead 
-                        ? Colors.grey[200] 
-                        : AppTheme.primaryGreen.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
-                  ),
-                  child: Icon(
-                    Icons.notifications,
-                    color: notification.isRead ? Colors.grey[600] : AppTheme.primaryGreen,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Content
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          if (!notification.isRead)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              margin: const EdgeInsets.only(right: 8),
-                              decoration: const BoxDecoration(
-                                color: AppTheme.primaryGreen,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          Expanded(
-                            child: Text(
-                              notification.title,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: notification.isRead 
-                                    ? FontWeight.w500 
-                                    : FontWeight.bold,
-                                color: AppTheme.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        notification.body,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: notification.isRead 
-                              ? AppTheme.textSecondary 
-                              : AppTheme.textPrimary,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.access_time,
-                            size: 14,
-                            color: Colors.grey[600],
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            timeAgo,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                // Delete button
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20),
-                  color: Colors.grey[600],
-                  onPressed: () => _deleteNotification(notification),
-                  tooltip: 'Delete',
-                ),
-              ],
-            ),
+              ),
+              // Delete button
+              IconButton(
+                icon: const Icon(Icons.close, size: 20),
+                color: AppTheme.textSecondary,
+                onPressed: () => _deleteNotification(notification),
+                tooltip: 'Delete',
+              ),
+            ],
           ),
         ),
       ),
@@ -718,7 +711,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 if ((notification.data!['map']?.toString().isNotEmpty ?? false)) ...[
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton.icon(
+                    child: FilledButton.icon(
                       onPressed: () {
                         Navigator.pop(context);
                         Navigator.push(
@@ -733,10 +726,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       },
                       icon: const Icon(Icons.map),
                       label: const Text('View on map'),
-                      style: ElevatedButton.styleFrom(
+                      style: FilledButton.styleFrom(
                         backgroundColor: AppTheme.primaryGreen,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
                   ),
@@ -766,12 +761,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton(
+                    child: FilledButton(
                       onPressed: () => Navigator.pop(context),
-                      style: ElevatedButton.styleFrom(
+                      style: FilledButton.styleFrom(
                         backgroundColor: AppTheme.primaryGreen,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                       child: const Text('Close'),
                     ),

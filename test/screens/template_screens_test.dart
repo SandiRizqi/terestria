@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/layer_model.dart';
+import 'package:geoform_app/models/notification_model.dart';
+import 'package:geoform_app/screens/notifications/notifications_screen.dart';
 import 'package:geoform_app/screens/layers/layers_screen.dart';
 import 'package:geoform_app/services/layer_service.dart';
 import 'package:geoform_app/models/user_model.dart';
@@ -206,5 +208,45 @@ void main() {
           find.widgetWithText(FilledButton, 'Restart tracking now'));
       expect(restart.onPressed, isNotNull);
     });
+  });
+
+  testWidgets(
+      'T20 Notifications: AppBar template + Mark all/⋮, "N unread", '
+      'belum dibaca = kartu bergaris hijau', (tester) async {
+    await _push(
+      tester,
+      NotificationsScreen(
+        loadNotifications: () async => [
+          NotificationModel(
+              id: 'n1',
+              title: 'Blok C disetujui',
+              body: 'Data Blok C sudah diverifikasi',
+              receivedAt: DateTime.now(),
+              isRead: false),
+          NotificationModel(
+              id: 'n2',
+              title: 'Basemap baru',
+              body: 'Orthophoto 2025 tersedia',
+              receivedAt: DateTime.now(),
+              isRead: true),
+        ],
+        loadUnreadCount: () async => 1,
+        syncInbox: () async => 0,
+      ),
+    );
+    _expectTemplateAppBar(tester, 'Notifications');
+    expect(find.text('1 unread'), findsOneWidget);
+    expect(find.byTooltip('Mark all as read'), findsOneWidget);
+    TemplateCard cardOf(String title) => tester.widget<TemplateCard>(
+        find.ancestor(of: find.text(title), matching: find.byType(TemplateCard)));
+    expect(cardOf('Blok C disetujui').selected, isTrue);
+    expect(cardOf('Basemap baru').selected, isFalse);
+    expect(find.byTooltip('Delete'), findsNWidgets(2));
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text('Notification Settings'), findsOneWidget);
+    expect(find.text('Delete All'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

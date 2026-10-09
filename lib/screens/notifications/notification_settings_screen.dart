@@ -3,6 +3,7 @@ import '../../config/notification_topics.dart';
 import '../../services/notification_topic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/template_parts.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
@@ -74,14 +75,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        elevation: 0,
-        title: const Text(
-          'Notification Settings',
-          style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-      ),
+      appBar: templateAppBar(context, title: 'Notification Settings'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -103,24 +97,17 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   final isSubscribed = _topicService.isSubscribed(topic.id);
                   final isToggling = _togglingTopics.contains(topic.id);
 
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    decoration: isSubscribed
-                        ? AppTheme.getCardDecoration
-                        : BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey[200]!),
-                          ),
+                  return TemplateGroupCard(
+                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
                     child: SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       secondary: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
                           color: isSubscribed
-                              ? AppTheme.primaryGreen.withValues(alpha: 0.1)
+                              ? AppTheme.primaryGreen.withValues(alpha: 0.12)
                               : Colors.grey[200],
-                          borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: isToggling
                             ? const SizedBox(
