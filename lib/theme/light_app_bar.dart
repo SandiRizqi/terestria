@@ -15,6 +15,7 @@ AppBar lightAppBar({
   Widget? title,
   List<Widget>? actions,
   double? titleSpacing,
+  double? leadingWidth,
 }) {
   const iconTheme = IconThemeData(color: AppTheme.textPrimary);
   return AppBar(
@@ -32,6 +33,7 @@ AppBar lightAppBar({
       fontWeight: FontWeight.w800,
     ),
     leading: leading,
+    leadingWidth: leadingWidth,
     title: title,
     actions: actions,
     titleSpacing: titleSpacing,

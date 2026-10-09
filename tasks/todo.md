@@ -5,7 +5,10 @@ Repo: `terestria` @ `main`. Commit per task, tanpa push/deploy. Jangan sentuh pe
 Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 error / 29 warning.
 
 ## Fase 4 — Layar yang disebut user
-- [ ] T8: Komponen bersama template (`TileIconButton`, `StatusPill`, `TemplateCard`).
+- [x] T8: Komponen bersama template (`lib/widgets/common/template_parts.dart`).
+  - `TileIconButton` (ubin 44×44, latar hijau app 8%), `templateAppBar` (AppBar terang + ubin kembali/tutup, judul tebal; `lightAppBar` kini menerima `leadingWidth`).
+  - `StatusPill` (penuh / pudar dengan teks digelapkan), `TemplateCard` (radius 18; garis terpilih hijau 2 px di `foregroundDecoration` sehingga isi tidak bergeser), `IconTile` (52×52), `InitialsAvatar` + `initialsOf` ("dewi.sartika" → DS).
+  - Test 1059 → 1065.
 - [ ] T9: Beranda.
 - [ ] T10: Collectors.
 - [ ] T11: Project dari server.

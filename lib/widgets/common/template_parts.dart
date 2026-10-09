@@ -1,0 +1,229 @@
+import 'package:flutter/material.dart';
+
+import '../../theme/app_theme.dart';
+import '../../theme/light_app_bar.dart';
+
+/// Komponen bersama gaya template (latar terang, kartu putih radius 18, ubin
+/// ikon, lencana pil). Warna hanya dari [AppTheme].
+
+const _tileRadius = 14.0;
+const _cardRadius = 18.0;
+
+/// Latar ubin tombol (kembali, tutup, aksi AppBar): hijau app sangat tipis.
+final Color templateTileColor = AppTheme.primaryGreen.withValues(alpha: 0.08);
+
+/// Tombol ubin 44×44 untuk kembali, tutup, atau aksi di AppBar terang.
+class TileIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  const TileIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: templateTileColor,
+        borderRadius: BorderRadius.circular(_tileRadius),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(_tileRadius),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(icon, size: 24, color: AppTheme.textPrimary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// AppBar terang template: tombol ubin kembali (atau tutup, untuk layar penuh
+/// dari dialog) + judul tebal. [onLeading] null = tutup layar ini.
+AppBar templateAppBar(
+  BuildContext context, {
+  required String title,
+  bool close = false,
+  VoidCallback? onLeading,
+  List<Widget>? actions,
+}) {
+  final localizations = MaterialLocalizations.of(context);
+  return lightAppBar(
+    leadingWidth: 68,
+    titleSpacing: 4,
+    leading: Padding(
+      padding: const EdgeInsets.only(left: 16, right: 8),
+      child: Center(
+        child: TileIconButton(
+          icon: close ? Icons.close_rounded : Icons.chevron_left_rounded,
+          tooltip: close
+              ? localizations.closeButtonTooltip
+              : localizations.backButtonTooltip,
+          onPressed: onLeading ?? () => Navigator.of(context).maybePop(),
+        ),
+      ),
+    ),
+    title: Text(title),
+    actions: actions,
+  );
+}
+
+/// Lencana pil. [filled]: latar warna penuh + teks putih (mis. "Active");
+/// selain itu latar pudar + teks warna yang digelapkan.
+class StatusPill extends StatelessWidget {
+  final String label;
+  final Color color;
+  final bool filled;
+
+  const StatusPill({
+    super.key,
+    required this.label,
+    required this.color,
+    this.filled = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: filled ? color : color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: filled ? Colors.white : Color.lerp(color, Colors.black, 0.35),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kartu putih radius 18. [selected]: garis hijau 2 px (di
+/// `foregroundDecoration`, jadi isi tidak bergeser).
+class TemplateCard extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final bool selected;
+  final EdgeInsetsGeometry padding;
+
+  const TemplateCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.selected = false,
+    this.padding = const EdgeInsets.all(14),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(_cardRadius);
+    return Material(
+      color: AppTheme.cardBackground,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          padding: padding,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: radius,
+            border: selected
+                ? Border.all(color: AppTheme.primaryGreen, width: 2)
+                : Border.all(color: Colors.grey.shade200),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Ubin ikon persegi membulat di kiri kartu. [filled]: latar warna + ikon
+/// putih (mis. basemap aktif).
+class IconTile extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final bool filled;
+  final double size;
+
+  const IconTile({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.filled = false,
+    this.size = 52,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: filled ? color : color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(_tileRadius),
+      ),
+      child: Icon(icon, size: size * 0.46, color: filled ? Colors.white : color),
+    );
+  }
+}
+
+/// Inisial avatar: dua huruf dari nama atau username ("dewi.sartika" → DS).
+String initialsOf(String name) {
+  final parts = name
+      .trim()
+      .split(RegExp(r'[\s._\-]+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return '?';
+  if (parts.length == 1) return parts.first[0].toUpperCase();
+  return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+}
+
+/// Avatar bulat berisi inisial.
+class InitialsAvatar extends StatelessWidget {
+  final String name;
+  final Color color;
+  final double size;
+
+  const InitialsAvatar({
+    super.key,
+    required this.name,
+    this.color = AppTheme.primaryGreen,
+    this.size = 46,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        initialsOf(name),
+        style: TextStyle(
+          fontSize: size * 0.36,
+          fontWeight: FontWeight.w800,
+          color: Color.lerp(color, Colors.black, 0.25),
+        ),
+      ),
+    );
+  }
+}
