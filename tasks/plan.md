@@ -1,100 +1,102 @@
-# Rencana: Halaman Project — Tampilan List, Pilih & Hapus Data, Layout Baru, Edit Koordinat Alat Ukur
+# Rencana: Tema template untuk beranda, collector, project server, dan basemap
 
-Status: disusun 2026-10-08 dari permintaan user (template gambar 05–08); dikerjakan per task lewat `/agent-skills:build`.
-Plan sebelumnya: `tasks/plan-form-rules.md` (arsip lokal; versi git ada di riwayat `tasks/plan.md`). Item manual yang belum selesai dibawa ke `tasks/todo.md`.
+Status: disusun 2026-10-09 dari permintaan user (template gambar 4–8); dikerjakan per task, commit per task.
+Plan sebelumnya (halaman project, T1–T7 selesai): `tasks/plan-project-pages.md` (arsip lokal; versi git ada di riwayat `tasks/plan.md`). Item manual yang belum selesai dibawa ke `tasks/todo.md`.
 
 ## Permintaan
-1. Layout halaman project mengikuti template (daftar project, buat project, detail project), tapi **fungsi dan palet warna `AppTheme` tetap**.
-2. Data project bisa dilihat sebagai **grid** (yang sekarang) atau **list** seperti template.
-3. **Pilih data** satu per satu atau **pilih semua**, dengan checklist.
-4. **Hapus data terpilih** dan **kosongkan data lokal**, selalu dengan dialog peringatan.
-5. Alat ukur peta: titik yang diambil dengan ketuk peta bisa **diedit koordinatnya** (ketik lat/lon), sehingga lokasi koordinat terlihat di peta dan jaraknya terukur.
+"bagian list collector, list project server, basemap selector, halaman utama, dan yang lain coba sesuaikan dengan tema ini. tapi ingat warna pallete tetap pakai asli appsnya. fitur juga sesuaikan dengan fitur appnya jangan mengurangi atau menambahkan yang sudah ada dan jangan mengganggu fungsi yang sudah jalan"
 
-## Kondisi sekarang
-- `lib/screens/project/project_detail_screen.dart` (3.480 baris):
-  - data tampil sebagai `GridView` 2 kolom berisi `GeoDataListItem` (`lib/widgets/geo_data_list_item.dart`);
-  - hapus hanya satu per satu lewat `_deleteGeoData`: hanya record milik sendiri, dialog membedakan record yang sudah/belum di server;
-  - hapus selalu lokal (`StorageService.deleteGeoData` → `DatabaseService.deleteGeoData`, ikut menghapus konflik).
-- `lib/screens/project/projects_screen.dart` (1.218 baris) + `lib/widgets/project_card.dart`: daftar project.
-- Alat ukur: `MapToolsController` / `MapToolsPanel` / `MapToolsLayer` (`lib/widgets/map/tools/`), disambung lewat mixin `MapToolsHost` di tiga layar peta (koleksi data, navigasi, peta notifikasi). Titik hanya bisa ditambah dengan ketuk peta; mode `coordinate` hanya menampilkan koordinat.
+Template: Collectors (4), Basemaps (5), Add Basemap (6), beranda (7), peta koleksi data (8).
+
+## Kondisi sekarang — fitur yang wajib tetap (jadi AC tiap task)
+- **Beranda** (`lib/screens/menu_screen.dart` + `lib/widgets/home/`):
+  - AppBar hijau: judul "Terestria", indikator koneksi, ⋮ About / Logout (alur logout aman tetap);
+  - header: sapaan sesuai jam, nama depan, tagline, avatar inisial → Profile;
+  - `HomeStatusSection`: banner tracking aktif → panel tracking; kartu kesiapan → layar Readiness; kartu antrean sync (jumlah record/foto, Sync now, progres, offline, status auto-sync, ketuk → alasan gagal);
+  - menu 3 kelompok: Survey (Projects, Layers, Basemaps), Tools (Navigation, Analysis, Readiness), Account & device (Notifications + badge belum dibaca, Location, Settings, Profile);
+  - tarik untuk menyegarkan; kartu status disegarkan saat kembali dari layar lain.
+- **Collector** (`lib/widgets/project/manage_collectors_dialog.dart`, dibuka dari ⋮ kartu project):
+  - daftar collector; owner ditandai; tombol hapus hanya untuk owner dan bukan untuk dirinya;
+  - cari user lewat API (debounce 500 ms) → tambah **hanya dari hasil cari**; "Added"; pesan error / tidak ditemukan; petunjuk;
+  - "Unsaved changes", Save Changes (PATCH, lalu simpan lokal, kembalikan project baru), Cancel/Close; non-owner hanya melihat ("View Only").
+- **Project dari server** (`lib/widgets/project/cloud_project_dialog.dart`, Create project → From server):
+  - muat project lokal + cloud; loading / error + Retry / kosong / tidak ditemukan;
+  - cari (nama, deskripsi, pembuat); centang banyak; project yang sudah ada ditandai "Added" dan tak bisa dipilih;
+  - info: tipe geometri (warna), pembuat, deskripsi, jumlah field, jumlah data, collector (2 + sisa);
+  - "N selected", Cancel, Add Selected → simpan lokal → kembalikan jumlah.
+- **Basemap** (`lib/screens/basemap/basemap_management_screen.dart` + `lib/widgets/basemap/basemap_list_item.dart`):
+  - daftar: ketuk = jadikan aktif (GeoPDF yang belum siap tidak bisa); lencana tipe + zoom; progres & pesan proses GeoPDF; pesan gagal; URL template;
+  - ⋮ Edit (TMS) / Delete (bukan bawaan, bukan yang aktif) dengan konfirmasi; tombol Cache Management; indikator koneksi;
+  - Add → `AddBasemapTypeDialog` (Cloud / TMS / GeoPDF) → `CloudBasemapDialog` (cek online) / `TmsBasemapDialog` (nama wajib, URL wajib berisi {z} {x} {y}, atribusi opsional, zoom min/max 0–20 dengan min ≤ max, kotak info format) / alur GeoPDF (peringatan iOS, pilih file, analisis, beri nama, proses di latar).
+- **Pemilih basemap** (`lib/screens/basemap/basemap_selector_sheet.dart`, di layar koleksi data; navigasi & peta notifikasi punya salinan privat yang isinya sama): daftar, tanda aktif, ketuk = pilih + tutup, "Manage" → layar basemap.
 
 ## Keputusan desain
-1. **Palet tetap.** Warna hanya dari `AppTheme` (hijau `primaryGreen`, `warningColor`, `errorColor`, `pointColor`/`lineColor`/`polygonColor`). Warna teal/kuning template diganti padanannya di `AppTheme`.
-2. **Grid tetap jadi tampilan bawaan.** Pilihan grid/list disimpan di `SharedPreferences`, berlaku untuk semua project di HP itu.
-3. **Baris list** (template 08):
-   - ikon geometri;
-   - judul `recordTitle`;
-   - baris kedua: isian kedua, ukuran (luas polygon / panjang line, unit dari Settings), dan "pengumpul, waktu" ("you" bila milik user; jam untuk hari ini, "yesterday", lalu tanggal);
-   - titik status sync (hijau tersinkron, kuning lokal, merah gagal).
-
-   Ketuk = detail. Menu ⋮ = edit/hapus bila boleh, sama dengan tombol di grid.
-4. **Hapus terpilih hanya menghapus dari HP** (keputusan user, 9 Okt 2026). Tidak ada penghapusan di server.
-   - Semua record terpilih boleh dihapus dari HP, termasuk record pengumpul lain (record seperti itu pasti berasal dari server).
-   - Record yang sudah di server tetap di server dan bisa diambil lagi lewat Pull.
-   - Record yang belum di-upload hilang permanen.
-   - Dialog menyebut jumlah keduanya sebelum menghapus.
-5. **Kosongkan data lokal** (menu project) menghapus record project ini **dari HP saja**.
-   - Record yang sudah di server bisa diambil lagi lewat Pull.
-   - Record yang **belum di-upload** tidak ikut dihapus, kecuali user mencentang "Also delete N records not uploaded yet (permanent)" di dialog. Bawaannya tidak dicentang.
-6. **Hapus banyak dalam satu transaksi DB** (`deleteGeoDataBatch`), supaya tidak setengah terhapus bila gagal di tengah.
-7. **Edit koordinat alat ukur.** Kartu hasil menampilkan daftar titik. Ketuk titik → dialog lat/lon (desimal; bisa tempel `lat, lon`; rentang dicek). Ada tombol "Add point by coordinate". Peta bergeser ke titik yang diedit/ditambah, dan hasil ukur dihitung ulang.
+1. **Palet tetap `AppTheme`.** Teal template → `primaryGreen`. Aksen kuning template (FAB, Add point) → tetap hijau seperti sekarang; tidak ada warna baru. Warna status: `warningColor` (proses, tracking), `errorColor` (gagal, masalah), hijau (aktif, siap).
+2. **Bahasa visual template**, lewat komponen bersama (T8):
+   - AppBar terang (`lightAppBar`) dengan tombol kembali/tutup berbentuk ubin dan judul tebal;
+   - kartu putih radius 18: ubin ikon di kiri, judul tebal, subjudul abu, lencana pil di kanan; yang aktif/terpilih bergaris hijau 2 px;
+   - tombol utama hijau penuh radius 16.
+3. **Fitur 1:1 — tidak ada fitur atau data baru.** Bagian template yang tak ada di app tidak ditambahkan:
+   - beranda: tanpa GPS/satelit/koordinat, jumlah project, ukuran peta offline, ubin Collect/Tracking. Kartu hijau berisi status sync yang sudah ada;
+   - collector: tanpa jumlah record per collector, tanpa tambah lewat email/ketik manual (tetap dari hasil cari). Kalimat "each collector can edit and delete only their own records" tidak dipakai (tidak dijamin app);
+   - basemap: tanpa lencana Offline/Cloud/Online dan ukuran cache per basemap (tidak dicatat app).
+4. **Dialog collector & project server jadi layar penuh** (`Dialog.fullscreen`); pemanggil dan nilai kembalinya tetap.
+5. **Tambah basemap jadi satu layar "Add Basemap"** (template 6): pilihan sumber From Cloud | TMS URL | GeoPDF di atas.
+   - TMS = form; zoom memakai satu slider rentang 0–20 (fungsinya sama dengan dua slider lama).
+   - Cloud / GeoPDF = penjelasan + tombol yang menjalankan alur lama apa adanya.
+   - Edit TMS memakai form yang sama tanpa pilihan sumber.
+6. **Satu pemilih basemap:** navigasi & peta notifikasi memakai `BasemapSelectorSheet` bersama (isinya sama); salinan privatnya dihapus.
+7. **Peta koleksi data (template 8) dan layar lain menunggu Checkpoint D** — lihat Pertanyaan terbuka.
 
 ## Tasks
 
-### Fase 1 — Data project: list, pilih, hapus
-- **T1 — Tampilan list + tombol grid/list.**
-  - Isi: widget baru `GeoDataListTile`; helper murni (ringkasan baris kedua, waktu singkat, ukuran); tombol grid/list di baris filter; pilihan disimpan.
-  - AC: grid tetap bawaan dan tidak berubah; list menampilkan judul, ringkasan, dan status; pilihan bertahan setelah layar dibuka ulang; edit/hapus/detail tetap jalan dari list.
-  - Verifikasi: `flutter test test/utils/record_summary_test.dart test/widgets/geo_data_list_tile_test.dart`; `flutter analyze` pada file yang berubah.
-- **T2 — Mode pilih + pilih semua.**
-  - Isi: tekan lama item (atau tombol Select) → checkbox di grid & list; bar pilihan berisi jumlah terpilih, Select all, dan batal. "Select all" = semua record yang **terlihat** (setelah filter/cari). Logika pilihan murni dan teruji.
-  - AC: tap di mode pilih = centang (bukan buka detail); keluar mode = pilihan kosong; filter berubah → pilihan yang tak terlihat dilepas.
-- **T3 — Hapus terpilih + kosongkan data lokal.**
-  - Isi: `StorageService/DatabaseService.deleteGeoDataBatch(ids)` (satu transaksi); dialog peringatan dengan rincian (keputusan 4–5); menu "Clear local data".
-  - AC: tidak ada yang terhapus tanpa konfirmasi; record belum di-upload hanya terhapus bila dicentang; jumlah di snackbar sesuai isi DB.
-  - Verifikasi: test DB (sqflite ffi) untuk batch delete; test widget dialog.
+### Fase 4 — Layar yang disebut user
+- **T8 — Komponen bersama template.**
+  - Isi: `lib/widgets/common/template_parts.dart` — `TileIconButton` (ubin 44×44), `StatusPill` (lencana tipis/penuh), `TemplateCard` (kartu radius 18, ketuk, garis terpilih).
+  - AC: ukuran/warna sesuai keputusan 2; ketuk memanggil callback; terpilih = garis hijau 2 px.
+  - Verifikasi: `flutter test test/widgets/template_parts_test.dart`.
+- **T9 — Beranda.**
+  - Isi: header terang (sapaan + nama + tagline, indikator koneksi, ⋮, avatar); kartu hijau status sync; ubin kesiapan & tracking berdampingan; menu 4 kolom berupa ubin ikon + label (Projects menonjol).
+  - AC: semua fitur beranda di atas tetap; muat di 360 dp dengan teks ×1.5.
+  - Verifikasi: test beranda (teks & aksi kartu status, badge, 360 dp ×1.5).
+- **T10 — Collectors.**
+  - Isi: layar penuh: judul "Collectors", kalimat siapa yang bisa menambah data, kotak cari, daftar kartu (avatar inisial, nama, "you", lencana Owner/Collector, hapus), hasil cari bertombol Add, bar simpan.
+  - AC: semua fitur collector di atas tetap; nilai kembali sama.
+  - Verifikasi: test widget (owner vs non-owner, tambah dari hasil, hapus, simpan memanggil service & mengembalikan project, "Unsaved changes").
+- **T11 — Project dari server.**
+  - Isi: layar penuh: kotak cari (`ProjectSearchField`), kartu project (ubin geometri, nama, ringkasan, collector, centang / "Added"), bar "N selected · Cancel · Add selected".
+  - AC: semua fitur project server di atas tetap.
+  - Verifikasi: test widget dengan service palsu (loading, error + Retry, cari, pilih, "Added" tak bisa dipilih, kembalikan jumlah).
+- **T12 — Daftar basemap.**
+  - Isi: AppBar terang "Basemaps" + tombol "Cache" + indikator koneksi; kartu basemap (ubin, nama, tipe · zoom / URL / pesan gagal, lencana Active / persen proses / Failed, ⋮ Edit/Delete); FAB "+ Add".
+  - AC: semua fitur daftar basemap di atas tetap.
+  - Verifikasi: test `BasemapListItem` (aktif, proses + persen, gagal, menu Edit hanya TMS, PDF belum siap tak bisa diketuk).
+- **T13 — Tambah/edit basemap.**
+  - Isi: layar "Add Basemap" (keputusan 5); `TmsBasemapDialog` (edit) memakai form yang sama.
+  - AC: validasi sama (nama wajib; URL wajib berisi {z} {x} {y}); zoom 0–20, min ≤ max; Cloud/GeoPDF menjalankan alur lama; nilai kembali TMS = `Basemap` seperti sebelumnya.
+  - Verifikasi: test form (validasi, rentang zoom, hasil Save, pilihan Cloud/GeoPDF).
+- **T14 — Pemilih basemap.**
+  - Isi: `BasemapSelectorSheet` bergaya kartu (aktif bergaris hijau + lencana Active, tombol Manage); navigasi & peta notifikasi memakai sheet ini.
+  - AC: ketuk = pilih + tutup; Manage membuka layar basemap; perilaku tiga layar peta sama.
+  - Verifikasi: test sheet dengan daftar basemap palsu.
 
-#### Checkpoint A
-Test hijau; analyze tidak memburuk; **(User, di HP)** list/grid, pilih, hapus, kosongkan data lokal.
+#### Checkpoint D
+- Test hijau; analyze tidak memburuk.
+- **(User, di HP)** beranda, collector, project dari server, daftar/tambah/edit basemap, pemilih basemap di tiga peta.
+- User memutuskan Fase 5.
 
-### Fase 2 — Layout seperti template
-- **T4 — Detail project (template 08):**
-  - judul besar + "Created by … · updated …";
-  - kartu statistik ringkas (Type/Records/Fields);
-  - banner sync;
-  - kotak cari + tombol filter berlencana jumlah filter (menggantikan cari di AppBar);
-  - FAB "Add Data".
-
-  Menu Pull/Push/Info/Export dan semua fungsi tetap.
-- **T5 — Daftar project (template 05):**
-  - judul + tombol "Sync all", kotak cari, chip filter "All n / Unsynced / From server";
-  - kartu: ikon geometri, nama, "N records · waktu", tag tipe/status sync/asal server, menu ⋮;
-  - FAB "Create Project".
-
-  Fungsi kartu sekarang (termasuk kedip saat tracking aktif) tetap.
-- **T6 — Buat project (template 06–07):**
-  - sheet "Create Project" dengan tiga sumber (Start from scratch / Import template / From server) yang memanggil fungsi yang sudah ada;
-  - layar New project: pilihan geometri bergaya segmented, kartu field dengan lencana tipe, tombol "Add Field" bergaris putus.
-
-#### Checkpoint B
-Test hijau; **(User, di HP)** tampilan ketiga halaman.
-
-### Fase 3 — Alat ukur
-- **T7 — Edit & tambah titik ukur lewat koordinat.**
-  - Isi: `MapToolsController.updatePoint/insert` + validasi koordinat murni; daftar titik di kartu hasil; dialog lat/lon; peta bergeser lewat kait di `MapToolsHost` (dipasang di tiga layar peta).
-  - AC: edit titik → hasil jarak/luas berubah sesuai; koordinat di luar rentang/format salah ditolak dengan pesan; mode `coordinate` bisa ketik koordinat lalu peta menuju ke sana.
-
-#### Checkpoint C (selesai)
-Test hijau; **(User, di HP)** ukur jarak dengan titik yang diketik/diedit di ketiga layar peta.
+### Fase 5 — Usulan, menunggu keputusan user di Checkpoint D
+- **T15 — Peta koleksi data seperti template 8:** kartu judul (nama project + status + akurasi), mode Tap map / GPS sebagai segmented, statistik (titik, luas/panjang) di panel bawah, tombol simpan di panel. Perlu persetujuan karena memindahkan tombol simpan & mode, dan panel bawahnya baru saja disetel atas permintaan user.
+- **T16+ — "Yang lain":** Layers, Settings + GPS settings, Profile, Notifications (+ pengaturan), Location provider, Analysis, Readiness, Cache management.
 
 ## Risiko
-| Risiko | Mitigasi |
-|---|---|
-| `project_detail_screen.dart` sangat besar; perubahan layout bisa merusak fungsi | Widget baru di file sendiri; layar hanya merangkai; test widget untuk aksi penting |
-| Data belum di-upload terhapus | Konfirmasi wajib; bawaan tidak menghapus record belum di-upload; transaksi tunggal |
-| Pilihan tersembunyi ikut terhapus | "Select all" hanya yang terlihat; pilihan dilepas saat filter berubah |
-| Layout template memakai warna lain | Keputusan 1: hanya `AppTheme` |
+| Risiko | Dampak | Mitigasi |
+|---|---|---|
+| Fitur hilang saat tata ulang | Tinggi | Inventaris fitur di atas jadi AC; test widget untuk aksi penting tiap layar |
+| Dialog jadi layar penuh mengubah perilaku kembali/hasil | Sedang | Tetap `showDialog` + `Navigator.pop(hasil)`; test nilai kembali |
+| Overflow di 360 dp / teks besar | Sedang | Test 360×740; beranda juga dengan teks ×1.5 |
+| Satu pemilih basemap untuk tiga peta | Rendah | Isi salinan privat identik (pilih, tanda aktif, Manage); callback tiap layar tetap |
 
-## Pertanyaan terbuka (dipakai default di atas bila tidak dijawab)
-- ~~Keputusan 4–5~~: user memutuskan hapus hanya berlaku di HP (9 Okt). Keputusan 4 diperbarui; keputusan 5 tetap memakai default.
-- T6 menyentuh alur buat project; bila hanya halaman daftar & detail yang ingin diubah, T6 dilewati.
+## Pertanyaan terbuka (default dipakai bila tidak dijawab)
+1. Peta koleksi data (template 8) ikut diubah? Default: tidak sebelum Checkpoint D (usulan T15).
+2. "Yang lain" mencakup layar apa saja? Default: usulan T16+ setelah Checkpoint D.
