@@ -18,6 +18,7 @@ import 'package:flutter/foundation.dart';
 import '../../services/settings_service.dart';
 import '../../services/connectivity_service.dart';
 import '../../widgets/basemap/cloud_basemap_dialog.dart';
+import '../../widgets/common/template_parts.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
@@ -528,31 +529,48 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     );
   }
 
+  void _openCacheManagement() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const CacheManagementScreen(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        title: const Text(
-          'Basemap Management',
-          style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-        elevation: 0,
+      appBar: templateAppBar(
+        context,
+        title: 'Basemaps',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.storage_rounded),
-            tooltip: 'Cache Management',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const CacheManagementScreen(),
+          const ConnectivityIndicator(showLabel: false, iconSize: 22),
+          const SizedBox(width: 8),
+          // Tombol "Cache" (template) = Cache Management.
+          Tooltip(
+            message: 'Cache Management',
+            child: Material(
+              color: templateTileColor,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: _openCacheManagement,
+                borderRadius: BorderRadius.circular(14),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Text(
+                    'Cache',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
-          const ConnectivityIndicator(showLabel: false, iconSize: 24),
           const SizedBox(width: 16),
         ],
       ),
@@ -560,12 +578,8 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               top: false, // AppBar sudah aman
-              child: Column(
-                children: [
-                  _buildHeader(),
-                  Expanded(child: _buildBasemapList()),
-                ],
-              ),
+              bottom: false,
+              child: _buildBasemapList(),
             ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addBasemap,
@@ -573,7 +587,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
         foregroundColor: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -581,46 +595,25 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(gradient: AppTheme.primaryGradient),
-      padding: const EdgeInsets.all(AppTheme.spacingLarge),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Manage Your Basemaps',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Add TMS basemaps or upload GeoPDF maps',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.9),
-              fontSize: 14,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBasemapList() {
-    return ListView.builder(
-      padding: const EdgeInsets.only(
-        left: AppTheme.spacingMedium,
-        right: AppTheme.spacingMedium,
-        top: AppTheme.spacingMedium,
-        bottom: 80, // Padding untuk FAB
+    return ListView.separated(
+      padding: EdgeInsets.fromLTRB(
+        AppTheme.spacingMedium,
+        4,
+        AppTheme.spacingMedium,
+        // Ruang FAB + bilah navigasi HP.
+        96 + MediaQuery.paddingOf(context).bottom,
       ),
-      itemCount: _basemaps.length,
+      itemCount: _basemaps.length + 1,
+      separatorBuilder: (_, index) => SizedBox(height: index == 0 ? 12 : 10),
       itemBuilder: (context, index) {
-        final basemap = _basemaps[index];
+        if (index == 0) {
+          return const Text(
+            'Add TMS basemaps or upload GeoPDF maps',
+            style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
+          );
+        }
+        final basemap = _basemaps[index - 1];
         final isSelected = _selectedBasemap?.id == basemap.id;
         final isBuiltin = basemap.type == BasemapType.builtin;
 
@@ -628,8 +621,8 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
           basemap: basemap,
           isSelected: isSelected,
           onTap: () => _selectBasemap(basemap),
-          onEdit: !isBuiltin && !basemap.isPdfBasemap 
-              ? () => _editBasemap(basemap) 
+          onEdit: !isBuiltin && !basemap.isPdfBasemap
+              ? () => _editBasemap(basemap)
               : null,
           onDelete: !isBuiltin ? () => _deleteBasemap(basemap) : null,
         );

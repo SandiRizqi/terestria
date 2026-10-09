@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../models/basemap_model.dart';
 import '../../theme/app_theme.dart';
+import '../common/template_parts.dart';
 
+/// Kartu basemap (template "Basemaps"): ubin ikon, nama, "tipe · zoom",
+/// URL / progres / pesan gagal, dan lencana atau menu ⋮ di kanan.
 class BasemapListItem extends StatelessWidget {
   final Basemap basemap;
   final bool isSelected;
@@ -10,174 +13,110 @@ class BasemapListItem extends StatelessWidget {
   final VoidCallback? onDelete;
 
   const BasemapListItem({
-    Key? key,
+    super.key,
     required this.basemap,
     required this.isSelected,
     required this.onTap,
     this.onEdit,
     this.onDelete,
-  }) : super(key: key);
+  });
+
+  bool get _isBuiltin => basemap.type == BasemapType.builtin;
 
   @override
   Widget build(BuildContext context) {
-    final isBuiltin = basemap.type == BasemapType.builtin;
     final isPdf = basemap.type == BasemapType.pdf;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: AppTheme.spacingMedium),
-      child: InkWell(
-        onTap: basemap.isPdfReady || !isPdf ? onTap : null,
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-        child: Padding(
-          padding: const EdgeInsets.all(AppTheme.spacingMedium),
-          child: Row(
-            children: [
-              _buildIcon(),
-              const SizedBox(width: AppTheme.spacingMedium),
-              Expanded(child: _buildContent()),
-              if (!isBuiltin) _buildActions(context),
-            ],
-          ),
-        ),
+    return TemplateCard(
+      selected: isSelected,
+      // GeoPDF yang belum siap tidak bisa dipilih.
+      onTap: basemap.isPdfReady || !isPdf ? onTap : null,
+      child: Row(
+        children: [
+          _buildIcon(),
+          const SizedBox(width: 14),
+          Expanded(child: _buildContent()),
+          const SizedBox(width: 8),
+          _buildTrailing(context),
+        ],
       ),
     );
   }
 
   Widget _buildIcon() {
-    IconData icon;
-    Color color;
-    Color bgColor;
-
     if (isSelected) {
-      icon = Icons.map;
-      color = Colors.white;
-      bgColor = AppTheme.primaryGreen;
-    } else if (basemap.isPdfProcessing) {
-      icon = Icons.hourglass_empty;
-      color = Colors.orange;
-      bgColor = Colors.orange.withOpacity(0.2);
-    } else if (basemap.isPdfFailed) {
-      icon = Icons.error_outline;
-      color = AppTheme.errorColor;
-      bgColor = AppTheme.errorColor.withOpacity(0.2);
-    } else {
-      icon = basemap.isPdfBasemap ? Icons.picture_as_pdf : Icons.map;
-      color = AppTheme.primaryGreen;
-      bgColor = AppTheme.lightGreen.withOpacity(0.2);
+      return const IconTile(
+          icon: Icons.map_rounded, color: AppTheme.primaryGreen, filled: true);
     }
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(icon, color: color, size: 24),
+    if (basemap.isPdfProcessing) {
+      return const IconTile(
+          icon: Icons.hourglass_empty_rounded, color: AppTheme.warningColor);
+    }
+    if (basemap.isPdfFailed) {
+      return const IconTile(
+          icon: Icons.error_outline_rounded, color: AppTheme.errorColor);
+    }
+    return IconTile(
+      icon: basemap.isPdfBasemap
+          ? Icons.picture_as_pdf_rounded
+          : Icons.map_rounded,
+      color: AppTheme.primaryGreen,
     );
+  }
+
+  /// "Built-in · zoom 0–19", "Custom TMS · zoom 3–20", "PDF map · zoom …";
+  /// saat diproses/gagal cukup jenisnya.
+  String _subtitle() {
+    final zoom = 'zoom ${basemap.minZoom}–${basemap.maxZoom}';
+    if (_isBuiltin) return 'Built-in · $zoom';
+    if (basemap.isPdfProcessing) return 'PDF map · processing';
+    if (basemap.isPdfFailed) return 'PDF map';
+    if (basemap.isPdfBasemap) return 'PDF map · $zoom';
+    return 'Custom TMS · $zoom';
   }
 
   Widget _buildContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildTitle(),
-        const SizedBox(height: 4),
-        _buildBadges(),
+        Text(
+          basemap.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _subtitle(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+        ),
         if (basemap.isPdfProcessing) ...[
           const SizedBox(height: 8),
           _buildProgressBar(),
-        ],
-        if (!basemap.type.toString().contains('builtin')) ...[
+        ] else if (basemap.isPdfFailed) ...[
           const SizedBox(height: 4),
-          _buildSubtitle(),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildTitle() {
-    return Row(
-      children: [
-        Flexible(
-          child: Text(
-            basemap.name,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              color: AppTheme.textPrimary,
-            ),
+          Text(
+            basemap.processingMessage ?? 'Processing failed',
+            style: const TextStyle(fontSize: 12, color: AppTheme.errorColor),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-        if (isSelected) ...[
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppTheme.primaryGreen,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Text(
-              'Active',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+        ] else if (!_isBuiltin && basemap.urlTemplate.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            basemap.urlTemplate,
+            style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildBadges() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        _buildBadge(
-          label: _getTypeLabel(),
-          color: _getTypeColor(),
-        ),
-        if (!basemap.isPdfProcessing && !basemap.isPdfFailed)
-          _buildBadge(
-            label: 'Zoom: ${basemap.minZoom}-${basemap.maxZoom}',
-            color: AppTheme.textSecondary,
-          ),
-      ],
-    );
-  }
-
-  String _getTypeLabel() {
-    if (basemap.type == BasemapType.builtin) return 'Built-in';
-    if (basemap.isPdfProcessing) return 'Processing...';
-    if (basemap.isPdfFailed) return 'Failed';
-    if (basemap.isPdfBasemap) return 'PDF Map';
-    return 'Custom';
-  }
-
-  Color _getTypeColor() {
-    if (basemap.type == BasemapType.builtin) return Colors.blue;
-    if (basemap.isPdfProcessing) return Colors.orange;
-    if (basemap.isPdfFailed) return AppTheme.errorColor;
-    return AppTheme.darkGreen;
-  }
-
-  Widget _buildBadge({required String label, required Color color}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 11,
-          color: color,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
     );
   }
 
@@ -190,14 +129,19 @@ class BasemapListItem extends StatelessWidget {
       children: [
         LinearProgressIndicator(
           value: progress > 0 ? progress : null,
+          minHeight: 5,
+          borderRadius: BorderRadius.circular(3),
           backgroundColor: Colors.grey[200],
-          valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primaryGreen),
+          valueColor:
+              const AlwaysStoppedAnimation<Color>(AppTheme.warningColor),
         ),
         const SizedBox(height: 4),
         Text(
           message,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(
-            fontSize: 11,
+            fontSize: 11.5,
             color: AppTheme.textSecondary,
             fontStyle: FontStyle.italic,
           ),
@@ -206,48 +150,28 @@ class BasemapListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildSubtitle() {
-    if (basemap.isPdfFailed) {
-      return Text(
-        basemap.processingMessage ?? 'Processing failed',
-        style: const TextStyle(
-          fontSize: 11,
-          color: AppTheme.errorColor,
-        ),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      );
-    }
-
-    if (!basemap.isPdfProcessing && basemap.urlTemplate.isNotEmpty) {
-      return Text(
-        basemap.urlTemplate,
-        style: const TextStyle(
-          fontSize: 11,
-          color: AppTheme.textSecondary,
-        ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildActions(BuildContext context) {
-    if (basemap.isPdfProcessing) {
-      return const SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      );
-    }
-
+  /// Aktif → "Active"; diproses → persen (atau putaran); gagal → "Failed"
+  /// + menu; lainnya (bukan bawaan) → menu Edit (TMS) / Delete.
+  Widget _buildTrailing(BuildContext context) {
     if (isSelected) {
-      return const Icon(Icons.check_circle, color: AppTheme.primaryGreen);
+      return const StatusPill(
+          label: 'Active', color: AppTheme.primaryGreen, filled: true);
     }
+    if (basemap.isPdfProcessing) {
+      final progress = basemap.processingProgress ?? 0.0;
+      return progress > 0
+          ? StatusPill(
+              label: '${(progress * 100).round()}%',
+              color: AppTheme.warningColor)
+          : const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            );
+    }
+    if (_isBuiltin) return const SizedBox.shrink();
 
-    return PopupMenuButton<String>(
+    final menu = PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert),
       onSelected: (value) {
         if (value == 'edit' && onEdit != null) onEdit!();
@@ -277,5 +201,16 @@ class BasemapListItem extends StatelessWidget {
         ),
       ],
     );
+
+    if (basemap.isPdfFailed) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const StatusPill(label: 'Failed', color: AppTheme.errorColor),
+          menu,
+        ],
+      );
+    }
+    return menu;
   }
 }

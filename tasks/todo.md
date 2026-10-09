@@ -26,7 +26,11 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
   - Kartu: ubin geometri (warna tipe), nama, "Polygon · by …", deskripsi, "N fields · M data", chip collector (2 + sisa), centang; terpilih = garis hijau; sudah ada = "Added", abu, tak bisa dipilih.
   - Bar bawah: "N selected" + Add Selected (Cancel = ✕). Simpan lokal & kembalikan jumlah sama.
   - Fungsi muat/simpan bisa disuntik untuk test. Test 1074 → 1079.
-- [ ] T12: Daftar basemap.
+- [x] T12: Daftar basemap.
+  - AppBar terang "Basemaps" + indikator koneksi + tombol "Cache" (= Cache Management); banner hijau diganti kalimat "Add TMS basemaps or upload GeoPDF maps"; FAB "+ Add" tetap.
+  - `BasemapListItem` = `TemplateCard`: ubin (aktif: hijau penuh; proses: kuning; gagal: merah), nama, "Built-in / Custom TMS / PDF map · zoom a–b", URL (TMS) / progres + pesan (proses) / pesan gagal.
+  - Kanan: "Active" (aktif, tanpa menu — sama), persen proses (atau putaran), "Failed" + menu, atau ⋮ Edit (TMS) / Delete (non-bawaan). GeoPDF belum siap tetap tak bisa dipilih.
+  - Test 1079 → 1085 (termasuk layar: satu Active, ketuk Satellite → aktif).
 - [ ] T13: Tambah/edit basemap.
 - [ ] T14: Pemilih basemap (satu sheet untuk tiga peta).
 
