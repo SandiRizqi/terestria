@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
+import 'package:geoform_app/models/user_model.dart';
+import 'package:geoform_app/screens/profile/profile_screen.dart';
 import 'package:geoform_app/screens/readiness/field_readiness_screen.dart';
 import 'package:geoform_app/services/readiness/field_readiness.dart';
 import 'package:geoform_app/theme/app_theme.dart';
@@ -93,6 +95,34 @@ void main() {
     await tester.tap(find.byTooltip('Check again'));
     await tester.pumpAndSettle();
     expect(gpsTests, 2);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('T17 Profile: AppBar template, kartu akun, token disamarkan',
+      (tester) async {
+    await _push(
+      tester,
+      ProfileScreen(
+        loadUser: () async => User(
+          id: '1',
+          username: 'rizky',
+          fullName: 'Rizky Pratama',
+          email: 'rizky@example.com',
+          token: 'abcd1234567890wxyz',
+        ),
+      ),
+    );
+    _expectTemplateAppBar(tester, 'Profile');
+    expect(find.text('RP'), findsOneWidget, reason: 'avatar inisial');
+    expect(find.text('Rizky Pratama'), findsOneWidget);
+    expect(find.text('rizky@example.com'), findsOneWidget);
+    expect(find.text('abcd...wxyz'), findsOneWidget);
+    expect(find.text('Device Token'), findsOneWidget);
+    expect(find.byTooltip('Copy'), findsNWidgets(3));
+    expect(
+        find.ancestor(
+            of: find.text('Username'), matching: find.byType(TemplateCard)),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

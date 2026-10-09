@@ -52,7 +52,7 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
 
 ## Fase 5 — Layar lain
 - [x] T16: Readiness — AppBar template + ubin "Check again"; ringkasan = kartu berwarna palet app (hijau/kuning/merah) dengan ubin ikon; butir = `TemplateCard` + ubin ikon berwarna status; panduan & tombol perbaikan tetap. Test bersama Fase 5: `test/screens/template_screens_test.dart`.
-- [ ] T17: Profile.
+- [x] T17: Profile — AppBar template; header hijau → kartu (avatar inisial, username, nama lengkap); judul bagian kapital kecil; kartu info (`TemplateCard` + ubin ikon, lencana "Active", token monospace disamarkan, tombol Copy) sama. `loadUser` bisa disuntik untuk test.
 - [ ] T18: Layers.
 - [ ] T19: Settings + GPS settings.
 - [ ] T20: Notifications + pengaturan notifikasi.
