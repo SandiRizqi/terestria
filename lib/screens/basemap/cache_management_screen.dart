@@ -4,12 +4,16 @@ import '../../models/basemap_model.dart';
 import '../../services/basemap_service.dart';
 import '../../services/tile_cache_sqlite_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../widgets/connectivity/connectivity_indicator.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 class CacheManagementScreen extends StatefulWidget {
-  const CacheManagementScreen({Key? key}) : super(key: key);
+  /// Untuk test: info cache per basemap (bawaan dari SQLite cache tile).
+  final Future<CacheInfo> Function(Basemap basemap)? loadCacheInfo;
+
+  const CacheManagementScreen({super.key, this.loadCacheInfo});
 
   @override
   State<CacheManagementScreen> createState() => _CacheManagementScreenState();
@@ -77,6 +81,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
   }
 
   Future<CacheInfo> _getCacheInfo(Basemap basemap) async {
+    final load = widget.loadCacheInfo;
+    if (load != null) return load(basemap);
     try {
       return await _cacheService.getCacheInfo(
         basemap.id,
@@ -337,16 +343,12 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        title: const Text(
-          'Cache Management',
-          style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-        elevation: 0,
+      appBar: templateAppBar(
+        context,
+        title: 'Cache Management',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.bug_report),
+          TileIconButton(
+            icon: Icons.bug_report_outlined,
             onPressed: () async {
               await _cacheService.debugCacheDirectory();
               ScaffoldMessenger.of(context).showSnackBar(
@@ -358,21 +360,29 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
             },
             tooltip: 'Debug Cache',
           ),
-          IconButton(
-            icon: _isRefreshing 
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+          const SizedBox(width: 8),
+          _isRefreshing
+              ? const Tooltip(
+                  message: 'Refresh',
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     ),
-                  )
-                : const Icon(Icons.refresh),
-            onPressed: _isRefreshing ? null : _refreshCache,
-            tooltip: 'Refresh',
-          ),
-          const ConnectivityIndicator(showLabel: false, iconSize: 24),
+                  ),
+                )
+              : TileIconButton(
+                  icon: Icons.refresh_rounded,
+                  onPressed: _refreshCache,
+                  tooltip: 'Refresh',
+                ),
+          const SizedBox(width: 8),
+          const ConnectivityIndicator(showLabel: false, iconSize: 22),
           const SizedBox(width: 16),
         ],
       ),
@@ -400,20 +410,13 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
         .fold<int>(0, (sum, b) => sum + (_cacheInfoMap[b.id]?.sizeInBytes ?? 0));
 
     return Container(
-      margin: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       decoration: BoxDecoration(
-        gradient: AppTheme.primaryGradient,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryColor.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppTheme.primaryGreen,
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(18.0),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -503,16 +506,17 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
+                  child: FilledButton.icon(
                     onPressed: _clearAllCache,
                     icon: const Icon(Icons.delete_sweep),
-                    label: const Text('Clear All TMS Cache'),
-                    style: ElevatedButton.styleFrom(
+                    label: const Text('Clear All TMS Cache',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    style: FilledButton.styleFrom(
                       backgroundColor: Colors.white,
-                      foregroundColor: AppTheme.primaryColor,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      foregroundColor: AppTheme.primaryGreen,
+                      minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
@@ -560,10 +564,10 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.storage_outlined,
+            const IconTile(
+              icon: Icons.storage_outlined,
+              color: AppTheme.primaryGreen,
               size: 80,
-              color: Colors.grey[400],
             ),
             const SizedBox(height: 16),
             Text(
@@ -588,7 +592,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: EdgeInsets.fromLTRB(
+          16, 0, 16, 16 + MediaQuery.paddingOf(context).bottom),
       itemCount: _basemaps.length,
       itemBuilder: (context, index) {
         final basemap = _basemaps[index];
@@ -605,42 +610,34 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
     final isPdf = basemap.isPdfBasemap;
     final hasCache = sizeInBytes > 0;
     
+    // Warna lencana tipe dari palet app.
     Color typeColor;
     IconData typeIcon;
     String typeLabel;
-    
+
     if (basemap.type == BasemapType.builtin) {
-      typeColor = Colors.blue;
+      typeColor = AppTheme.primaryBlue;
       typeIcon = Icons.public;
       typeLabel = 'BUILTIN';
     } else if (isPdf) {
-      typeColor = Colors.purple;
+      typeColor = AppTheme.errorColor;
       typeIcon = Icons.picture_as_pdf;
       typeLabel = 'PDF';
     } else {
-      typeColor = Colors.green;
+      typeColor = AppTheme.primaryGreen;
       typeIcon = Icons.map;
       typeLabel = 'TMS';
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: AppTheme.getCardDecoration,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: TemplateCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: typeColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(typeIcon, color: typeColor, size: 24),
-                ),
+                IconTile(icon: typeIcon, color: typeColor, size: 48),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -650,34 +647,14 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                         basemap.name,
                         style: const TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1F2937),
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: typeColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: typeColor.withOpacity(0.3),
-                          ),
-                        ),
-                        child: Text(
-                          typeLabel,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: typeColor,
-                          ),
-                        ),
-                      ),
+                      StatusPill(label: typeLabel, color: typeColor),
                     ],
                   ),
                 ),
@@ -698,9 +675,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.grey[50],
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.grey[200]!),
+                      color: AppTheme.inputBackground,
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: Column(
                       children: [
@@ -763,9 +739,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.orange[50],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange[200]!),
+                  color: AppTheme.warningColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [
@@ -793,9 +768,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.grey[300]!),
+                  color: AppTheme.inputBackground,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   children: [

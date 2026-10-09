@@ -7,8 +7,10 @@ import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/layer_model.dart';
 import 'package:geoform_app/models/notification_model.dart';
 import 'package:geoform_app/screens/notifications/notifications_screen.dart';
+import 'package:geoform_app/screens/basemap/cache_management_screen.dart';
 import 'package:geoform_app/screens/layers/layers_screen.dart';
 import 'package:geoform_app/services/analysis_report_service.dart';
+import 'package:geoform_app/services/connectivity_service.dart';
 import 'package:geoform_app/services/layer_service.dart';
 import 'package:geoform_app/models/user_model.dart';
 import 'package:geoform_app/screens/analysis/analysis_companies_screen.dart';
@@ -351,5 +353,42 @@ void main() {
       expect(find.text('Share'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets(
+      'T22 Cache management: AppBar template + Debug/Refresh, ringkasan hijau '
+      'rata, basemap = kartu', (tester) async {
+    await _push(
+      tester,
+      CacheManagementScreen(
+        loadCacheInfo: (basemap) async => CacheInfo(
+          sizeInBytes: basemap.id == 'satellite' ? 5 * 1024 * 1024 : 0,
+          tileCount: basemap.id == 'satellite' ? 120 : 0,
+        ),
+      ),
+      settle: false,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    _expectTemplateAppBar(tester, 'Cache Management');
+    expect(find.byTooltip('Debug Cache'), findsOneWidget);
+    expect(find.byTooltip('Refresh'), findsOneWidget);
+    expect(
+        find.ancestor(
+            of: find.text('Total Cache Storage'),
+            matching: find.byWidgetPredicate((w) =>
+                w is Container &&
+                w.decoration is BoxDecoration &&
+                (w.decoration as BoxDecoration).color ==
+                    AppTheme.primaryGreen)),
+        findsOneWidget);
+    expect(
+        find.ancestor(
+            of: find.text('Satellite'), matching: find.byType(TemplateCard)),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    ConnectivityService().stopMonitoring();
+    await tester.pump(const Duration(seconds: 6));
   });
 }
