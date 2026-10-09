@@ -9,6 +9,7 @@ import 'package:geoform_app/models/notification_model.dart';
 import 'package:geoform_app/screens/notifications/notifications_screen.dart';
 import 'package:geoform_app/screens/basemap/cache_management_screen.dart';
 import 'package:geoform_app/screens/layers/layers_screen.dart';
+import 'package:geoform_app/screens/location/location_provider_screen.dart';
 import 'package:geoform_app/services/analysis_report_service.dart';
 import 'package:geoform_app/services/connectivity_service.dart';
 import 'package:geoform_app/services/layer_service.dart';
@@ -390,5 +391,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     ConnectivityService().stopMonitoring();
     await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets(
+      'T23 Location provider: AppBar template + Save, provider = kartu, '
+      'pilih RTK menampilkan pengaturan Emlid', (tester) async {
+    await _push(tester, const LocationProviderScreen(), settle: false);
+    await tester.pump(const Duration(milliseconds: 500));
+    _expectTemplateAppBar(tester, 'Location Provider');
+    expect(find.byTooltip('Save Settings'), findsOneWidget);
+    expect(find.text('LOCATION SOURCE'), findsOneWidget);
+    TemplateCard providerCard(String title) => tester.widget<TemplateCard>(
+        find.ancestor(of: find.text(title), matching: find.byType(TemplateCard)));
+    expect(providerCard('Phone GPS').selected, isTrue);
+    expect(providerCard('RTK GPS').selected, isFalse);
+
+    await tester.tap(find.text('RTK GPS'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(providerCard('RTK GPS').selected, isTrue);
+    expect(find.text('EMLID CONNECTION'), findsOneWidget);
+    expect(find.text('Host/IP Address'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    ConnectivityService().stopMonitoring();
+    await tester.pump(const Duration(seconds: 10));
   });
 }

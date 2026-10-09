@@ -7,6 +7,7 @@ import '../../services/tracking/tracking_session.dart';
 import '../../services/tracking/tracking_session_manager.dart';
 import '../../models/geo_data_model.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import 'dart:async';
 
 import '../../utils/app_logger.dart';
@@ -661,25 +662,22 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
         backgroundColor: AppTheme.scaffoldBackground,
-        appBar: AppBar(
-          backgroundColor: AppTheme.primaryGreen,
-          elevation: 0,
-          title: const Text(
-            'Location Provider',
-            style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-          ),
+        appBar: templateAppBar(
+          context,
+          title: 'Location Provider',
           actions: [
-            IconButton(
-              icon: const Icon(Icons.save),
+            TileIconButton(
+              icon: Icons.save_outlined,
               onPressed: _saveSettings,
               tooltip: 'Save Settings',
             ),
+            const SizedBox(width: 16),
           ],
         ),
         body: SafeArea(
           top: true,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -710,32 +708,29 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                      color: AppTheme.warningColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.lightbulb_outline,
-                            size: 18, color: Colors.orange),
+                            size: 18, color: AppTheme.warningColor),
                         SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Tip: Make sure your phone is connected to the RTK WiFi. '
                             'Check the  IP in ReachView app or WiFi settings.',
-                            style:
-                                TextStyle(fontSize: 12, color: Colors.orange),
+                            style: TextStyle(
+                                fontSize: 12, color: AppTheme.textPrimary),
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Container(
-                    decoration: AppTheme.getCardDecoration,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
+                  TemplateGroupCard(
+                    padding: const EdgeInsets.all(16.0),
                       child: Column(
                         children: [
                           // IP Address field
@@ -789,6 +784,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           ),
                           const SizedBox(height: 16),
                           DropdownButtonFormField<CoordinateFormat>(
+                            isExpanded: true,
                             value: _coordinateFormat,
                             decoration: const InputDecoration(
                               labelText: 'Data Format',
@@ -823,7 +819,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           Row(
                             children: [
                               Expanded(
-                                child: ElevatedButton.icon(
+                                child: FilledButton.icon(
                                   onPressed: _isConnecting
                                       ? null
                                       : ((_isConnected ||
@@ -847,14 +843,16 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                               _emlidState.reconnecting)
                                           ? 'Disconnect'
                                           : 'Connect')),
-                                  style: ElevatedButton.styleFrom(
+                                  style: FilledButton.styleFrom(
                                     backgroundColor: (_isConnected ||
                                             _emlidState.reconnecting)
-                                        ? Colors.red
-                                        : Colors.blue,
+                                        ? AppTheme.errorColor
+                                        : AppTheme.primaryGreen,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 12),
+                                    minimumSize: const Size.fromHeight(48),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(14)),
                                   ),
                                 ),
                               ),
@@ -986,7 +984,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                             ),
                         ],
                       ),
-                    ),
+                    
                   ),
 
                   // Console Log
@@ -1017,10 +1015,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                 const SizedBox(height: 24),
                 _buildSectionTitle('Position Quality', Icons.verified),
                 const SizedBox(height: 12),
-                Container(
-                  decoration: AppTheme.getCardDecoration,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                TemplateGroupCard(
+                  padding: const EdgeInsets.all(16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1033,6 +1029,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<FixQuality>(
+                          isExpanded: true,
                           value: _requiredFixQuality,
                           decoration: const InputDecoration(
                             prefixIcon: Icon(Icons.gps_fixed),
@@ -1087,12 +1084,12 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                         ),
                       ],
                     ),
-                  ),
+                  
                 ),
 
                 // Test Connection
                 const SizedBox(height: 24),
-                ElevatedButton.icon(
+                FilledButton.icon(
                   onPressed: _isTesting ? null : _testConnection,
                   icon: _isTesting
                       ? const SizedBox(
@@ -1101,11 +1098,14 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.play_arrow),
-                  label: Text(_isTesting ? 'Testing...' : 'Test Connection'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: Colors.green,
+                  label: Text(_isTesting ? 'Testing...' : 'Test Connection',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                    backgroundColor: AppTheme.primaryGreen,
                     foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
 
@@ -1114,10 +1114,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                   const SizedBox(height: 24),
                   _buildSectionTitle('Current Position', Icons.location_on),
                   const SizedBox(height: 12),
-                  Container(
-                    decoration: AppTheme.getCardDecoration,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
+                  TemplateGroupCard(
+                    padding: const EdgeInsets.all(16.0),
                       child: Column(
                         children: [
                           // Fix Status
@@ -1226,7 +1224,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           ),
                         ],
                       ),
-                    ),
+                    
                   ),
                 ],
 
@@ -1237,21 +1235,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
         ));
   }
 
-  Widget _buildSectionTitle(String title, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: Colors.blue),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
-    );
-  }
+  /// Judul bagian kapital abu (gaya template); [icon] tidak lagi ditampilkan.
+  Widget _buildSectionTitle(String title, IconData icon) =>
+      TemplateSectionLabel(title, padding: const EdgeInsets.only(left: 4));
 
   Widget _buildProviderCard({
     required LocationProvider provider,
@@ -1261,77 +1247,55 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
   }) {
     final isSelected = _selectedProvider == provider;
 
-    return Container(
-      decoration: isSelected
-          ? AppTheme.getCardDecoration.copyWith(
-              color: AppTheme.primaryGreen.withOpacity(0.05),
-              border: Border.all(color: AppTheme.primaryGreen, width: 2),
-            )
-          : AppTheme.getCardDecoration.copyWith(
-              border: Border.all(color: Colors.transparent, width: 2),
-            ),
-      child: InkWell(
-        onTap: () async {
-          setState(() {
-            _selectedProvider = provider;
-          });
-          // Reset connection if switching FROM emlid TO phone
-          if (provider == LocationProvider.phone && _isConnected) {
-            await _disconnectFromEmlid();
-          }
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.primaryGreen
-                      : Colors.grey.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  icon,
-                  color: isSelected ? Colors.white : Colors.grey[600],
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected ? AppTheme.primaryGreen : AppTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (isSelected)
-                const Icon(
-                  Icons.check_circle,
-                  color: AppTheme.primaryGreen,
-                  size: 24,
-                ),
-            ],
+    return TemplateCard(
+      selected: isSelected,
+      onTap: () async {
+        setState(() {
+          _selectedProvider = provider;
+        });
+        // Reset connection if switching FROM emlid TO phone
+        if (provider == LocationProvider.phone && _isConnected) {
+          await _disconnectFromEmlid();
+        }
+      },
+      child: Row(
+        children: [
+          IconTile(
+            icon: icon,
+            color: isSelected ? AppTheme.primaryGreen : AppTheme.textSecondary,
+            filled: isSelected,
           ),
-        ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (isSelected)
+            const Icon(
+              Icons.check_circle,
+              color: AppTheme.primaryGreen,
+              size: 24,
+            ),
+        ],
       ),
     );
   }
