@@ -7,9 +7,30 @@ import '../../theme/app_theme.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
-/// Dialog untuk menampilkan daftar projects dari cloud dan memilih mana yang akan ditambahkan
+import '../common/template_parts.dart';
+import 'project_list_header.dart';
+
+/// Layar penuh "From server" (gaya template): daftar project dari cloud,
+/// pilih mana yang ditambahkan ke HP. Nilai kembali: jumlah project yang
+/// ditambahkan.
 class CloudProjectDialog extends StatefulWidget {
-  const CloudProjectDialog({Key? key}) : super(key: key);
+  /// Untuk test: ambil project cloud (bawaan
+  /// [CloudProjectService.fetchCloudProjects]).
+  final Future<CloudProjectResponse?> Function()? fetchCloudProjects;
+
+  /// Untuk test: project lokal untuk cek duplikat (bawaan
+  /// [StorageService.loadProjects]).
+  final Future<List<Project>> Function()? loadLocalProjects;
+
+  /// Untuk test: simpan lokal (bawaan [StorageService.saveProject]).
+  final Future<void> Function(Project project)? saveProject;
+
+  const CloudProjectDialog({
+    super.key,
+    this.fetchCloudProjects,
+    this.loadLocalProjects,
+    this.saveProject,
+  });
 
   @override
   State<CloudProjectDialog> createState() => _CloudProjectDialogState();
@@ -19,12 +40,12 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
   final CloudProjectService _cloudService = CloudProjectService();
   final StorageService _storageService = StorageService();
   final _searchController = TextEditingController();
-  
+
   bool _isLoading = true;
   String? _errorMessage;
   List<CloudProject> _cloudProjects = [];
   List<CloudProject> _filteredProjects = [];
-  Set<String> _selectedIds = {};
+  final Set<String> _selectedIds = {};
   List<Project> _existingProjects = [];
 
   @override
@@ -57,7 +78,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
 
   Future<void> _loadCloudProjects() async {
     logDebug('🚀 CloudProjectDialog: Starting to load projects...', tag: 'CLOUD');
-    
+
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -65,41 +86,34 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
 
     try {
       // Load existing projects untuk check duplikasi
-      _existingProjects = await _storageService.loadProjects();
+      _existingProjects =
+          await (widget.loadLocalProjects ?? _storageService.loadProjects)();
       logDebug('📂 Loaded ${_existingProjects.length} existing projects', tag: 'CLOUD');
-      
+
       // Fetch dari cloud menggunakan endpoint yang sama dengan sync
       logDebug('☁️ Fetching from cloud...', tag: 'CLOUD');
-      final response = await _cloudService.fetchCloudProjects();
-      
+      final response =
+          await (widget.fetchCloudProjects ?? _cloudService.fetchCloudProjects)();
+      if (!mounted) return;
+
       logDebug('📬 Response received: ${response != null ? 'success=${response.success}' : 'null'}', tag: 'CLOUD');
-      
+
       if (response != null && response.success) {
         logDebug('✅ Success! Got ${response.data.length} cloud projects', tag: 'CLOUD');
-        
         if (response.data.isEmpty) {
           logWarn('⚠️ No projects available from cloud', tag: 'CLOUD');
-          setState(() {
-            _cloudProjects = [];
-            _filteredProjects = [];
-            _isLoading = false;
-          });
-        } else {
-          logDebug('📋 Projects:', tag: 'CLOUD');
-          for (var project in response.data) {
-            logDebug('   - ${project.name} (${project.geometryType})', tag: 'CLOUD');
-          }
-          
-          setState(() {
-            _cloudProjects = response.data;
-            _filteredProjects = response.data;
-            _isLoading = false;
-          });
         }
+        setState(() {
+          _cloudProjects = response.data;
+          _filteredProjects = response.data;
+          _isLoading = false;
+        });
+        // Teks cari yang tersisa (mis. Retry) tetap berlaku.
+        if (_searchController.text.isNotEmpty) _filterProjects();
       } else {
         final errorMsg = response?.message ?? 'Failed to load projects from cloud';
         logError('❌ Error: $errorMsg', tag: 'CLOUD');
-        
+
         setState(() {
           _errorMessage = errorMsg;
           _isLoading = false;
@@ -108,7 +122,8 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
     } catch (e, stackTrace) {
       logError('❌ Exception loading cloud projects: $e', tag: 'CLOUD');
       logDebug('Stack trace: $stackTrace', tag: 'CLOUD');
-      
+      if (!mounted) return;
+
       setState(() {
         _errorMessage = loggedErrorMessage('Could not load cloud projects', e, tag: 'PROJECT');
         _isLoading = false;
@@ -162,26 +177,26 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
 
     try {
       int addedCount = 0;
-      
+
       for (final id in _selectedIds) {
         final cloudProject = _cloudProjects.firstWhere((p) => p.id == id);
-        
+
         // Skip jika sudah ada
         if (_isAlreadyAdded(cloudProject)) {
           continue;
         }
-        
+
         // Ditandai SUDAH synced; aturan project ikut tersimpan.
         final project = cloudProject.toProject();
-        
-        await _storageService.saveProject(project);
+
+        await (widget.saveProject ?? _storageService.saveProject)(project);
         addedCount++;
       }
 
       // Close loading dialog
       if (mounted) {
         Navigator.pop(context);
-        
+
         // Close this dialog dan return success
         Navigator.pop(context, addedCount);
       }
@@ -189,7 +204,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
       // Close loading dialog
       if (mounted) {
         Navigator.pop(context);
-        
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(loggedErrorMessage('Could not add the projects', e, tag: 'PROJECT'))),
         );
@@ -197,66 +212,38 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
     }
   }
 
+  /// Chip collector: 2 pertama + "+sisa".
   Widget _buildCollectorsRow(List<String> collectors, bool isGrayed) {
     const maxVisible = 2;
     final visible = collectors.take(maxVisible).toList();
     final overflow = collectors.length - maxVisible;
+    final color = isGrayed ? AppTheme.textSecondary : AppTheme.primaryGreen;
 
-    final chipColor = isGrayed ? Colors.grey[100]! : Colors.teal.withOpacity(0.08);
-    final textColor = isGrayed ? Colors.grey[400]! : Colors.teal[800]!;
-    final iconColor = isGrayed ? Colors.grey[400]! : Colors.teal[600]!;
+    Widget chip(String text) => Container(
+          margin: const EdgeInsets.only(right: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: Color.lerp(color, Colors.black, 0.3),
+            ),
+          ),
+        );
 
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.group_outlined, size: 10, color: iconColor),
+        Icon(Icons.group_outlined, size: 14, color: color),
         const SizedBox(width: 4),
-        // Bungkus chips dalam Flexible agar tidak overflow
-        Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ...visible.map(
-                (name) => Flexible(
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 3),
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: chipColor,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      name,
-                      style: TextStyle(
-                        fontSize: 9,
-                        color: textColor,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ),
-              if (overflow > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: chipColor,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '+$overflow',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: iconColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        for (final name in visible) Flexible(child: chip(name)),
+        if (overflow > 0) chip('+$overflow'),
       ],
     );
   }
@@ -287,422 +274,249 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
     }
   }
 
+  /// "polygon" → "Polygon".
+  String _typeLabel(String type) => type.isEmpty
+      ? type
+      : '${type[0].toUpperCase()}${type.substring(1).toLowerCase()}';
+
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 600, maxHeight: 650),
-        child: Column(
+    final hasList = !_isLoading && _cloudProjects.isNotEmpty;
+    return Dialog.fullscreen(
+      backgroundColor: AppTheme.scaffoldBackground,
+      child: Scaffold(
+        backgroundColor: AppTheme.scaffoldBackground,
+        appBar: templateAppBar(context, title: 'From server', close: true),
+        body: Column(
           children: [
-            // Header
-            Container(
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(8),
-                  topRight: Radius.circular(8),
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  const Icon(Icons.cloud_download, color: Colors.white, size: 20),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Add Project from Cloud',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                    onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
-              ),
-            ),
-            
-            // Search bar
-            if (!_isLoading && _cloudProjects.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  border: Border(
-                    bottom: BorderSide(color: Colors.grey[200]!),
-                  ),
-                ),
-                child: TextField(
+            if (hasList)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: ProjectSearchField(
                   controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search projects...',
-                    hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400]),
-                    prefixIcon: const Icon(Icons.search, size: 18),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: AppTheme.primaryColor),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    isDense: true,
-                  ),
-                  style: const TextStyle(fontSize: 13),
+                  onChanged: (_) {},
                 ),
               ),
-            
-            // Content
+            Expanded(child: _buildContent()),
+          ],
+        ),
+        bottomNavigationBar: hasList ? _buildSelectionBar() : null,
+      ),
+    );
+  }
+
+  /// "N selected" + Add Selected (batal = tombol tutup di AppBar).
+  Widget _buildSelectionBar() {
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        decoration: BoxDecoration(
+          color: AppTheme.cardBackground,
+          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        ),
+        child: Row(
+          children: [
             Expanded(
-              child: _buildContent(),
-            ),
-            
-            // Actions
-            if (!_isLoading && _cloudProjects.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  border: Border(
-                    top: BorderSide(color: Colors.grey[200]!),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${_selectedIds.length} selected',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: const Text(
-                            'Cancel',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          onPressed: _selectedIds.isEmpty ? null : _addSelectedProjects,
-                          icon: const Icon(Icons.add, size: 16),
-                          label: const Text(
-                            'Add Selected',
-                            style: TextStyle(fontSize: 13),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 8,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+              child: Text(
+                '${_selectedIds.length} selected',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: AppTheme.textPrimary,
                 ),
               ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              onPressed: _selectedIds.isEmpty ? null : _addSelectedProjects,
+              icon: const Icon(Icons.add_rounded, size: 20),
+              label: const Text('Add Selected',
+                  style: TextStyle(fontWeight: FontWeight.w700)),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.primaryGreen,
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildContent() {
-    if (_isLoading) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Loading projects from cloud...'),
-          ],
+  Widget _centered(List<Widget> children) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: children,
+          ),
         ),
       );
+
+  Widget _buildContent() {
+    if (_isLoading) {
+      return _centered(const [
+        CircularProgressIndicator(),
+        SizedBox(height: 16),
+        Text('Loading projects from cloud...'),
+      ]);
     }
 
     if (_errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
-              const SizedBox(height: 16),
-              Text(
-                _errorMessage!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: _loadCloudProjects,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-            ],
+      return _centered([
+        Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+        const SizedBox(height: 16),
+        Text(
+          _errorMessage!,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16),
+        ),
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: _loadCloudProjects,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Retry'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppTheme.primaryGreen,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14)),
           ),
         ),
-      );
+      ]);
     }
 
     if (_cloudProjects.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.cloud_off, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text(
-                'No projects available',
-                style: TextStyle(fontSize: 16),
-              ),
-            ],
-          ),
+      return _centered(const [
+        Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+        SizedBox(height: 16),
+        Text(
+          'No projects available',
+          style: TextStyle(fontSize: 16),
         ),
-      );
+      ]);
     }
 
     if (_filteredProjects.isEmpty && _searchController.text.isNotEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.search_off, size: 48, color: Colors.grey[400]),
-              const SizedBox(height: 12),
-              Text(
-                'No projects found for "${_searchController.text}"',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-              ),
-            ],
-          ),
+      return _centered([
+        Icon(Icons.search_off, size: 48, color: Colors.grey[400]),
+        const SizedBox(height: 12),
+        Text(
+          'No projects found for "${_searchController.text}"',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
         ),
-      );
+      ]);
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       itemCount: _filteredProjects.length,
-      itemBuilder: (context, index) {
-        final project = _filteredProjects[index];
-        final isSelected = _selectedIds.contains(project.id);
-        final isAlreadyAdded = _isAlreadyAdded(project);
-        final geometryColor = _getGeometryColor(project.geometryType);
-        final geometryIcon = _getGeometryIconData(project.geometryType);
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) =>
+          _buildProjectCard(_filteredProjects[index]),
+    );
+  }
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          elevation: isSelected ? 3 : 1,
-          child: InkWell(
-            onTap: isAlreadyAdded ? null : () => _toggleSelection(project.id),
-            borderRadius: BorderRadius.circular(4),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  // Checkbox
-                  Transform.scale(
-                    scale: 0.85,
-                    child: Checkbox(
-                      value: isAlreadyAdded ? true : isSelected,
-                      onChanged: isAlreadyAdded ? null : (value) {
-                        _toggleSelection(project.id);
-                      },
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                  
-                  const SizedBox(width: 8),
-                  
-                  // Geometry Icon - Same style as ProjectCard
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: isAlreadyAdded 
-                          ? Colors.grey[300]
-                          : geometryColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      geometryIcon,
-                      color: isAlreadyAdded ? Colors.grey[600] : geometryColor,
-                      size: 24,
-                    ),
-                  ),
-                  
-                  const SizedBox(width: 12),
-                  
-                  // Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                project.name,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: isAlreadyAdded 
-                                      ? Colors.grey[600]
-                                      : Colors.black87,
-                                ),
-                              ),
-                            ),
-                            if (isAlreadyAdded)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.green[100],
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: Text(
-                                  'Added',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: Colors.green[700],
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                          ],
+  Widget _buildProjectCard(CloudProject project) {
+    final isSelected = _selectedIds.contains(project.id);
+    final isAlreadyAdded = _isAlreadyAdded(project);
+    final geometryColor = isAlreadyAdded
+        ? AppTheme.textSecondary
+        : _getGeometryColor(project.geometryType);
+    final muted = isAlreadyAdded ? AppTheme.textSecondary : AppTheme.textPrimary;
+
+    return TemplateCard(
+      selected: isSelected,
+      onTap: isAlreadyAdded ? null : () => _toggleSelection(project.id),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconTile(
+            icon: _getGeometryIconData(project.geometryType),
+            color: geometryColor,
+            size: 48,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        project.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: muted,
                         ),
-                        const SizedBox(height: 4),
-                        // Geometry type chip - same style as ProjectCard
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: geometryColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                project.geometryType.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: geometryColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(Icons.person_outline, 
-                              size: 11, 
-                              color: Colors.grey[500]
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              project.createdBy,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey[600],
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (project.description.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            project.description,
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey[500],
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(Icons.edit_note, size: 11, color: Colors.grey[500]),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${project.formFields.length} fields',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey[500],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(Icons.cloud, size: 11, color: Colors.grey[500]),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${project.dataCount} data',
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey[500],
-                              ),
-                            ),
-                          ],
-                        ),
-                        // Collectors row
-                        if (project.collectors.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          _buildCollectorsRow(project.collectors, isAlreadyAdded),
-                        ],
-                      ],
+                      ),
                     ),
+                    if (isAlreadyAdded) ...[
+                      const SizedBox(width: 6),
+                      const StatusPill(
+                          label: 'Added', color: AppTheme.primaryGreen),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${_typeLabel(project.geometryType)} · by ${project.createdBy}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12.5, color: AppTheme.textSecondary),
+                ),
+                if (project.description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    project.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12, color: AppTheme.textSecondary),
                   ),
                 ],
-              ),
+                const SizedBox(height: 4),
+                Text(
+                  '${project.formFields.length} fields · ${project.dataCount} data',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                // Collectors row
+                if (project.collectors.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  _buildCollectorsRow(project.collectors, isAlreadyAdded),
+                ],
+              ],
             ),
           ),
-        );
-      },
+          const SizedBox(width: 4),
+          Checkbox(
+            value: isAlreadyAdded ? true : isSelected,
+            onChanged: isAlreadyAdded
+                ? null
+                : (value) {
+                    _toggleSelection(project.id);
+                  },
+            activeColor: AppTheme.primaryGreen,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
+      ),
     );
   }
 }

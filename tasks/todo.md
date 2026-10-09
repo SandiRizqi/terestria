@@ -21,7 +21,11 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
   - Kartu collector: avatar inisial (owner kuning, lainnya hijau), "Project owner · you", lencana Owner/Collector, hapus (owner saja, bukan dirinya).
   - Bar bawah: "Unsaved changes" + Save Changes penuh lebar (Cancel = ✕; dua tombol berdampingan overflow 24 px di 360 dp).
   - Fungsi cari/simpan bisa disuntik untuk test. Test 1069 → 1074.
-- [ ] T11: Project dari server.
+- [x] T11: Project dari server (`CloudProjectDialog` → layar penuh "From server", pemanggil & nilai kembali sama).
+  - Kotak cari = `ProjectSearchField` (nama, deskripsi, pembuat — sama); loading / error + Retry / kosong / tidak ditemukan tetap.
+  - Kartu: ubin geometri (warna tipe), nama, "Polygon · by …", deskripsi, "N fields · M data", chip collector (2 + sisa), centang; terpilih = garis hijau; sudah ada = "Added", abu, tak bisa dipilih.
+  - Bar bawah: "N selected" + Add Selected (Cancel = ✕). Simpan lokal & kembalikan jumlah sama.
+  - Fungsi muat/simpan bisa disuntik untuk test. Test 1074 → 1079.
 - [ ] T12: Daftar basemap.
 - [ ] T13: Tambah/edit basemap.
 - [ ] T14: Pemilih basemap (satu sheet untuk tiga peta).
