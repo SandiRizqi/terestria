@@ -9,7 +9,12 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
   - `TileIconButton` (ubin 44×44, latar hijau app 8%), `templateAppBar` (AppBar terang + ubin kembali/tutup, judul tebal; `lightAppBar` kini menerima `leadingWidth`).
   - `StatusPill` (penuh / pudar dengan teks digelapkan), `TemplateCard` (radius 18; garis terpilih hijau 2 px di `foregroundDecoration` sehingga isi tidak bergeser), `IconTile` (52×52), `InitialsAvatar` + `initialsOf` ("dewi.sartika" → DS).
   - Test 1059 → 1065.
-- [ ] T9: Beranda.
+- [x] T9: Beranda.
+  - Tanpa AppBar hijau: header terang (`HomeHeader`): sapaan, nama, tagline, indikator koneksi, ⋮ About/Logout (item & alur sama), avatar → Profile.
+  - Kartu hijau di atas = antrean sync (judul/subjudul sama, Sync now putih, progres, ketuk → alasan auto-sync gagal).
+  - Ubin Readiness (warna sesuai level) dan ubin Tracking (`ActiveTrackingBanner(compact: true)`: "Tracking N", ringkasan, nama project → panel) berdampingan; Tracking hanya muncul bila ada sesi.
+  - Menu 4 kolom: ubin ikon + judul (keterangan jadi tooltip), Projects menonjol hijau; badge Notifications tetap. Tarik untuk segarkan tetap.
+  - Test 1065 → 1069 (4 kolom di 360 dp ×1.5, ubin menonjol, header, urutan & warna kartu, tracking berdampingan).
 - [ ] T10: Collectors.
 - [ ] T11: Project dari server.
 - [ ] T12: Daftar basemap.

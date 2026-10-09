@@ -30,6 +30,7 @@ import '../utils/app_logger.dart';
 import '../utils/ui_feedback.dart';
 import '../widgets/backup/backup_actions.dart';
 import '../widgets/sync/sync_result_dialog.dart';
+import '../widgets/home/home_header.dart';
 import '../widgets/home/home_menu.dart';
 import '../widgets/home/home_status_section.dart';
 import '../services/auto_sync_service.dart';
@@ -193,117 +194,59 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        title: const Text('Terestria', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
-        automaticallyImplyLeading: false,
-        elevation: 0,
-        backgroundColor: AppTheme.primaryGreen,
-        actions: [
-          const ConnectivityIndicator(
-            showLabel: true,
-            iconSize: 16,
-          ),
-          const SizedBox(width: 8),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, color: Colors.white),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            elevation: 12,
-            offset: const Offset(0, 50),
-            onSelected: (value) async {
-              HapticFeedback.selectionClick();
-              if (value == 'about') {
-                _showAboutDialog(context);
-              } else if (value == 'logout') {
-                _logout(context);
-              }
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'about',
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.info_outline_rounded,
-                        color: Colors.blue,
-                        size: 20,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'About App',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
-                          Text(
-                            'Version & Info',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+  /// Menu ⋮: About & Logout (sama seperti di AppBar lama).
+  Widget _buildMenuButton(BuildContext context) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert, color: AppTheme.textPrimary),
+      tooltip: 'More',
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      elevation: 12,
+      offset: const Offset(0, 50),
+      onSelected: (value) async {
+        HapticFeedback.selectionClick();
+        if (value == 'about') {
+          _showAboutDialog(context);
+        } else if (value == 'logout') {
+          _logout(context);
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: 'about',
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.info_outline_rounded,
+                  color: Colors.blue,
+                  size: 20,
                 ),
               ),
-              const PopupMenuDivider(),
-              PopupMenuItem(
-                value: 'logout',
-                child: Row(
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.red.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(
-                        Icons.logout_rounded,
-                        color: Colors.red,
-                        size: 20,
+                    Text(
+                      'About App',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: AppTheme.textPrimary,
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Logout',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 14,
-                              color: Colors.red,
-                            ),
-                          ),
-                          Text(
-                            'Sign out of account',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppTheme.textSecondary,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'Version & Info',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -311,64 +254,76 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            // Premium Header — personalized greeting
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-            decoration: const BoxDecoration(
-              color: AppTheme.primaryGreen,
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Greeting + name
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _greeting,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _displayName.isNotEmpty ? _displayName : 'Terestria',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Agricultural & Environmental Mapping',
-                        style: TextStyle(
-                          color: Colors.white60,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'logout',
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.red.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
                 ),
-                // Avatar inisial
-                GestureDetector(
-                  onTap: () {
-                    HapticFeedback.lightImpact();
+                child: const Icon(
+                  Icons.logout_rounded,
+                  color: Colors.red,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Logout',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: Colors.red,
+                      ),
+                    ),
+                    Text(
+                      'Sign out of account',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Beranda gaya template: latar terang tanpa AppBar hijau; header, kartu
+    // status, lalu menu berkelompok — semuanya ikut tergulir.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: AppTheme.scaffoldBackground,
+        body: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            color: AppTheme.primaryColor,
+            onRefresh: () async => _statusKey.currentState?.refresh(),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                  16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
+              children: [
+                HomeHeader(
+                  greeting: _greeting,
+                  name: _displayName.isNotEmpty ? _displayName : 'Terestria',
+                  initials: _initials,
+                  onAvatarTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -376,140 +331,113 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                       ),
                     );
                   },
-                  child: Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.5),
-                        width: 1.5,
-                      ),
+                  actions: [
+                    const ConnectivityIndicator(
+                      showLabel: true,
+                      iconSize: 16,
                     ),
-                    child: Center(
-                      child: Text(
-                        _initials,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
+                    _buildMenuButton(context),
+                  ],
                 ),
+                const SizedBox(height: 18),
+                // Status lapangan (beranda = dasbor lapangan).
+                HomeStatusSection(
+                  key: _statusKey,
+                  onOpenProject: (project) =>
+                      _open(ProjectDetailScreen(project: project)),
+                  onOpenReadiness: () => _open(const FieldReadinessScreen()),
+                ),
+                const HomeSectionLabel('Survey'),
+                HomeMenuGrid(children: [
+                  HomeMenuCard(
+                    icon: Icons.folder_rounded,
+                    title: 'Projects',
+                    description: 'Collect & manage data',
+                    color: AppTheme.primaryGreen,
+                    highlighted: true,
+                    onTap: () => _open(const ProjectsScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.layers_rounded,
+                    title: 'Layers',
+                    description: 'Overlays',
+                    color: AppTheme.darkGreen,
+                    onTap: () => _open(const LayersScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.map_rounded,
+                    title: 'Basemaps',
+                    description: 'Offline maps',
+                    color: AppTheme.accentGreen,
+                    onTap: () => _open(const BasemapManagementScreen()),
+                  ),
+                ]),
+                const HomeSectionLabel('Tools'),
+                HomeMenuGrid(children: [
+                  HomeMenuCard(
+                    icon: Icons.navigation_rounded,
+                    title: 'Navigation',
+                    description: 'Route & navigate',
+                    color: AppTheme.primaryGreen,
+                    onTap: () => _open(const NavigationScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.analytics_rounded,
+                    title: 'Analysis',
+                    description: 'Reports',
+                    color: AppTheme.primaryBlue,
+                    onTap: () => _open(const AnalysisTypesScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.fact_check_rounded,
+                    title: 'Readiness',
+                    description: 'Pre-field check',
+                    color: Colors.orange.shade800,
+                    onTap: () => _open(const FieldReadinessScreen()),
+                  ),
+                ]),
+                const HomeSectionLabel('Account & device'),
+                HomeMenuGrid(children: [
+                  HomeMenuCard(
+                    icon: Icons.notifications_rounded,
+                    title: 'Notifications',
+                    description: 'Updates',
+                    color: AppTheme.primaryGreen,
+                    badge: _unreadNotificationCount > 0
+                        ? _unreadNotificationCount
+                        : null,
+                    onTap: () async {
+                      await _open(const NotificationsScreen());
+                      _loadUnreadNotificationCount();
+                    },
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.satellite_alt_rounded,
+                    title: 'Location',
+                    description: 'GPS provider',
+                    color: AppTheme.darkGreen,
+                    onTap: () => _open(const LocationProviderScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.settings_rounded,
+                    title: 'Settings',
+                    description: 'Preferences',
+                    color: AppTheme.accentGreen,
+                    onTap: () => _open(const SettingsScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.person_rounded,
+                    title: 'Profile',
+                    description: 'Account',
+                    color: AppTheme.primaryGreen,
+                    onTap: () => _open(const ProfileScreen()),
+                  ),
+                ]),
               ],
             ),
           ),
-          
-          // Status lapangan + menu berkelompok (beranda = dasbor lapangan).
-          Expanded(
-            child: RefreshIndicator(
-              color: AppTheme.primaryColor,
-              onRefresh: () async => _statusKey.currentState?.refresh(),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                children: [
-                  HomeStatusSection(
-                    key: _statusKey,
-                    onOpenProject: (project) => _open(
-                        ProjectDetailScreen(project: project)),
-                    onOpenReadiness: () =>
-                        _open(const FieldReadinessScreen()),
-                  ),
-                  const HomeSectionLabel('Survey'),
-                  HomeMenuGrid(children: [
-                    HomeMenuCard(
-                      icon: Icons.folder_rounded,
-                      title: 'Projects',
-                      description: 'Collect & manage data',
-                      color: AppTheme.primaryGreen,
-                      onTap: () => _open(const ProjectsScreen()),
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.layers_rounded,
-                      title: 'Layers',
-                      description: 'Overlays',
-                      color: AppTheme.darkGreen,
-                      onTap: () => _open(const LayersScreen()),
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.map_rounded,
-                      title: 'Basemaps',
-                      description: 'Offline maps',
-                      color: AppTheme.accentGreen,
-                      onTap: () => _open(const BasemapManagementScreen()),
-                    ),
-                  ]),
-                  const HomeSectionLabel('Tools'),
-                  HomeMenuGrid(children: [
-                    HomeMenuCard(
-                      icon: Icons.navigation_rounded,
-                      title: 'Navigation',
-                      description: 'Route & navigate',
-                      color: AppTheme.primaryGreen,
-                      onTap: () => _open(const NavigationScreen()),
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.analytics_rounded,
-                      title: 'Analysis',
-                      description: 'Reports',
-                      color: AppTheme.primaryBlue,
-                      onTap: () => _open(const AnalysisTypesScreen()),
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.fact_check_rounded,
-                      title: 'Readiness',
-                      description: 'Pre-field check',
-                      color: Colors.orange.shade800,
-                      onTap: () => _open(const FieldReadinessScreen()),
-                    ),
-                  ]),
-                  const HomeSectionLabel('Account & device'),
-                  HomeMenuGrid(children: [
-                    HomeMenuCard(
-                      icon: Icons.notifications_rounded,
-                      title: 'Notifications',
-                      description: 'Updates',
-                      color: AppTheme.primaryGreen,
-                      badge: _unreadNotificationCount > 0
-                          ? _unreadNotificationCount
-                          : null,
-                      onTap: () async {
-                        await _open(const NotificationsScreen());
-                        _loadUnreadNotificationCount();
-                      },
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.satellite_alt_rounded,
-                      title: 'Location',
-                      description: 'GPS provider',
-                      color: AppTheme.darkGreen,
-                      onTap: () => _open(const LocationProviderScreen()),
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.settings_rounded,
-                      title: 'Settings',
-                      description: 'Preferences',
-                      color: AppTheme.accentGreen,
-                      onTap: () => _open(const SettingsScreen()),
-                    ),
-                    HomeMenuCard(
-                      icon: Icons.person_rounded,
-                      title: 'Profile',
-                      description: 'Account',
-                      color: AppTheme.primaryGreen,
-                      onTap: () => _open(const ProfileScreen()),
-                    ),
-                  ]),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
-    ),
     );
   }
 

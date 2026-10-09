@@ -10,7 +10,7 @@ class HomeSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 14, 4, 8),
+        padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
         child: Text(
           text.toUpperCase(),
           style: const TextStyle(
@@ -23,25 +23,26 @@ class HomeSectionLabel extends StatelessWidget {
       );
 }
 
-/// Grid 3 kolom untuk satu kelompok menu.
+/// Grid 4 kolom untuk satu kelompok menu (template beranda).
 class HomeMenuGrid extends StatelessWidget {
   final List<Widget> children;
   const HomeMenuGrid({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) => GridView.count(
-        crossAxisCount: 3,
+        crossAxisCount: 4,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         mainAxisSpacing: 10,
         crossAxisSpacing: 10,
-        childAspectRatio: 0.82,
+        childAspectRatio: 0.92,
         children: children,
       );
 }
 
-/// Kartu menu ringkas (ikon + judul + keterangan) dengan badge opsional.
+/// Ubin menu (ikon + judul) dengan badge opsional. Keterangan tampil sebagai
+/// tooltip. [highlighted]: menu utama, latar hijau dengan ikon & judul putih.
 class HomeMenuCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -49,6 +50,7 @@ class HomeMenuCard extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
   final int? badge;
+  final bool highlighted;
 
   const HomeMenuCard({
     super.key,
@@ -58,52 +60,51 @@ class HomeMenuCard extends StatelessWidget {
     required this.color,
     required this.onTap,
     this.badge,
+    this.highlighted = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: AppTheme.getCardDecoration,
+    final radius = BorderRadius.circular(18);
+    return Tooltip(
+      message: description,
       child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
+        color: highlighted ? AppTheme.primaryGreen : AppTheme.cardBackground,
+        borderRadius: radius,
         child: InkWell(
           onTap: () {
             HapticFeedback.lightImpact();
             onTap();
           },
-          borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          borderRadius: radius,
+          child: Container(
+            foregroundDecoration: highlighted
+                ? null
+                : BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             // Skala turun bila teks sistem diperbesar (tak pernah overflow).
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: SizedBox(
-                width: 92,
+                width: 76,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(11),
-                          decoration: BoxDecoration(
-                            color: color.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: color.withOpacity(0.15),
-                              width: 1,
-                            ),
-                          ),
-                          child: Icon(icon, size: 28, color: color),
-                        ),
+                        Icon(icon,
+                            size: 28,
+                            color: highlighted ? Colors.white : color),
                         if (badge != null && badge! > 0)
                           Positioned(
-                            top: -6,
-                            right: -8,
+                            top: -8,
+                            right: -16,
                             child: Container(
-                              padding: const EdgeInsets.all(5),
+                              padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
                                 color: Colors.red.shade600,
                                 shape: BoxShape.circle,
@@ -114,7 +115,7 @@ class HomeMenuCard extends StatelessWidget {
                                 badge! > 99 ? '99+' : badge.toString(),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -125,22 +126,11 @@ class HomeMenuCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      description,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w700,
+                        color:
+                            highlighted ? Colors.white : AppTheme.textPrimary,
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 1,

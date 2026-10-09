@@ -9,6 +9,7 @@ import '../../services/readiness/field_readiness.dart';
 import '../../services/readiness/field_readiness_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/sync_service.dart';
+import '../../services/tracking/tracking_session_manager.dart';
 import '../sync/sync_result_dialog.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
@@ -138,191 +139,274 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
     await refresh();
   }
 
-  Widget _card({
+  /// Ubin status berwarna tipis (gaya template): label kecil berikon, judul,
+  /// subjudul. Dipakai berdampingan dengan ubin tracking.
+  Widget _statusTile({
     required Color color,
     required IconData icon,
+    required String label,
     required String title,
     String? subtitle,
-    Widget? trailing,
-    Widget? bottom,
     VoidCallback? onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withOpacity(0.35)),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: color.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(icon, color: color, size: 24),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title,
-                              style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppTheme.textPrimary)),
-                          if (subtitle != null) ...[
-                            const SizedBox(height: 2),
-                            Text(subtitle,
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppTheme.textSecondary)),
-                          ],
-                        ],
+    final radius = BorderRadius.circular(18);
+    return Material(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: color),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color.lerp(color, Colors.black, 0.35),
                       ),
                     ),
-                    if (trailing != null) trailing,
-                  ],
-                ),
-                if (bottom != null) bottom,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 12.5, color: AppTheme.textSecondary)),
               ],
-            ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _readinessCard(ReadinessInputs inputs) {
+  Widget _readinessTile(ReadinessInputs inputs) {
     final summary = homeReadinessSummary(inputs,
         lastGpsTest: (widget.lastGpsTest ??
             () => FieldReadinessService.lastGpsTest)());
     final (color, icon) = switch (summary.level) {
-      ReadinessLevel.problem => (Colors.red.shade700, Icons.error_rounded),
+      ReadinessLevel.problem => (AppTheme.errorColor, Icons.error_rounded),
       ReadinessLevel.warning =>
-        (Colors.orange.shade800, Icons.warning_amber_rounded),
+        (AppTheme.warningColor, Icons.warning_amber_rounded),
       _ => (
-          Colors.green.shade700,
+          AppTheme.primaryGreen,
           summary.gpsTested
               ? Icons.verified_rounded
               : Icons.check_circle_outline_rounded
         ),
     };
-    return _card(
+    return _statusTile(
       color: color,
       icon: icon,
+      label: 'Readiness',
       title: summary.title,
       subtitle: summary.subtitle,
-      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
       onTap: widget.onOpenReadiness,
     );
   }
 
+  /// Kartu hijau di atas beranda (template): antrean sync + Sync now.
   Widget _syncCard(ReadinessInputs inputs) {
     final records = inputs.unsyncedRecords;
     final photos = inputs.pendingPhotos;
     final busy = _syncing || _sync.isSyncing.value;
     final autoSync = SettingsService().settings.autoSyncWhenOnline;
     final lastAuto = AutoSyncService.instance.lastRun.value;
+    final allSynced = records == 0 && photos == 0 && !busy;
 
-    if (records == 0 && photos == 0 && !busy) {
-      return _card(
-        color: Colors.green.shade700,
-        icon: Icons.cloud_done_rounded,
-        title: 'Everything is synced',
-        subtitle: autoSync ? 'Auto-sync is on' : null,
-      );
-    }
     final parts = [
       if (records > 0) '$records record${records == 1 ? '' : 's'}',
       if (photos > 0) '$photos photo${photos == 1 ? '' : 's'}',
     ];
+    final String title;
     String? subtitle;
-    if (busy) {
-      subtitle = _progress ?? 'Syncing in the background…';
-    } else if (!_online) {
-      subtitle = 'Offline — your data is safe on this phone';
-    } else if (lastAuto != null && !lastAuto.ok) {
-      final t = TimeOfDay.fromDateTime(lastAuto.at).format(context);
-      subtitle = lastAutoSyncSubtitle(lastAuto, t);
-    } else if (autoSync) {
-      subtitle = 'Auto-sync will upload these when online';
+    if (allSynced) {
+      title = 'Everything is synced';
+      subtitle = autoSync ? 'Auto-sync is on' : null;
+    } else {
+      title = parts.isEmpty ? 'Syncing…' : '${parts.join(' · ')} waiting';
+      if (busy) {
+        subtitle = _progress ?? 'Syncing in the background…';
+      } else if (!_online) {
+        subtitle = 'Offline — your data is safe on this phone';
+      } else if (lastAuto != null && !lastAuto.ok) {
+        final t = TimeOfDay.fromDateTime(lastAuto.at).format(context);
+        subtitle = lastAutoSyncSubtitle(lastAuto, t);
+      } else if (autoSync) {
+        subtitle = 'Auto-sync will upload these when online';
+      }
     }
-    final failedAuto =
-        !busy && lastAuto != null && !lastAuto.ok && lastAuto.reasons.isNotEmpty;
-    return _card(
-      color: AppTheme.primaryBlue,
-      icon: Icons.cloud_upload_rounded,
-      title: parts.isEmpty ? 'Syncing…' : '${parts.join(' · ')} waiting',
-      subtitle: subtitle,
-      // Ketuk → semua alasan auto-sync terakhir gagal.
-      onTap: failedAuto
-          ? () => showSyncProblemsDialog(
-                context,
-                title: 'Last auto-sync did not finish',
-                summary: lastAuto.summary,
-                errors: lastAuto.reasons,
-              )
-          : null,
-      trailing: FilledButton(
-        onPressed: busy || !_online ? null : _syncNow,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 44),
-          backgroundColor: AppTheme.primaryColor,
+    final failedAuto = !allSynced &&
+        !busy &&
+        lastAuto != null &&
+        !lastAuto.ok &&
+        lastAuto.reasons.isNotEmpty;
+
+    final radius = BorderRadius.circular(24);
+    return Material(
+      color: AppTheme.primaryGreen,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        // Ketuk → semua alasan auto-sync terakhir gagal.
+        onTap: failedAuto
+            ? () => showSyncProblemsDialog(
+                  context,
+                  title: 'Last auto-sync did not finish',
+                  summary: lastAuto.summary,
+                  errors: lastAuto.reasons,
+                )
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      allSynced
+                          ? Icons.cloud_done_rounded
+                          : Icons.cloud_upload_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title,
+                            style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white)),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(subtitle,
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  color:
+                                      Colors.white.withValues(alpha: 0.85))),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (!allSynced) ...[
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: busy || !_online ? null : _syncNow,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppTheme.primaryGreen,
+                        disabledBackgroundColor:
+                            Colors.white.withValues(alpha: 0.2),
+                        disabledForegroundColor:
+                            Colors.white.withValues(alpha: 0.7),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
+                          : const Text('Sync now',
+                              style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ],
+              ),
+              if (busy)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: LinearProgressIndicator(
+                    value: _progressValue,
+                    minHeight: 4,
+                    color: Colors.white,
+                    backgroundColor: Colors.white.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+            ],
+          ),
         ),
-        child: busy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white))
-            : const Text('Sync now'),
       ),
-      bottom: busy
-          ? Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: LinearProgressIndicator(
-                  value: _progressValue, minHeight: 4),
-            )
-          : null,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final inputs = _inputs;
+    final manager = TrackingSessionManager.instance;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Banner sesi tracking (sembunyi sendiri bila tak ada sesi).
-        ActiveTrackingBanner(
-          padding: const EdgeInsets.only(bottom: 10),
-          onTap: () => showActiveTrackingPanel(
-            context,
-            onOpenProject: widget.onOpenProject,
-          ),
-        ),
         if (inputs == null)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
             child: LinearProgressIndicator(minHeight: 3),
           )
-        else ...[
-          _readinessCard(inputs),
+        else
           _syncCard(inputs),
-        ],
+        // Tracking (sembunyi bila tak ada sesi) & kesiapan berdampingan.
+        ListenableBuilder(
+          listenable: manager,
+          builder: (context, _) {
+            final tracking = manager.activeCount > 0;
+            if (!tracking && inputs == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (tracking)
+                      Expanded(
+                        child: ActiveTrackingBanner(
+                          compact: true,
+                          padding: EdgeInsets.zero,
+                          onTap: () => showActiveTrackingPanel(
+                            context,
+                            onOpenProject: widget.onOpenProject,
+                          ),
+                        ),
+                      ),
+                    if (tracking && inputs != null) const SizedBox(width: 10),
+                    if (inputs != null) Expanded(child: _readinessTile(inputs)),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ],
     );
   }

@@ -82,10 +82,16 @@ Duration sessionElapsed(TrackingSession s, DateTime now) {
 class ActiveTrackingBanner extends StatelessWidget {
   final VoidCallback onTap;
   final EdgeInsetsGeometry padding;
+
+  /// Ubin ringkas (beranda, berdampingan dengan ubin kesiapan): "Tracking N",
+  /// ringkasan status, dan nama project.
+  final bool compact;
+
   const ActiveTrackingBanner({
     super.key,
     required this.onTap,
     this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    this.compact = false,
   });
 
   @override
@@ -112,6 +118,62 @@ class ActiveTrackingBanner extends StatelessWidget {
         final namesText = names.length <= 2
             ? names.join(', ')
             : '${names.take(2).join(', ')} +${names.length - 2}';
+
+        if (compact) {
+          return Padding(
+            padding: padding,
+            child: Material(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          _StatusDot(color: color, pulsing: recording > 0),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Tracking ${manager.activeCount}',
+                              style: const TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        text,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        namesText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: AppTheme.textSecondary, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
 
         return Padding(
           padding: padding,
