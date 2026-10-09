@@ -85,9 +85,23 @@ Template: Collectors (4), Basemaps (5), Add Basemap (6), beranda (7), peta kolek
 - **(User, di HP)** beranda, collector, project dari server, daftar/tambah/edit basemap, pemilih basemap di tiga peta.
 - User memutuskan Fase 5.
 
-### Fase 5 — Usulan, menunggu keputusan user di Checkpoint D
-- **T15 — Peta koleksi data seperti template 8:** kartu judul (nama project + status + akurasi), mode Tap map / GPS sebagai segmented, statistik (titik, luas/panjang) di panel bawah, tombol simpan di panel. Perlu persetujuan karena memindahkan tombol simpan & mode, dan panel bawahnya baru saja disetel atas permintaan user.
-- **T16+ — "Yang lain":** Layers, Settings + GPS settings, Profile, Notifications (+ pengaturan), Location provider, Analysis, Readiness, Cache management.
+### Fase 5 — Layar lain (disetujui user 9 Okt: "sesuaikan"; data collector nanti saja)
+Pola sama dengan Fase 4: AppBar terang `templateAppBar` (ubin kembali, judul tebal, aksi gelap), banner gradien hijau diganti kartu/kalimat, kartu putih radius 18 (`TemplateCard`), lencana pil, tombol utama hijau radius 16. Logika, teks aksi, dan alur tidak berubah; test lama layar ini harus tetap hijau.
+- **T16 — Readiness** (`field_readiness_screen.dart`): ringkasan, butir checklist, uji GPS ulang, panduan pabrikan.
+- **T17 — Profile** (`profile_screen.dart`): kartu info akun, aksi yang ada.
+- **T18 — Layers** (`layers_screen.dart`): daftar layer, aktif/nonaktif, aksi kartu, FAB tambah, keadaan kosong.
+- **T19 — Settings + GPS settings** (`settings_screen.dart`, `gps_settings_screen.dart`): semua bagian & kontrol tetap, header gradien → kartu.
+- **T20 — Notifications + pengaturan** (`notifications_screen.dart`, `notification_settings_screen.dart`): daftar, tandai dibaca, hapus, filter, pengaturan.
+- **T21 — Analysis** (`analysis_types_screen.dart`, `analysis_companies_screen.dart`, `analysis_files_screen.dart`): cari, daftar, unduh/buka PDF, jadikan basemap.
+- **T22 — Cache management** (`cache_management_screen.dart`): kartu ringkasan (gradien → hijau rata), daftar cache per basemap, aksi hapus/unduh.
+- **T23 — Location provider** (`location_provider_screen.dart`): pilihan provider (HP / Emlid), koneksi, data langsung, panduan.
+
+#### Checkpoint E
+- Test hijau; analyze tidak memburuk.
+- **(User, di HP)** delapan kelompok layar di atas.
+
+### Ditunda
+- **T15 — Peta koleksi data seperti template 8** (keputusan user 9 Okt: "untuk data collector nanti saja").
 
 ## Risiko
 | Risiko | Dampak | Mitigasi |
@@ -98,5 +112,5 @@ Template: Collectors (4), Basemaps (5), Add Basemap (6), beranda (7), peta kolek
 | Satu pemilih basemap untuk tiga peta | Rendah | Isi salinan privat identik (pilih, tanda aktif, Manage); callback tiap layar tetap |
 
 ## Pertanyaan terbuka (default dipakai bila tidak dijawab)
-1. Peta koleksi data (template 8) ikut diubah? Default: tidak sebelum Checkpoint D (usulan T15).
-2. "Yang lain" mencakup layar apa saja? Default: usulan T16+ setelah Checkpoint D.
+1. Peta koleksi data (template 8): **ditunda** (user, 9 Okt).
+2. "Yang lain": **dijawab** — Layers, Settings + GPS settings, Profile, Notifications, Location provider, Analysis, Readiness, Cache management (Fase 5).

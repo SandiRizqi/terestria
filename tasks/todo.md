@@ -48,7 +48,24 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
 ### Checkpoint D
 - [x] Test hijau (1096); analyze 0 error / 29 warning.
 - [ ] (User, di HP) beranda, collector, project dari server, daftar/tambah/edit basemap, pemilih basemap di tiga peta.
-- [ ] (User) putuskan Fase 5: T15 peta koleksi data seperti template 8; T16+ layar lain.
+- [x] (User) Fase 5 diputuskan (9 Okt): layar lain disesuaikan; T15 data collector ditunda.
+
+## Fase 5 — Layar lain
+- [ ] T16: Readiness.
+- [ ] T17: Profile.
+- [ ] T18: Layers.
+- [ ] T19: Settings + GPS settings.
+- [ ] T20: Notifications + pengaturan notifikasi.
+- [ ] T21: Analysis (jenis, perusahaan, file).
+- [ ] T22: Cache management.
+- [ ] T23: Location provider.
+
+### Checkpoint E
+- [ ] Test hijau; analyze tidak memburuk.
+- [ ] (User, di HP) delapan kelompok layar Fase 5.
+
+## Ditunda
+- [ ] T15: peta koleksi data seperti template 8 (user: "nanti saja").
 
 ## Dibawa dari plan halaman project (semua tugas user)
 - [ ] (User, di HP) list/grid, pilih, hapus terpilih, kosongkan data lokal; tombol Select di baris grid/list; warna bar mode pilih.
