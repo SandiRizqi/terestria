@@ -80,19 +80,21 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
   }
 
   Future<void> _addBasemap() async {
-    final type = await showDialog<String>(
+    // Layar "Add Basemap": TMS diisi di sana; Cloud/GeoPDF = alur lama.
+    final choice = await showDialog<AddBasemapChoice>(
       context: context,
       builder: (context) => const AddBasemapTypeDialog(),
     );
 
-    if (type == null) return;
-
-    if (type == 'tms') {
-      await _addTmsBasemap();
-    } else if (type == 'pdf') {
-      await _addPdfBasemap();
-    } else if (type == 'cloud') {
-      await _addFromCloud();
+    switch (choice) {
+      case AddTmsBasemap(:final basemap):
+        await _addTmsBasemap(basemap);
+      case AddPdfBasemap():
+        await _addPdfBasemap();
+      case AddCloudBasemap():
+        await _addFromCloud();
+      case null:
+        return;
     }
   }
 
@@ -142,20 +144,13 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     }
   }
 
-  Future<void> _addTmsBasemap() async {
-    final basemap = await showDialog<Basemap>(
-      context: context,
-      builder: (context) => const TmsBasemapDialog(),
-    );
-
-    if (basemap != null) {
-      await _basemapService.saveBasemap(basemap);
-      _loadBasemaps();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Basemap added successfully')),
-        );
-      }
+  Future<void> _addTmsBasemap(Basemap basemap) async {
+    await _basemapService.saveBasemap(basemap);
+    _loadBasemaps();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Basemap added successfully')),
+      );
     }
   }
 

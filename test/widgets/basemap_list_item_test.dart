@@ -156,4 +156,40 @@ void main() {
     ConnectivityService().stopMonitoring();
     await tester.pump(const Duration(seconds: 6));
   });
+
+  testWidgets('Add → isi TMS → Save: basemap baru masuk daftar', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+        const MaterialApp(home: BasemapManagementScreen()));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.widgetWithText(FloatingActionButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Basemap'), findsOneWidget);
+    await tester.enterText(
+        find.descendant(
+            of: find.byKey(const ValueKey('basemap-field-name')),
+            matching: find.byType(EditableText)),
+        'Estate drone mosaic');
+    await tester.enterText(
+        find.descendant(
+            of: find.byKey(const ValueKey('basemap-field-url')),
+            matching: find.byType(EditableText)),
+        'https://tiles.example.com/{z}/{x}/{y}.png');
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('Estate drone mosaic'), findsOneWidget);
+    expect(find.text('Basemap added successfully'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    ConnectivityService().stopMonitoring();
+    await tester.pump(const Duration(seconds: 6));
+  });
 }

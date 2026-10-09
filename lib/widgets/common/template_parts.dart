@@ -227,3 +227,33 @@ class InitialsAvatar extends StatelessWidget {
     );
   }
 }
+
+/// Label kecil di atas isian ("Project Name", "Geometry Type").
+class FormSectionLabel extends StatelessWidget {
+  final String text;
+  final Widget? trailing;
+
+  const FormSectionLabel(this.text, {super.key, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textSecondary,
+              ),
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}

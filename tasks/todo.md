@@ -31,7 +31,12 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
   - `BasemapListItem` = `TemplateCard`: ubin (aktif: hijau penuh; proses: kuning; gagal: merah), nama, "Built-in / Custom TMS / PDF map · zoom a–b", URL (TMS) / progres + pesan (proses) / pesan gagal.
   - Kanan: "Active" (aktif, tanpa menu — sama), persen proses (atau putaran), "Failed" + menu, atau ⋮ Edit (TMS) / Delete (non-bawaan). GeoPDF belum siap tetap tak bisa dipilih.
   - Test 1079 → 1085 (termasuk layar: satu Active, ketuk Satellite → aktif).
-- [ ] T13: Tambah/edit basemap.
+- [x] T13: Tambah/edit basemap.
+  - `AddBasemapTypeDialog` → layar penuh "Add Basemap": kartu sumber From Cloud | TMS URL (bawaan) | GeoPDF; nilai kembali kini `AddBasemapChoice` (`AddTmsBasemap(basemap)` / `AddCloudBasemap` / `AddPdfBasemap`).
+  - TMS: `TmsBasemapForm` (nama, URL monospace, atribusi, zoom `RangeSlider` 0–20, kotak format) — validasi & hasil sama; isian tetap hidup saat sumber diganti. Cloud/GeoPDF: penjelasan + "Browse cloud basemaps" / "Choose PDF file" → alur lama apa adanya.
+  - `TmsBasemapDialog` (edit) = layar penuh "Edit Basemap" dengan form yang sama; nilai kembali `Basemap` sama.
+  - `FormSectionLabel` pindah ke `template_parts.dart` (di-export ulang dari `create_project_parts.dart`).
+  - Test 1085 → 1093 (termasuk Add → TMS → Save masuk daftar).
 - [ ] T14: Pemilih basemap (satu sheet untuk tiga peta).
 
 ### Checkpoint D
