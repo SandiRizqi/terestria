@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geoform_app/models/geo_data_model.dart';
+import 'package:geoform_app/screens/readiness/field_readiness_screen.dart';
+import 'package:geoform_app/services/readiness/field_readiness.dart';
+import 'package:geoform_app/theme/app_theme.dart';
+import 'package:geoform_app/widgets/common/template_parts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Fase 5 — layar lain bergaya template: AppBar terang dengan ubin kembali,
+/// kartu putih; aksi & teks yang ada tetap jalan.
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(360, 740);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
+/// Buka [screen] sebagai halaman kedua (supaya ada tombol kembali).
+Future<void> _push(WidgetTester tester, Widget screen,
+    {bool settle = true}) async {
+  _phone(tester);
+  await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Text('home'))));
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .push(MaterialPageRoute(builder: (_) => screen));
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
+
+/// AppBar terang (latar halaman) + ubin kembali + judul.
+void _expectTemplateAppBar(WidgetTester tester, String title) {
+  final appBar = tester.widget<AppBar>(find.byType(AppBar).last);
+  expect(appBar.backgroundColor, AppTheme.scaffoldBackground,
+      reason: 'AppBar terang, bukan hijau');
+  expect(find.widgetWithIcon(TileIconButton, Icons.chevron_left_rounded),
+      findsOneWidget,
+      reason: 'tombol kembali berbentuk ubin');
+  expect(
+      find.descendant(of: find.byType(AppBar).last, matching: find.text(title)),
+      findsOneWidget);
+}
+
+ReadinessInputs _readiness({bool? battery = true, GeoPoint? fix}) =>
+    ReadinessInputs(
+      isAndroid: true,
+      isIOS: false,
+      now: DateTime(2026, 9, 29, 8),
+      locationServiceOn: true,
+      locationAccess: LocationAccess.whileInUse,
+      ignoringBatteryOptimizations: battery,
+      notificationsAllowed: true,
+      manufacturer: 'samsung',
+      freeBytes: 3 * 1024 * 1024 * 1024,
+      lastFix: fix,
+      gpsTested: fix != null,
+      basemapName: 'OSM',
+      offline: fix == null
+          ? OfflineCoverage.noLocation
+          : OfflineCoverage.available,
+      unsyncedRecords: 0,
+      pendingPhotos: 0,
+    );
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('T16 Readiness: AppBar template, butir = kartu, Check again',
+      (tester) async {
+    var gpsTests = 0;
+    await _push(
+      tester,
+      FieldReadinessScreen(
+        collect: ({bool testGps = true, GeoPoint? previousFix}) async {
+          if (testGps) gpsTests++;
+          return _readiness(battery: false);
+        },
+      ),
+    );
+    _expectTemplateAppBar(tester, 'Ready for the field');
+    expect(find.text('1 item needs attention'), findsOneWidget);
+    expect(find.byType(TemplateCard), findsWidgets);
+    expect(
+        find.ancestor(
+            of: find.text('Battery optimization'),
+            matching: find.byType(TemplateCard)),
+        findsOneWidget);
+
+    await tester.tap(find.byTooltip('Check again'));
+    await tester.pumpAndSettle();
+    expect(gpsTests, 2);
+    expect(tester.takeException(), isNull);
+  });
+}

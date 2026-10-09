@@ -51,7 +51,7 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
 - [x] (User) Fase 5 diputuskan (9 Okt): layar lain disesuaikan; T15 data collector ditunda.
 
 ## Fase 5 — Layar lain
-- [ ] T16: Readiness.
+- [x] T16: Readiness — AppBar template + ubin "Check again"; ringkasan = kartu berwarna palet app (hijau/kuning/merah) dengan ubin ikon; butir = `TemplateCard` + ubin ikon berwarna status; panduan & tombol perbaikan tetap. Test bersama Fase 5: `test/screens/template_screens_test.dart`.
 - [ ] T17: Profile.
 - [ ] T18: Layers.
 - [ ] T19: Settings + GPS settings.

@@ -11,6 +11,7 @@ import '../../services/readiness/field_readiness_service.dart';
 import '../../services/sync_service.dart';
 import '../../widgets/sync/sync_result_dialog.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../basemap/basemap_management_screen.dart';
@@ -184,10 +185,10 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
       };
 
   static Color _colorFor(ReadinessLevel level) => switch (level) {
-        ReadinessLevel.ok => Colors.green.shade700,
-        ReadinessLevel.warning => Colors.orange.shade800,
-        ReadinessLevel.problem => Colors.red.shade700,
-        ReadinessLevel.info => Colors.blueGrey.shade600,
+        ReadinessLevel.ok => AppTheme.primaryGreen,
+        ReadinessLevel.warning => AppTheme.warningColor,
+        ReadinessLevel.problem => AppTheme.errorColor,
+        ReadinessLevel.info => AppTheme.textSecondary,
       };
 
   static IconData _statusIcon(ReadinessLevel level) => switch (level) {
@@ -201,36 +202,35 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
     final c = readinessCounts(items);
     final (color, icon, title, subtitle) = c.problems > 0
         ? (
-            Colors.red.shade700,
+            AppTheme.errorColor,
             Icons.error_rounded,
             '${c.problems} problem${c.problems == 1 ? '' : 's'} to fix',
             'Fix the red items before you start collecting.'
           )
         : c.warnings > 0
             ? (
-                Colors.orange.shade800,
+                AppTheme.warningColor,
                 Icons.warning_amber_rounded,
                 '${c.warnings} ${c.warnings == 1 ? 'item needs' : 'items need'} '
                     'attention',
                 'You can go, but check the orange items.'
               )
             : (
-                Colors.green.shade700,
+                AppTheme.primaryGreen,
                 Icons.verified_rounded,
                 'Ready for the field',
                 'Everything checked is OK.'
               );
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.4)),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 40),
+          IconTile(icon: icon, color: color, filled: true, size: 52),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -240,9 +240,11 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: color)),
+                        color: Color.lerp(color, Colors.black, 0.3))),
                 const SizedBox(height: 2),
-                Text(subtitle, style: const TextStyle(fontSize: 14)),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 14, color: AppTheme.textPrimary)),
               ],
             ),
           ),
@@ -255,22 +257,16 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
     final color = _colorFor(item.level);
     final busy = (item.fix == ReadinessFix.retestGps && _testingGps) ||
         (item.fix == ReadinessFix.syncNow && _syncing);
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: Colors.grey.shade300),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+      child: TemplateCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(_iconFor(item.id), color: Colors.grey.shade700, size: 22),
+                IconTile(icon: _iconFor(item.id), color: color, size: 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -280,45 +276,55 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                         Expanded(
                           child: Text(item.title,
                               style: const TextStyle(
-                                  fontSize: 16, fontWeight: FontWeight.w700)),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.textPrimary)),
                         ),
                         Icon(_statusIcon(item.level), color: color, size: 22),
                       ]),
                       const SizedBox(height: 4),
                       Text(item.detail,
-                          style: TextStyle(
-                              fontSize: 14, color: Colors.grey.shade800)),
+                          style: const TextStyle(
+                              fontSize: 14, color: AppTheme.textSecondary)),
                     ],
                   ),
                 ),
               ],
             ),
             if (item.help != null && item.level != ReadinessLevel.ok) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppTheme.inputBackground,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(item.help!,
                     style: const TextStyle(fontSize: 13, height: 1.3)),
               ),
             ],
             if (item.fix != ReadinessFix.none && item.fixLabel != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton.tonal(
                   onPressed: busy ? null : () => _runFix(item),
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    foregroundColor: AppTheme.primaryGreen,
+                    backgroundColor:
+                        AppTheme.primaryGreen.withValues(alpha: 0.12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14)),
+                  ),
                   child: busy
                       ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(item.fixLabel!),
+                      : Text(item.fixLabel!,
+                          style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
             ],
@@ -333,14 +339,17 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
     final inputs = _inputs;
     final items = inputs == null ? const <ReadinessItem>[] : evaluateReadiness(inputs);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ready for the field'),
+      backgroundColor: AppTheme.scaffoldBackground,
+      appBar: templateAppBar(
+        context,
+        title: 'Ready for the field',
         actions: [
-          IconButton(
+          TileIconButton(
+            icon: Icons.refresh_rounded,
             tooltip: 'Check again',
             onPressed: _loading ? null : () => _refresh(testGps: true),
-            icon: const Icon(Icons.refresh_rounded),
           ),
+          const SizedBox(width: 16),
         ],
       ),
       body: inputs == null
