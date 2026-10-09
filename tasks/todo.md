@@ -15,7 +15,12 @@ Baseline (9 Okt, `aeaf90c`): `flutter test` 1059 lulus · `flutter analyze` 0 er
   - Ubin Readiness (warna sesuai level) dan ubin Tracking (`ActiveTrackingBanner(compact: true)`: "Tracking N", ringkasan, nama project → panel) berdampingan; Tracking hanya muncul bila ada sesi.
   - Menu 4 kolom: ubin ikon + judul (keterangan jadi tooltip), Projects menonjol hijau; badge Notifications tetap. Tarik untuk segarkan tetap.
   - Test 1065 → 1069 (4 kolom di 360 dp ×1.5, ubin menonjol, header, urutan & warna kartu, tracking berdampingan).
-- [ ] T10: Collectors.
+- [x] T10: Collectors (`ManageCollectorsDialog` → layar penuh, pemanggil & nilai kembali sama).
+  - AppBar terang "Collectors" + ✕; kalimat "People who can add data to <project>."; non-owner: lencana "View only" (tanpa cari, hapus, simpan).
+  - Owner: kotak cari (debounce 500 ms sama), hasil = kartu (avatar inisial, nama + @username, Add / "Added"); petunjuk, error, "No users found" tetap.
+  - Kartu collector: avatar inisial (owner kuning, lainnya hijau), "Project owner · you", lencana Owner/Collector, hapus (owner saja, bukan dirinya).
+  - Bar bawah: "Unsaved changes" + Save Changes penuh lebar (Cancel = ✕; dua tombol berdampingan overflow 24 px di 360 dp).
+  - Fungsi cari/simpan bisa disuntik untuk test. Test 1069 → 1074.
 - [ ] T11: Project dari server.
 - [ ] T12: Daftar basemap.
 - [ ] T13: Tambah/edit basemap.
