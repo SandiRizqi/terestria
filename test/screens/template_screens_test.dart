@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
+import 'package:geoform_app/models/layer_model.dart';
+import 'package:geoform_app/screens/layers/layers_screen.dart';
+import 'package:geoform_app/services/layer_service.dart';
 import 'package:geoform_app/models/user_model.dart';
 import 'package:geoform_app/screens/profile/profile_screen.dart';
 import 'package:geoform_app/screens/readiness/field_readiness_screen.dart';
@@ -124,5 +127,53 @@ void main() {
             of: find.text('Username'), matching: find.byType(TemplateCard)),
         findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('T18 Layers', () {
+    testWidgets('kosong: AppBar template, ajakan impor, FAB Import',
+        (tester) async {
+      await _push(tester, const LayersScreen());
+      _expectTemplateAppBar(tester, 'Layers');
+      expect(find.text('No Layers Yet'), findsOneWidget);
+      expect(find.text('Import Layer'), findsOneWidget);
+      expect(find.widgetWithText(FloatingActionButton, 'Import'),
+          findsOneWidget);
+      expect(find.byTooltip('Refresh'), findsOneWidget);
+    });
+
+    testWidgets('layer = kartu; switch aktif tersimpan; menu Edit Style/Delete',
+        (tester) async {
+      await LayerService().saveLayer(LayerModel(
+        id: 'l1',
+        name: 'Batas kebun',
+        filePath: '/tmp/l1.geojson',
+        geometryType: 'Polygon',
+        style: const LayerStyle(
+          fillColor: Colors.teal,
+          fillOpacity: 0.3,
+          strokeColor: Colors.teal,
+          strokeWidth: 2,
+          pointSize: 8,
+        ),
+        isActive: false,
+        createdAt: DateTime(2026),
+      ));
+      await _push(tester, const LayersScreen());
+      expect(
+          find.ancestor(
+              of: find.text('Batas kebun'),
+              matching: find.byType(TemplateCard)),
+          findsOneWidget);
+
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect((await LayerService().loadLayers()).single.isActive, isTrue);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Style'), findsOneWidget);
+      expect(find.text('Delete'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -10,6 +10,7 @@ import '../../services/layer_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/template_parts.dart';
 import '../../widgets/layers/shapefile_picker_dialog.dart';
 import '../../widgets/style/style_editor.dart';
 
@@ -260,28 +261,29 @@ class _LayersScreenState extends State<LayersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        title: const Text(
-          'Layers',
-          style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-        elevation: 0,
+      appBar: templateAppBar(
+        context,
+        title: 'Layers',
         actions: [
-          IconButton(
-              icon: const Icon(Icons.refresh),
-              tooltip: 'Refresh',
-              onPressed: _load),
+          TileIconButton(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Refresh',
+            onPressed: _load,
+          ),
+          const SizedBox(width: 16),
         ],
       ),
       body: SafeArea(
+        bottom: false,
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _layers.isEmpty
                 ? _buildEmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                : ListView.separated(
+                    padding: EdgeInsets.fromLTRB(
+                        16, 4, 16, 96 + MediaQuery.paddingOf(context).bottom),
                     itemCount: _layers.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (_, i) => _buildLayerCard(_layers[i]),
                   ),
       ),
@@ -291,7 +293,7 @@ class _LayersScreenState extends State<LayersScreen> {
         foregroundColor: Colors.white,
         elevation: 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
         ),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Import', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -300,118 +302,118 @@ class _LayersScreenState extends State<LayersScreen> {
   }
 
   Widget _buildEmptyState() => Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.layers_outlined, size: 80, color: Colors.grey[400]),
-            const SizedBox(height: 16),
-            Text('No Layers Yet',
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(color: Colors.grey[700], fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            Text('Import a GeoJSON, zipped Shapefile, GPX, or KML file\n'
-                'to add a layer',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.grey[500], fontSize: 15)),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: _importLayer,
-              icon: const Icon(Icons.upload_file_rounded),
-              label: const Text('Import Layer', style: TextStyle(fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const IconTile(
+                  icon: Icons.layers_outlined,
+                  color: AppTheme.primaryGreen,
+                  size: 80),
+              const SizedBox(height: 18),
+              const Text('No Layers Yet',
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary)),
+              const SizedBox(height: 8),
+              const Text(
+                  'Import a GeoJSON, zipped Shapefile, GPX, or KML file\n'
+                  'to add a layer',
+                  textAlign: TextAlign.center,
+                  style:
+                      TextStyle(color: AppTheme.textSecondary, fontSize: 15)),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _importLayer,
+                icon: const Icon(Icons.upload_file_rounded),
+                label: const Text('Import Layer',
+                    style: TextStyle(fontWeight: FontWeight.bold)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppTheme.primaryColor,
+                  minimumSize: const Size(0, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 
   Widget _buildLayerCard(LayerModel layer) {
+    // Warna ubin = warna gaya layer itu sendiri (bukan palet app).
     final color = layer.style.fillColor;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: AppTheme.getCardDecoration,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            // Geometry icon with color
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: color.withOpacity(0.5), width: 2),
-              ),
-              child: Icon(layer.geometryIcon, color: color, size: 22),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(layer.name,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 14)),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    _TypeBadge(type: layer.geometryType, color: color),
-                    if (layer.labelField != null) ...[
-                      const SizedBox(width: 6),
-                      Icon(Icons.label_outline,
-                          size: 12, color: Colors.grey[500]),
-                      const SizedBox(width: 2),
-                      Flexible(
-                        child: Text(layer.labelField!,
-                            style: TextStyle(
-                                fontSize: 11, color: Colors.grey[500]),
-                            overflow: TextOverflow.ellipsis),
-                      ),
-                    ],
-                  ]),
-                ],
-              ),
-            ),
-            // Toggle active
-            Switch(
-              value: layer.isActive,
-              onChanged: (v) => _toggleLayer(layer, v),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            // Context menu
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, size: 20),
-              onSelected: (val) {
-                if (val == 'edit') _editLayer(layer);
-                if (val == 'delete') _deleteLayer(layer);
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(
-                    value: 'edit',
-                    child: Row(children: [
-                      Icon(Icons.edit_outlined, size: 18),
-                      SizedBox(width: 8),
-                      Text('Edit Style'),
-                    ])),
-                const PopupMenuItem(
-                    value: 'delete',
-                    child: Row(children: [
-                      Icon(Icons.delete_outline,
-                          size: 18, color: Colors.red),
-                      SizedBox(width: 8),
-                      Text('Delete',
-                          style: TextStyle(color: Colors.red)),
-                    ])),
+    return TemplateCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 4, 12),
+      child: Row(
+        children: [
+          IconTile(icon: layer.geometryIcon, color: color, size: 48),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(layer.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                        color: AppTheme.textPrimary)),
+                const SizedBox(height: 4),
+                Row(children: [
+                  _TypeBadge(type: layer.geometryType, color: color),
+                  if (layer.labelField != null) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.label_outline,
+                        size: 13, color: AppTheme.textSecondary),
+                    const SizedBox(width: 2),
+                    Flexible(
+                      child: Text(layer.labelField!,
+                          style: const TextStyle(
+                              fontSize: 12, color: AppTheme.textSecondary),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ]),
               ],
             ),
-          ],
-        ),
+          ),
+          // Toggle active
+          Switch(
+            value: layer.isActive,
+            activeTrackColor: AppTheme.primaryGreen,
+            onChanged: (v) => _toggleLayer(layer, v),
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          // Context menu
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, size: 20),
+            onSelected: (val) {
+              if (val == 'edit') _editLayer(layer);
+              if (val == 'delete') _deleteLayer(layer);
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(
+                  value: 'edit',
+                  child: Row(children: [
+                    Icon(Icons.edit_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Edit Style'),
+                  ])),
+              const PopupMenuItem(
+                  value: 'delete',
+                  child: Row(children: [
+                    Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                    SizedBox(width: 8),
+                    Text('Delete', style: TextStyle(color: Colors.red)),
+                  ])),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -485,7 +487,9 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
                 const SizedBox(width: 10),
                 Text(widget.isNew ? 'New Layer' : 'Edit Layer',
                     style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w700)),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.textPrimary)),
                 const Spacer(),
                 TextButton(
                     onPressed: () => Navigator.pop(context),
@@ -555,7 +559,7 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
                   ],
 
                   const SizedBox(height: 32),
-                  ElevatedButton(
+                  FilledButton(
                     onPressed: () {
                       final name = _nameCtrl.text.trim();
                       if (name.isEmpty) return;
@@ -568,9 +572,11 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
                             clearLabelField: _labelField == null,
                           ));
                     },
-                    style: ElevatedButton.styleFrom(
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 14)),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.primaryGreen,
+                        minimumSize: const Size.fromHeight(52),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16))),
                     child: Text(
                         widget.isNew ? 'Add Layer' : 'Save Changes',
                         style: const TextStyle(
@@ -599,10 +605,10 @@ class _TypeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding:
-            const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(4)),
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(8)),
         child: Text(type.toUpperCase(),
             style: TextStyle(
                 fontSize: 10,
