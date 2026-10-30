@@ -13,7 +13,7 @@ Detail di `tasks/plan.md`. Branch `main` (`6d8c4f5`). Baseline: `flutter test` 1
 - [ ] T3 (diblokir — butuh bukti): penyebab collectors tidak tersimpan pada project yang sudah di-sync. Butuh pesan setelah Save, log diagnostik HP setelah T1, atau izin cek DB production read-only.
 
 ### Fase 2 — Label layer
-- [ ] T4: Widget bersama `layer_label_marker.dart`: lebar mengikuti teks (maks 160 px), 2 baris, "…" hanya setelah baris kedua; test ukuran & tampilan.
+- [x] T4: Widget bersama `lib/widgets/map/layer_label_marker.dart`: `layerLabelLayout` (ukur `TextPainter`: lebar = teks + padding, min 20, maks 160; 2 baris; `truncated` bila lebih) + `buildLayerLabelMarker` (anchor bawah-tengah, jarak 12, ikut `TextScaler`). Test +7 (1126); analyze 0/29.
 - [ ] T5: Peta koleksi data memakai label bersama (6 titik pemanggilan).
 - [ ] T6: Peta notifikasi memakai label bersama; duplikat dihapus.
 
