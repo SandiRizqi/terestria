@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/project_model.dart';
 import 'package:geoform_app/services/collector_service.dart';
+import 'package:geoform_app/services/sync_service.dart';
 import 'package:geoform_app/widgets/project/manage_collectors_dialog.dart';
 
 /// Layar Collectors (template "Collectors"): fitur sama dengan dialog lama —
@@ -175,5 +176,124 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
     expect(find.text('No users found for "zzz"'), findsOneWidget);
+  });
+
+  group('Save saat project belum ada di server (404)', () {
+    // Dialog dengan satu perubahan (dewi dihapus) lalu Save ditekan. Snackbar
+    // tampil di tiap Scaffold (layar pembuka + dialog) → findsWidgets.
+    Future<_Opened> saveWith(
+      WidgetTester tester, {
+      required Future<CollectorUpdateResult> Function(String, List<String>)
+          update,
+      required Future<SyncResult> Function(Project) sync,
+      Future<void> Function(Project)? save,
+    }) async {
+      final opened = await _open(
+        tester,
+        ManageCollectorsDialog(
+          project: _project,
+          currentUsername: 'rizky',
+          updateCollectors: update,
+          syncProject: sync,
+          saveProject: save ?? (p) async {},
+        ),
+      );
+      await tester.tap(find.byTooltip('Remove collector'));
+      await tester.pump();
+      await tester.tap(find.text('Save Changes'));
+      await tester.pumpAndSettle();
+      return opened;
+    }
+
+    testWidgets('404 → project dikirim dulu → simpan diulang → tersimpan',
+        (tester) async {
+      final calls = <String>[];
+      Project? savedLocally;
+      final opened = await saveWith(
+        tester,
+        update: (id, c) async {
+          calls.add('patch');
+          return calls.where((x) => x == 'patch').length == 1
+              ? CollectorUpdateResult(success: false, statusCode: 404)
+              : CollectorUpdateResult(success: true);
+        },
+        sync: (p) async {
+          calls.add('sync:${p.id}');
+          return SyncResult(success: true, message: 'ok');
+        },
+        save: (p) async => savedLocally = p,
+      );
+      expect(calls, ['patch', 'sync:p1', 'patch']);
+      expect(savedLocally?.collectors, ['rizky']);
+      expect(opened.closed, isTrue);
+      expect(opened.result?.collectors, ['rizky']);
+    });
+
+    testWidgets('404 → kirim project gagal → dialog tetap, pilihan tetap',
+        (tester) async {
+      var patches = 0;
+      final opened = await saveWith(
+        tester,
+        update: (id, c) async {
+          patches++;
+          return CollectorUpdateResult(success: false, statusCode: 404);
+        },
+        sync: (p) async => SyncResult(
+            success: false,
+            message: 'No connection to the server',
+            isConnectionError: true),
+      );
+      expect(patches, 1, reason: 'tanpa project di server, tak diulang');
+      expect(opened.closed, isFalse);
+      expect(
+          find.textContaining('Collectors not saved: the project could not be '
+              'uploaded (No connection to the server)'),
+          findsWidgets);
+      expect(find.text('Unsaved changes'), findsOneWidget,
+          reason: 'perubahan tidak hilang');
+    });
+
+    testWidgets('404 → project terkirim tapi simpan ulang gagal → pesan',
+        (tester) async {
+      var patches = 0;
+      var syncs = 0;
+      final opened = await saveWith(
+        tester,
+        update: (id, c) async {
+          patches++;
+          return patches == 1
+              ? CollectorUpdateResult(success: false, statusCode: 404)
+              : CollectorUpdateResult(
+                  success: false, statusCode: 500, message: 'Server error X');
+        },
+        sync: (p) async {
+          syncs++;
+          return SyncResult(success: true, message: 'ok');
+        },
+      );
+      expect(patches, 2, reason: 'diulang tepat sekali');
+      expect(syncs, 1);
+      expect(opened.closed, isFalse);
+      expect(find.text('Server error X'), findsWidgets);
+    });
+
+    testWidgets('403 → tidak mengirim project, pesan tampil', (tester) async {
+      var syncs = 0;
+      final opened = await saveWith(
+        tester,
+        update: (id, c) async => CollectorUpdateResult(
+            success: false,
+            statusCode: 403,
+            message: collectorSaveErrorMessage(403, null)),
+        sync: (p) async {
+          syncs++;
+          return SyncResult(success: true, message: 'ok');
+        },
+      );
+      expect(syncs, 0);
+      expect(opened.closed, isFalse);
+      expect(find.text('Only the project creator can change its collectors.'),
+          findsWidgets);
+    });
   });
 }

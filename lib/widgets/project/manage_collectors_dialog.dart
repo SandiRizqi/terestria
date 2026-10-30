@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/project_model.dart';
 import '../../services/collector_service.dart';
 import '../../services/storage_service.dart';
+import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/ui_feedback.dart';
 import '../common/template_parts.dart';
@@ -26,6 +27,10 @@ class ManageCollectorsDialog extends StatefulWidget {
   /// Untuk test: simpan lokal (bawaan [StorageService.saveProject]).
   final Future<void> Function(Project project)? saveProject;
 
+  /// Untuk test: kirim project ke server (bawaan [SyncService.syncProject]),
+  /// dipakai bila server belum mengenal project ini (404).
+  final Future<SyncResult> Function(Project project)? syncProject;
+
   const ManageCollectorsDialog({
     super.key,
     required this.project,
@@ -33,6 +38,7 @@ class ManageCollectorsDialog extends StatefulWidget {
     this.searchUsers,
     this.updateCollectors,
     this.saveProject,
+    this.syncProject,
   });
 
   @override
@@ -156,14 +162,32 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
     return original.join(',') != current.join(',');
   }
 
+  Future<CollectorUpdateResult> _sendCollectors() =>
+      (widget.updateCollectors ?? _collectorService.updateCollectors)(
+        widget.project.id,
+        _currentCollectors,
+      );
+
   Future<void> _saveChanges() async {
     setState(() => _isSaving = true);
 
-    final result = await (widget.updateCollectors ??
-        _collectorService.updateCollectors)(
-      widget.project.id,
-      _currentCollectors,
-    );
+    var result = await _sendCollectors();
+
+    // Project yang belum pernah di-sync belum ada di server (404): kirim
+    // project-nya dulu, lalu ulangi sekali. Collectors tidak ikut payload sync
+    // project, jadi tanpa ini pilihan collectors hilang.
+    if (result.isNotOnServer) {
+      final sync = await (widget.syncProject ?? SyncService().syncProject)(
+          widget.project);
+      if (!mounted) return;
+      if (!sync.success) {
+        setState(() => _isSaving = false);
+        _showError('Collectors not saved: the project could not be uploaded '
+            '(${sync.message}). Try again when you are online.');
+        return;
+      }
+      result = await _sendCollectors();
+    }
 
     if (!mounted) return;
 
@@ -180,20 +204,24 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
       Navigator.of(context).pop(updatedProject); // Return updated project
     } else {
       setState(() => _isSaving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline, color: Colors.white),
-              const SizedBox(width: 8),
-              Expanded(child: Text(result.message ?? 'Failed to update collectors')),
-            ],
-          ),
-          backgroundColor: Colors.red,
-          duration: const Duration(seconds: 3),
-        ),
-      );
+      _showError(result.message ?? 'Failed to update collectors');
     }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            const Icon(Icons.error_outline, color: Colors.white),
+            const SizedBox(width: 8),
+            Expanded(child: Text(message)),
+          ],
+        ),
+        backgroundColor: Colors.red,
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   @override

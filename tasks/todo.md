@@ -4,10 +4,10 @@ Detail di `tasks/plan.md`. Branch `main` (`6d8c4f5`). Baseline: `flutter test` 1
 
 ### Fase 1 — Collectors
 - [x] T1: `CollectorService`: hasil simpan membawa `statusCode` (+ `isNotOnServer`); `collectorSaveErrorMessage` (404/403/401/koneksi/pesan server/umum + kode); respons gagal dicatat `logWarn` tag CLOUD (status + cuplikan ≤200). Test +7 (1115); analyze 0/29.
-- [ ] T2: Dialog collectors: 404 → kirim project (`syncProject`) → ulangi PATCH sekali; gagal → dialog tetap terbuka, pilihan tidak hilang, pesan jelas.
+- [x] T2: Dialog collectors: 404 → kirim project (`syncProject`, hook test) → ulangi PATCH tepat sekali → tersimpan & dialog tertutup; kirim project gagal / simpan ulang gagal → dialog tetap terbuka, perubahan tetap, pesan jelas; 403 dll tidak memicu kirim project. Test +4 (1119); analyze 0/29.
 
 ### Checkpoint A
-- [ ] Test hijau; analyze tidak memburuk.
+- [x] Test hijau (1119); analyze 0 error / 29 warning.
 - [ ] (User, di HP) project baru → tambah collector sebelum sync → tersimpan; project yang sudah sync → tambah collector → tersimpan (cek di HP collector / dashboard).
 
 - [ ] T3 (diblokir — butuh bukti): penyebab collectors tidak tersimpan pada project yang sudah di-sync. Butuh pesan setelah Save, log diagnostik HP setelah T1, atau izin cek DB production read-only.
