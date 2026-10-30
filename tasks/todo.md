@@ -3,7 +3,7 @@
 Detail di `tasks/plan.md`. Branch `main` (`6d8c4f5`). Baseline: `flutter test` 1108 lulus · `flutter analyze` 0 error / 29 warning.
 
 ### Fase 1 — Collectors
-- [ ] T1: `CollectorService`: hasil simpan membawa `statusCode`; `collectorSaveErrorMessage` (404/403/401/koneksi/lainnya); respons gagal dicatat di log diagnostik.
+- [x] T1: `CollectorService`: hasil simpan membawa `statusCode` (+ `isNotOnServer`); `collectorSaveErrorMessage` (404/403/401/koneksi/pesan server/umum + kode); respons gagal dicatat `logWarn` tag CLOUD (status + cuplikan ≤200). Test +7 (1115); analyze 0/29.
 - [ ] T2: Dialog collectors: 404 → kirim project (`syncProject`) → ulangi PATCH sekali; gagal → dialog tetap terbuka, pilihan tidak hilang, pesan jelas.
 
 ### Checkpoint A

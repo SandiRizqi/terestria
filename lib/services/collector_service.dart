@@ -82,20 +82,80 @@ class CollectorService {
 
       if (_apiService.isSuccess(response)) {
         return CollectorUpdateResult(success: true);
-      } else {
-        final body = jsonDecode(response.body);
-        final message = body['message'] ?? body['detail'] ?? 'Failed to update collectors';
-        return CollectorUpdateResult(success: false, message: message.toString());
       }
+      // Tercatat di log diagnostik (Export log) agar kegagalan di HP bisa
+      // dilacak; hanya status & cuplikan respons, tanpa header/token.
+      logWarn(
+          'Update collectors $projectId failed: HTTP ${response.statusCode} '
+          '${_snippet(response.body)}',
+          tag: 'CLOUD');
+      return CollectorUpdateResult(
+        success: false,
+        statusCode: response.statusCode,
+        message: collectorSaveErrorMessage(response.statusCode, response.body),
+      );
+    } on ApiException catch (e) {
+      logWarn('Update collectors $projectId failed: $e', tag: 'CLOUD');
+      final status = e.isConnectionError ? null : e.statusCode;
+      return CollectorUpdateResult(
+        success: false,
+        statusCode: status,
+        message: collectorSaveErrorMessage(status, null),
+      );
     } catch (e) {
-      return CollectorUpdateResult(success: false, message: e.toString());
+      logWarn('Update collectors $projectId failed: $e', tag: 'CLOUD');
+      return CollectorUpdateResult(
+        success: false,
+        message: collectorSaveErrorMessage(null, null),
+      );
     }
   }
+
+  static String _snippet(String body) =>
+      body.length <= 200 ? body : '${body.substring(0, 200)}…';
+}
+
+/// Pesan untuk user saat simpan collectors gagal. [statusCode] null = tidak
+/// sampai ke server (koneksi/timeout).
+String collectorSaveErrorMessage(int? statusCode, String? body) {
+  switch (statusCode) {
+    case null:
+      return 'No connection to the server. Check your internet and try again.';
+    case 401:
+      return 'Your session has expired. Sign in again to continue.';
+    case 403:
+      return 'Only the project creator can change its collectors.';
+    case 404:
+      return 'This project is not on the server yet. Sync the project, then '
+          'save the collectors again.';
+  }
+  final serverMessage = _serverMessage(body);
+  return serverMessage ?? 'Failed to update collectors (HTTP $statusCode).';
+}
+
+String? _serverMessage(String? body) {
+  if (body == null || body.isEmpty) return null;
+  try {
+    final decoded = jsonDecode(body);
+    if (decoded is Map) {
+      final message = decoded['message'] ?? decoded['detail'];
+      if (message is String && message.trim().isNotEmpty) return message;
+    }
+  } catch (_) {
+    // Bukan JSON (mis. halaman HTML proxy) → pesan umum.
+  }
+  return null;
 }
 
 class CollectorUpdateResult {
   final bool success;
   final String? message;
 
-  CollectorUpdateResult({required this.success, this.message});
+  /// Status HTTP bila server menjawab; null bila koneksi gagal.
+  final int? statusCode;
+
+  CollectorUpdateResult({required this.success, this.message, this.statusCode});
+
+  /// Server belum mengenal project ini (belum pernah di-sync).
+  bool get isNotOnServer => !success && statusCode == 404;
 }
