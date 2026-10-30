@@ -13,6 +13,7 @@ import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
 import '../../widgets/map/basemap_layers.dart';
+import '../../widgets/map/layer_label_marker.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../mixins/map_tools_host.dart';
 import '../../models/project_model.dart';
@@ -964,53 +965,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     );
   }
 
-  Marker _buildLabelMarker(LatLng latlng, String label) {
-    // Lebar tetap untuk label, tinggi = label (20) + jarak ke titik (12)
-    const double markerW = 32;
-    const double labelH  = 20;
-    const double gapH    = 12; // jarak antara bawah label dan titik koordinat
-    const double markerH = labelH + gapH;
-
-    return Marker(
-      point: latlng,
-      width: markerW,
-      height: markerH,
-      // anchor di BAWAH-TENGAH widget sehingga titik (0,0) koordinat
-      // tepat di pojok bawah-tengah → label mengapung di atasnya
-      alignment: Alignment.bottomCenter,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // ── Label pill ──
-          Container(
-            height: labelH,
-            constraints: const BoxConstraints(maxWidth: markerW),
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.65),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                height: 1.0,
-              ),
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-            ),
-          ),
-          // ── Jarak kosong ke titik ──
-          const SizedBox(height: gapH),
-        ],
-      ),
-    );
-  }
+  /// Label layer: lebar mengikuti teks, maks 2 baris (widget bersama).
+  Marker _buildLabelMarker(LatLng latlng, String label) =>
+      buildLayerLabelMarker(latlng, label,
+          textScaler: MediaQuery.textScalerOf(context));
 
   List<LatLng> _coordsToLatLng(List<dynamic> coords) {
     return coords.map((c) {

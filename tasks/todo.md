@@ -14,7 +14,7 @@ Detail di `tasks/plan.md`. Branch `main` (`6d8c4f5`). Baseline: `flutter test` 1
 
 ### Fase 2 — Label layer
 - [x] T4: Widget bersama `lib/widgets/map/layer_label_marker.dart`: `layerLabelLayout` (ukur `TextPainter`: lebar = teks + padding, min 20, maks 160; 2 baris; `truncated` bila lebih) + `buildLayerLabelMarker` (anchor bawah-tengah, jarak 12, ikut `TextScaler`). Test +7 (1126); analyze 0/29.
-- [ ] T5: Peta koleksi data memakai label bersama (6 titik pemanggilan).
+- [x] T5: Peta koleksi data memakai label bersama: `_buildLabelMarker` mendelegasikan ke `buildLayerLabelMarker` (ikut `MediaQuery.textScalerOf`), 6 titik pemanggilan tidak berubah; 49 baris kode lama dihapus. 1126 test; analyze 0/29.
 - [ ] T6: Peta notifikasi memakai label bersama; duplikat dihapus.
 
 ### Checkpoint B
