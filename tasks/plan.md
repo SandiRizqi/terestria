@@ -1,116 +1,77 @@
-# Rencana: Tema template untuk beranda, collector, project server, dan basemap
+# Rencana: Collectors tersimpan dari HP + label layer tidak terpotong
 
-Status: disusun 2026-10-09 dari permintaan user (template gambar 4–8); dikerjakan per task, commit per task.
-Plan sebelumnya (halaman project, T1–T7 selesai): `tasks/plan-project-pages.md` (arsip lokal; versi git ada di riwayat `tasks/plan.md`). Item manual yang belum selesai dibawa ke `tasks/todo.md`.
+Status: disusun 2026-10-30 dari hasil review (collectors tidak tersimpan setelah ditambah dari HP; label layer terpotong). Branch: **`main`** (mobile dikerjakan di `main`; web FE/BE di `dev1`).
+Plan sebelumnya: `tasks/plan-template-restyle.md` / `tasks/todo-template-restyle.md`; item manual yang belum selesai dibawa ke `tasks/todo.md`.
+Backend (`gis-backend`) **tidak diubah**: `PATCH /mobile/projects/{id}/` untuk pembuat project sudah benar (`mobile/serializers.py:170-197`).
 
-## Permintaan
-"bagian list collector, list project server, basemap selector, halaman utama, dan yang lain coba sesuaikan dengan tema ini. tapi ingat warna pallete tetap pakai asli appsnya. fitur juga sesuaikan dengan fitur appnya jangan mengurangi atau menambahkan yang sudah ada dan jangan mengganggu fungsi yang sudah jalan"
+## Temuan review (dasar rencana)
 
-Template: Collectors (4), Basemaps (5), Add Basemap (6), beranda (7), peta koleksi data (8).
-
-## Kondisi sekarang — fitur yang wajib tetap (jadi AC tiap task)
-- **Beranda** (`lib/screens/menu_screen.dart` + `lib/widgets/home/`):
-  - AppBar hijau: judul "Terestria", indikator koneksi, ⋮ About / Logout (alur logout aman tetap);
-  - header: sapaan sesuai jam, nama depan, tagline, avatar inisial → Profile;
-  - `HomeStatusSection`: banner tracking aktif → panel tracking; kartu kesiapan → layar Readiness; kartu antrean sync (jumlah record/foto, Sync now, progres, offline, status auto-sync, ketuk → alasan gagal);
-  - menu 3 kelompok: Survey (Projects, Layers, Basemaps), Tools (Navigation, Analysis, Readiness), Account & device (Notifications + badge belum dibaca, Location, Settings, Profile);
-  - tarik untuk menyegarkan; kartu status disegarkan saat kembali dari layar lain.
-- **Collector** (`lib/widgets/project/manage_collectors_dialog.dart`, dibuka dari ⋮ kartu project):
-  - daftar collector; owner ditandai; tombol hapus hanya untuk owner dan bukan untuk dirinya;
-  - cari user lewat API (debounce 500 ms) → tambah **hanya dari hasil cari**; "Added"; pesan error / tidak ditemukan; petunjuk;
-  - "Unsaved changes", Save Changes (PATCH, lalu simpan lokal, kembalikan project baru), Cancel/Close; non-owner hanya melihat ("View Only").
-- **Project dari server** (`lib/widgets/project/cloud_project_dialog.dart`, Create project → From server):
-  - muat project lokal + cloud; loading / error + Retry / kosong / tidak ditemukan;
-  - cari (nama, deskripsi, pembuat); centang banyak; project yang sudah ada ditandai "Added" dan tak bisa dipilih;
-  - info: tipe geometri (warna), pembuat, deskripsi, jumlah field, jumlah data, collector (2 + sisa);
-  - "N selected", Cancel, Add Selected → simpan lokal → kembalikan jumlah.
-- **Basemap** (`lib/screens/basemap/basemap_management_screen.dart` + `lib/widgets/basemap/basemap_list_item.dart`):
-  - daftar: ketuk = jadikan aktif (GeoPDF yang belum siap tidak bisa); lencana tipe + zoom; progres & pesan proses GeoPDF; pesan gagal; URL template;
-  - ⋮ Edit (TMS) / Delete (bukan bawaan, bukan yang aktif) dengan konfirmasi; tombol Cache Management; indikator koneksi;
-  - Add → `AddBasemapTypeDialog` (Cloud / TMS / GeoPDF) → `CloudBasemapDialog` (cek online) / `TmsBasemapDialog` (nama wajib, URL wajib berisi {z} {x} {y}, atribusi opsional, zoom min/max 0–20 dengan min ≤ max, kotak info format) / alur GeoPDF (peringatan iOS, pilih file, analisis, beri nama, proses di latar).
-- **Pemilih basemap** (`lib/screens/basemap/basemap_selector_sheet.dart`, di layar koleksi data; navigasi & peta notifikasi punya salinan privat yang isinya sama): daftar, tanda aktif, ketuk = pilih + tutup, "Manage" → layar basemap.
+| # | Temuan | Lokasi | Status |
+|---|---|---|---|
+| 1 | Simpan collectors = `PATCH /mobile/projects/{id}/` langsung ke server; lokal hanya disimpan bila server menerima. Project yang **belum ada di server** (belum pernah sync) → 404 → snackbar "Not found." dan collectors **hilang** (tidak tersimpan di mana pun). Sync project tidak membawa `collectors` (`projectPayload`). | `lib/widgets/project/manage_collectors_dialog.dart:159`, `lib/services/collector_service.dart:73`, `lib/services/sync_service.dart:387-401` | Terbukti dari kode |
+| 2 | User melapor collectors tetap tidak tersimpan untuk project yang **sudah** di-sync. Kode app & backend untuk jalur itu benar; penyebab belum diketahui. Saat ini status HTTP & isi respons gagal **tidak dicatat** di log diagnostik, jadi tidak bisa dilacak dari HP. | `collector_service.dart:83-92` | Perlu bukti (pesan error / log / cek DB read-only) |
+| 3 | Label layer: `Marker(width: 32)` + `maxWidth: 32`, tinggi 20 → label > ±5 karakter dipotong "…". Kode sama disalin di dua layar; versi koleksi data masih `withOpacity` (deprecated). | `lib/screens/data_collection/data_collection_screen.dart:967`, `lib/screens/notifications/notification_map_screen.dart:904` | Terbukti dari kode |
 
 ## Keputusan desain
-1. **Palet tetap `AppTheme`.** Teal template → `primaryGreen`. Aksen kuning template (FAB, Add point) → tetap hijau seperti sekarang; tidak ada warna baru. Warna status: `warningColor` (proses, tracking), `errorColor` (gagal, masalah), hijau (aktif, siap).
-2. **Bahasa visual template**, lewat komponen bersama (T8):
-   - AppBar terang (`lightAppBar`) dengan tombol kembali/tutup berbentuk ubin dan judul tebal;
-   - kartu putih radius 18: ubin ikon di kiri, judul tebal, subjudul abu, lencana pil di kanan; yang aktif/terpilih bergaris hijau 2 px;
-   - tombol utama hijau penuh radius 16.
-3. **Fitur 1:1 — tidak ada fitur atau data baru.** Bagian template yang tak ada di app tidak ditambahkan:
-   - beranda: tanpa GPS/satelit/koordinat, jumlah project, ukuran peta offline, ubin Collect/Tracking. Kartu hijau berisi status sync yang sudah ada;
-   - collector: tanpa jumlah record per collector, tanpa tambah lewat email/ketik manual (tetap dari hasil cari). Kalimat "each collector can edit and delete only their own records" tidak dipakai (tidak dijamin app);
-   - basemap: tanpa lencana Offline/Cloud/Online dan ukuran cache per basemap (tidak dicatat app).
-4. **Dialog collector & project server jadi layar penuh** (`Dialog.fullscreen`); pemanggil dan nilai kembalinya tetap.
-5. **Tambah basemap jadi satu layar "Add Basemap"** (template 6): pilihan sumber From Cloud | TMS URL | GeoPDF di atas.
-   - TMS = form; zoom memakai satu slider rentang 0–20 (fungsinya sama dengan dua slider lama).
-   - Cloud / GeoPDF = penjelasan + tombol yang menjalankan alur lama apa adanya.
-   - Edit TMS memakai form yang sama tanpa pilihan sumber.
-6. **Satu pemilih basemap:** navigasi & peta notifikasi memakai `BasemapSelectorSheet` bersama (isinya sama); salinan privatnya dihapus.
-7. **Peta koleksi data (template 8) dan layar lain menunggu Checkpoint D** — lihat Pertanyaan terbuka.
+1. **Collectors tetap lewat PATCH** (bukan ditambahkan ke payload sync): salinan lama di HP tidak menimpa perubahan collectors dari dashboard web.
+2. **Project belum ada di server → kirim project dulu, lalu ulangi PATCH sekali.** Memakai `SyncService.syncProject` yang sudah ada. Bila kirim project gagal (offline / ditolak), dialog tetap terbuka dengan pesan yang menjelaskan tindakan (mis. "Sambungkan internet lalu simpan lagi"), daftar yang dipilih tidak hilang.
+3. **Pesan gagal yang jelas + tercatat**: status HTTP dan cuplikan respons masuk log diagnostik (`logWarn`, tag `CLOUD`) supaya kasus #2 bisa dilacak dari "Export log" di HP.
+4. **Label layer**: satu widget bersama; lebar mengikuti teks (diukur `TextPainter`) + padding, maks **160 px**; lebih panjang → **2 baris**, baru "…" setelah baris kedua; tetap mengapung di atas titik (anchor bawah-tengah). Ukuran font/warna sama seperti sekarang.
+
+## Dependency graph
+```
+T1 CollectorService: status + pesan + log ──► T2 Dialog: push project lalu ulangi (404)
+                                               │
+T3 (butuh bukti user) penyebab kasus "sudah sync" ◄── log dari T1
+T4 widget label bersama + ukur ──► T5 pakai di peta koleksi data ──► T6 pakai di peta notifikasi
+```
 
 ## Tasks
 
-### Fase 4 — Layar yang disebut user
-- **T8 — Komponen bersama template.**
-  - Isi: `lib/widgets/common/template_parts.dart` — `TileIconButton` (ubin 44×44), `StatusPill` (lencana tipis/penuh), `TemplateCard` (kartu radius 18, ketuk, garis terpilih).
-  - AC: ukuran/warna sesuai keputusan 2; ketuk memanggil callback; terpilih = garis hijau 2 px.
-  - Verifikasi: `flutter test test/widgets/template_parts_test.dart`.
-- **T9 — Beranda.**
-  - Isi: header terang (sapaan + nama + tagline, indikator koneksi, ⋮, avatar); kartu hijau status sync; ubin kesiapan & tracking berdampingan; menu 4 kolom berupa ubin ikon + label (Projects menonjol).
-  - AC: semua fitur beranda di atas tetap; muat di 360 dp dengan teks ×1.5.
-  - Verifikasi: test beranda (teks & aksi kartu status, badge, 360 dp ×1.5).
-- **T10 — Collectors.**
-  - Isi: layar penuh: judul "Collectors", kalimat siapa yang bisa menambah data, kotak cari, daftar kartu (avatar inisial, nama, "you", lencana Owner/Collector, hapus), hasil cari bertombol Add, bar simpan.
-  - AC: semua fitur collector di atas tetap; nilai kembali sama.
-  - Verifikasi: test widget (owner vs non-owner, tambah dari hasil, hapus, simpan memanggil service & mengembalikan project, "Unsaved changes").
-- **T11 — Project dari server.**
-  - Isi: layar penuh: kotak cari (`ProjectSearchField`), kartu project (ubin geometri, nama, ringkasan, collector, centang / "Added"), bar "N selected · Cancel · Add selected".
-  - AC: semua fitur project server di atas tetap.
-  - Verifikasi: test widget dengan service palsu (loading, error + Retry, cari, pilih, "Added" tak bisa dipilih, kembalikan jumlah).
-- **T12 — Daftar basemap.**
-  - Isi: AppBar terang "Basemaps" + tombol "Cache" + indikator koneksi; kartu basemap (ubin, nama, tipe · zoom / URL / pesan gagal, lencana Active / persen proses / Failed, ⋮ Edit/Delete); FAB "+ Add".
-  - AC: semua fitur daftar basemap di atas tetap.
-  - Verifikasi: test `BasemapListItem` (aktif, proses + persen, gagal, menu Edit hanya TMS, PDF belum siap tak bisa diketuk).
-- **T13 — Tambah/edit basemap.**
-  - Isi: layar "Add Basemap" (keputusan 5); `TmsBasemapDialog` (edit) memakai form yang sama.
-  - AC: validasi sama (nama wajib; URL wajib berisi {z} {x} {y}); zoom 0–20, min ≤ max; Cloud/GeoPDF menjalankan alur lama; nilai kembali TMS = `Basemap` seperti sebelumnya.
-  - Verifikasi: test form (validasi, rentang zoom, hasil Save, pilihan Cloud/GeoPDF).
-- **T14 — Pemilih basemap.**
-  - Isi: `BasemapSelectorSheet` bergaya kartu (aktif bergaris hijau + lencana Active, tombol Manage); navigasi & peta notifikasi memakai sheet ini.
-  - AC: ketuk = pilih + tutup; Manage membuka layar basemap; perilaku tiga layar peta sama.
-  - Verifikasi: test sheet dengan daftar basemap palsu.
+### Fase 1 — Collectors
+**T1 — Hasil simpan collectors membawa status, pesan jelas, dan tercatat di log.**
+- AC: `CollectorUpdateResult` punya `statusCode` (null bila koneksi gagal); fungsi murni `collectorSaveErrorMessage(statusCode, body)` → 404 "Project ini belum ada di server…", 403 "Hanya pembuat project…", 401 sesi habis, koneksi/timeout "Tidak ada koneksi…", lainnya pesan server atau umum; respons gagal dicatat `logWarn` (status + cuplikan ≤200 karakter, tanpa token).
+- Verifikasi: unit test pesan per status; `flutter test`; `flutter analyze` tidak memburuk (baseline 0 error / 29 warning).
+- Files: `lib/services/collector_service.dart`, `test/services/collector_service_test.dart` (baru). Ukuran: S.
 
-#### Checkpoint D
-- Test hijau; analyze tidak memburuk.
-- **(User, di HP)** beranda, collector, project dari server, daftar/tambah/edit basemap, pemilih basemap di tiga peta.
-- User memutuskan Fase 5.
+**T2 — Dialog collectors: project belum di server → kirim project dulu, lalu simpan collectors.**
+- AC: Save → PATCH; bila 404 → `syncProject(project)` (hook test `syncProject`) → berhasil → PATCH diulang **sekali** → sukses: simpan lokal + dialog tertutup seperti sekarang; push gagal / PATCH ulang gagal → dialog tetap terbuka, daftar pilihan tetap, snackbar pesan dari T1; status selain 404 tidak memicu push. Indikator saving tetap tampil selama dua langkah.
+- Verifikasi: widget test di `test/widgets/manage_collectors_dialog_test.dart` (404→push→sukses; 404→push gagal; 403 tanpa push; sukses langsung tanpa push); `flutter test`.
+- Files: `lib/widgets/project/manage_collectors_dialog.dart`, test. Ukuran: S–M.
 
-### Fase 5 — Layar lain (disetujui user 9 Okt: "sesuaikan"; data collector nanti saja)
-Pola sama dengan Fase 4: AppBar terang `templateAppBar` (ubin kembali, judul tebal, aksi gelap), banner gradien hijau diganti kartu/kalimat, kartu putih radius 18 (`TemplateCard`), lencana pil, tombol utama hijau radius 16. Logika, teks aksi, dan alur tidak berubah; test lama layar ini harus tetap hijau.
-- **T16 — Readiness** (`field_readiness_screen.dart`): ringkasan, butir checklist, uji GPS ulang, panduan pabrikan.
-- **T17 — Profile** (`profile_screen.dart`): kartu info akun, aksi yang ada.
-- **T18 — Layers** (`layers_screen.dart`): daftar layer, aktif/nonaktif, aksi kartu, FAB tambah, keadaan kosong.
-- **T19 — Settings + GPS settings** (`settings_screen.dart`, `gps_settings_screen.dart`): semua bagian & kontrol tetap, header gradien → kartu.
-- **T20 — Notifications + pengaturan** (`notifications_screen.dart`, `notification_settings_screen.dart`): daftar, tandai dibaca, hapus, filter, pengaturan.
-- **T21 — Analysis** (`analysis_types_screen.dart`, `analysis_companies_screen.dart`, `analysis_files_screen.dart`): cari, daftar, unduh/buka PDF, jadikan basemap.
-- **T22 — Cache management** (`cache_management_screen.dart`): kartu ringkasan (gradien → hijau rata), daftar cache per basemap, aksi hapus/unduh.
-- **T23 — Location provider** (`location_provider_screen.dart`): pilihan provider (HP / Emlid), koneksi, data langsung, panduan.
+**Checkpoint A** — test hijau; analyze tidak memburuk; (User, di HP) buat project baru → tambah collector **sebelum** sync → tersimpan; project yang sudah sync → tambah collector → tersimpan, cek di HP collector/dashboard.
 
-#### Checkpoint E
-- Test hijau; analyze tidak memburuk.
-- **(User, di HP)** delapan kelompok layar di atas.
+**T3 — (diblokir: butuh bukti) penyebab collectors tidak tersimpan pada project yang sudah di-sync.**
+- Butuh salah satu: pesan yang muncul setelah Save, log diagnostik HP setelah T1 terpasang, atau izin cek DB production **read-only** (`SELECT` collectors project itu).
+- AC: penyebab ditemukan + test reproduksi + perbaikan; atau terbukti tertutup oleh T2.
 
-### Ditunda
-- **T15 — Peta koleksi data seperti template 8** (keputusan user 9 Okt: "untuk data collector nanti saja").
+### Fase 2 — Label layer
+**T4 — Widget label layer bersama dengan ukuran mengikuti teks.**
+- AC: `lib/widgets/map/layer_label_marker.dart`: fungsi `layerLabelSize(String label, {TextScaler?})` (murni, `TextPainter`) → lebar = teks + padding, dibatasi 160; teks yang lebih panjang → tinggi 2 baris; `buildLayerLabelMarker(LatLng, String)` → `Marker` dengan ukuran itu + jarak 12 ke titik, anchor bawah-tengah, `maxLines: 2`, `ellipsis` hanya setelah baris kedua; `withValues(alpha:)`.
+- Verifikasi: unit test ukuran (label pendek ≥ lebar teks & < 160; label panjang = 160 & 2 baris; teks kosong/1 huruf tetap punya lebar minimum); widget test label 25 karakter tampil utuh (tanpa "…") dan label sangat panjang dipotong di baris 2.
+- Files: `lib/widgets/map/layer_label_marker.dart`, `test/widgets/layer_label_marker_test.dart`. Ukuran: S.
 
-## Risiko
+**T5 — Peta koleksi data memakai label bersama.**
+- AC: `_buildLabelMarker` di `data_collection_screen.dart` diganti pemanggilan widget bersama (semua 6 titik pemanggilan: point, multipoint, line, multiline, polygon, multipolygon); tidak ada perubahan lain di layar.
+- Verifikasi: `flutter test`; analyze; (User, di HP) layer dengan label panjang.
+- Files: `lib/screens/data_collection/data_collection_screen.dart`. Ukuran: XS.
+
+**T6 — Peta notifikasi memakai label bersama.**
+- AC: `_buildLabelMarker` di `notification_map_screen.dart` diganti widget bersama; duplikat dihapus.
+- Verifikasi: `flutter test`; analyze.
+- Files: `lib/screens/notifications/notification_map_screen.dart`. Ukuran: XS.
+
+**Checkpoint B (selesai)** — `flutter test` hijau; `flutter analyze` 0 error, warning tidak bertambah; (User, di HP) label pendek/sedang/panjang di peta koleksi data dan peta notifikasi: utuh, tidak tumpang tindih dengan titik.
+
+## Risiko & mitigasi
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| Fitur hilang saat tata ulang | Tinggi | Inventaris fitur di atas jadi AC; test widget untuk aksi penting tiap layar |
-| Dialog jadi layar penuh mengubah perilaku kembali/hasil | Sedang | Tetap `showDialog` + `Navigator.pop(hasil)`; test nilai kembali |
-| Overflow di 360 dp / teks besar | Sedang | Test 360×740; beranda juga dengan teks ×1.5 |
-| Satu pemilih basemap untuk tiga peta | Rendah | Isi salinan privat identik (pilih, tanda aktif, Manage); callback tiap layar tetap |
+| Push project otomatis dari dialog mengirim perubahan form lokal yang belum di-sync | Sedang | Hanya pembuat project yang bisa membuka simpan collectors (server juga cek pembuat); sama dengan menekan Sync; hanya terjadi bila server menjawab 404 |
+| Label 160 px bertumpuk di peta padat | Sedang | Maks 160 + 2 baris; label tetap di atas titik; bila masih ramai, opsi lanjutan: sembunyikan label di zoom rendah (di luar cakupan) |
+| Pengukuran teks beda di HP (skala font sistem) | Rendah | `layerLabelSize` menerima `TextScaler` dari `MediaQuery`; test dengan skala 1.0 dan 1.3 |
+| Penyebab kasus "sudah sync" (#2) bukan di jalur yang diperbaiki | Sedang | T3 eksplisit; log dari T1 membuatnya bisa dilacak |
 
-## Pertanyaan terbuka (default dipakai bila tidak dijawab)
-1. Peta koleksi data (template 8): **ditunda** (user, 9 Okt).
-2. "Yang lain": **dijawab** — Layers, Settings + GPS settings, Profile, Notifications, Location provider, Analysis, Readiness, Cache management (Fase 5).
+## Di luar cakupan
+- Mengubah backend atau payload sync project.
+- Label di peta navigasi (tidak menampilkan label layer).
+- PPT riwayat bug (diminta terpisah; dibuat setelah rencana ini atau sesuai arahan user).
