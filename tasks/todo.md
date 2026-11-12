@@ -20,7 +20,7 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 - [ ] T9: Menu ⋮ di kartu layer: Edit style & Delete layer. Acuan `7dca30b`.
 - [x] T10: Basemap cloud ber-URL sama dengan bawaan bisa ditambahkan (`isBasemapUrlAdded` mengabaikan basemap bawaan). Diff LociMap `fc71880` terpasang bersih. Test +3 → 1151; analyze 0/29.
 - [x] T11: Tombol editor geometri tidak terpotong di HP sempit: "Move here" satu baris sendiri, Insert & Delete berbagi baris berikutnya. Diff LociMap `25e1a53` terpasang bersih (test gagal sebelum perbaikan). Test +1 → 1152; analyze 0/29.
-- [ ] T12: Pesan backup tidak menyebut tombol yang salah. Acuan `c6f387a`.
+- [x] T12: Pesan backup batal tidak lagi menyebut "Save a backup file" (dipanggil dari dua tombol) → "Run the backup again…". Diff LociMap `c6f387a` terpasang bersih. 1152 test; analyze 0/29.
 
 ### Checkpoint B
 - [ ] `flutter test` hijau; analyze 0 error, warning tidak bertambah.

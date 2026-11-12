@@ -47,6 +47,9 @@ void main() {
       (tester) async {
     expect(await _run(tester, ShareResultStatus.dismissed), isFalse);
     expect(find.textContaining('was not saved'), findsOneWidget);
+    // Dipanggil dari dua tombol berbeda, jadi pesannya tidak boleh menyebut satu nama tombol.
+    expect(find.textContaining('Save a backup file'), findsNothing);
+    expect(find.textContaining('Run the backup again'), findsOneWidget);
   });
 
   testWidgets('dibagikan (iOS melapor success) → true & konfirmasi',

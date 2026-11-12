@@ -94,8 +94,8 @@ Future<bool> createAndShareBackup(
     if (context.mounted) {
       showInfoFeedback(
         context,
-        'The backup was not saved — the share sheet was closed. Tap '
-        '"Save a backup file" again and choose where to keep it.',
+        'The backup was not saved — the share sheet was closed. Run the '
+        'backup again and choose where to keep it.',
         warning: true,
         duration: const Duration(seconds: 8),
       );
