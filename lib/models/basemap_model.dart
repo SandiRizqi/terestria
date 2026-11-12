@@ -1,5 +1,10 @@
 enum BasemapType { builtin, custom, pdf }
 
+/// Basemap cloud dengan [url] sudah ditambahkan user. Basemap bawaan tidak dihitung walau
+/// URL-nya sama, karena basemap cloud itu tetap perlu muncul di daftar milik user.
+bool isBasemapUrlAdded(List<Basemap> existing, String url) =>
+    existing.any((b) => b.type != BasemapType.builtin && b.urlTemplate == url);
+
 enum PdfProcessingStatus {
   pending,
   processing,

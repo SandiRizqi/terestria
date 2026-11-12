@@ -92,7 +92,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
 
   bool _isAlreadyAdded(CloudBasemap cloudBasemap) {
     // Check berdasarkan proxyUrl karena itu yang unique
-    return _existingBasemaps.any((b) => b.urlTemplate == cloudBasemap.proxyUrl);
+    return isBasemapUrlAdded(_existingBasemaps, cloudBasemap.proxyUrl);
   }
 
   void _toggleSelection(int id) {
