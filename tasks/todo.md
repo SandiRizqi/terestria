@@ -8,7 +8,7 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 - [x] T3: Peta koleksi data tanpa posisi membuka ikhtisar Indonesia zoom 5 (PDF → tengahnya, posisi → zoom 15); fix telat memindahkan kamera sekali kecuali user sudah menggeser. Helper `lib/utils/map_center.dart`. Diff LociMap `ba09707` + test `1f943de` terpasang bersih. Test +7 → 1139; analyze 0/29; tidak ada Jakarta tersisa di `data_collection_screen.dart`.
 - [x] T4: Badge koordinat memakai pusat awal peta di frame pertama lalu sinkron dari kamera saat peta siap; tanpa posisi menulis "No location yet" sampai peta digeser atau posisi datang (`crosshairLabel`). Add point tidak berubah. Dibawa dari kontribusi merge LociMap `35d5580` (badge `f29ea09`) + `7fe1228`. Test +3 → 1142; analyze 0/29.
 - [x] T5: Peta notifikasi buka di ikhtisar Indonesia; pindah ke posisi user sekali bila belum fit ke geometri/rute dan user belum menggeser (`moveToLateFix`, sudah diuji di `map_center_test`). Diff LociMap `461b120` terpasang (konteks import beda). Tanpa test layar (LociMap juga tidak; layar butuh plugin). Tidak ada `-6.2088` tersisa di `lib/` (selain contoh di komentar emlid). 1142 test; analyze 0/29.
-- [ ] T6: Navigasi tidak meminta izin lokasi latar belakang. Acuan `be25142`.
+- [x] T6: Navigasi meminta izin lokasi tanpa latar belakang (`checkAndRequestPermission(requestBackground: false)`); pemanggil lain tetap default `true` (pelacakan/koleksi data tidak berubah). Diff LociMap `be25142` terpasang bersih; test penjaga sumber. 1143 test; analyze 0/29.
 - [ ] T7: "Open" di panel Tracking Aktif membuka peta koleksi data. Acuan `945efc3`.
 
 ### Checkpoint A

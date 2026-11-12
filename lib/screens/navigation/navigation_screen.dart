@@ -246,7 +246,9 @@ class _NavigationScreenState extends State<NavigationScreen>
 
     try {
       // 1. Permission check
-      final hasPermission = await _locationService.checkAndRequestPermission();
+      // Navigasi hanya memakai GPS saat layar terbuka: izin "Always" tidak perlu, dan di
+      // Android permintaannya membuka halaman izin di luar app.
+      final hasPermission = await _locationService.checkAndRequestPermission(requestBackground: false);
       if (!hasPermission) {
         if (mounted) _showSnackBar('⚠️ Location permission required for navigation');
         return;

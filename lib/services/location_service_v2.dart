@@ -261,8 +261,8 @@ Future<bool> initialize({bool requestBackground = true}) async {
   // PERMISSION & SERVICE CHECK
   // ============================================================================
   
-  Future<bool> checkAndRequestPermission() async {
-    return await PermissionService.requestAllPermissions();
+  Future<bool> checkAndRequestPermission({bool requestBackground = true}) async {
+    return await PermissionService.requestAllPermissions(requestBackground: requestBackground);
   }
   
   Future<bool> isLocationServiceEnabled() async {
