@@ -19,7 +19,7 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 - [x] T8: Label layer di peta Navigasi: `layerLabelAnchors` (titik, tengah garis, centroid ring luar, satu per bagian multi-geometri; geometri rusak → kosong) + `buildLayerLabelMarker`. Diff LociMap `5e61cc6` terpasang bersih. Test +3 → 1148; analyze 0/29.
 - [ ] T9: Menu ⋮ di kartu layer: Edit style & Delete layer. Acuan `7dca30b`.
 - [x] T10: Basemap cloud ber-URL sama dengan bawaan bisa ditambahkan (`isBasemapUrlAdded` mengabaikan basemap bawaan). Diff LociMap `fc71880` terpasang bersih. Test +3 → 1151; analyze 0/29.
-- [ ] T11: Tombol editor geometri tidak terpotong di HP sempit. Acuan `25e1a53`.
+- [x] T11: Tombol editor geometri tidak terpotong di HP sempit: "Move here" satu baris sendiri, Insert & Delete berbagi baris berikutnya. Diff LociMap `25e1a53` terpasang bersih (test gagal sebelum perbaikan). Test +1 → 1152; analyze 0/29.
 - [ ] T12: Pesan backup tidak menyebut tombol yang salah. Acuan `c6f387a`.
 
 ### Checkpoint B

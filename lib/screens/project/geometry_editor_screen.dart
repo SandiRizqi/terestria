@@ -448,22 +448,21 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
                   ),
                 ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: FilledButton.icon(
-                      style: button.merge(FilledButton.styleFrom(
-                          backgroundColor: AppTheme.primaryColor)),
-                      onPressed: _session.canMove ? _moveHere : null,
-                      icon: const Icon(Icons.open_with_rounded),
-                      label: const Text('Move here'),
-                    ),
-                  ),
-                  if (!isPoint) ...[
-                    const SizedBox(width: 8),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: button.merge(FilledButton.styleFrom(
+                      backgroundColor: AppTheme.primaryColor)),
+                  onPressed: _session.canMove ? _moveHere : null,
+                  icon: const Icon(Icons.open_with_rounded),
+                  label: const Text('Move here'),
+                ),
+              ),
+              if (!isPoint) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
                     Expanded(
-                      flex: 2,
                       child: OutlinedButton.icon(
                         style: button,
                         onPressed: _session.canInsert ? _insert : null,
@@ -473,7 +472,6 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      flex: 2,
                       child: OutlinedButton.icon(
                         style: button.merge(OutlinedButton.styleFrom(
                             foregroundColor: Colors.red.shade700)),
@@ -483,8 +481,8 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
                       ),
                     ),
                   ],
-                ],
-              ),
+                ),
+              ],
             ],
           ),
         ),
