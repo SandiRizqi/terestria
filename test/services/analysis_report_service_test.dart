@@ -37,7 +37,7 @@ void main() {
 
       final types = await service.fetchAnalysisTypes();
 
-      expect(fake.lastEndpoint, '/api/palmanalisis/types/');
+      expect(fake.lastEndpoint, '/mobile/palmanalisis/types/');
       expect(types, hasLength(1));
       expect(types.first.code, 'kerapatan');
       expect(types.first.companyCount, 3);
@@ -71,7 +71,7 @@ void main() {
         includeEmpty: true,
       );
 
-      expect(fake.lastEndpoint, '/api/palmanalisis/types/kerapatan/companies/');
+      expect(fake.lastEndpoint, '/mobile/palmanalisis/types/kerapatan/companies/');
       expect(fake.lastQuery!['page'], '1');
       expect(fake.lastQuery!['page_size'], '10');
       expect(fake.lastQuery!['search'], 'NPN');
@@ -124,7 +124,7 @@ void main() {
 
       expect(
         fake.lastEndpoint,
-        '/api/palmanalisis/types/kerapatan/companies/20/files/',
+        '/mobile/palmanalisis/types/kerapatan/companies/20/files/',
       );
       expect(fake.lastQuery!['search'], 'Peta');
       expect(fake.lastQuery!['block_code'], 'G03');
@@ -149,7 +149,7 @@ void main() {
 
       final file = await service.fetchFileDetail(12);
 
-      expect(fake.lastEndpoint, '/api/palmanalisis/files/12/');
+      expect(fake.lastEndpoint, '/mobile/palmanalisis/files/12/');
       expect(file.downloadUrl, 'https://signed/fresh');
     });
   });

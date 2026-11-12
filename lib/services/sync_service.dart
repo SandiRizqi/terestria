@@ -1499,8 +1499,8 @@ class SyncService {
   /// Test connection to backend
   Future<bool> testConnection() async {
     try {
-      // Test dengan endpoint root atau health check
-      final response = await _apiService.get('/')
+      // Root router /mobile/: 200 (atau 401 tanpa token) = server menjawab.
+      final response = await _apiService.get(ApiConfig.connectionCheckEndpoint)
           .timeout(const Duration(seconds: 10));
 
       return response.statusCode == 200 ||

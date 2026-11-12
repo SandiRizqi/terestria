@@ -2,7 +2,9 @@ class ApiConfig {
   // Base URL backend
   static const String baseUrl = 'https://django.tap-agri.com';
 
-  static const String authUrl = '${baseUrl}/loginldap/';
+  // App memanggil semua endpoint backend lewat /mobile/* (web memakai path
+  // lama /loginldap/, /uploadfile/, /api/palmanalisis/*).
+  static const String authUrl = '${baseUrl}/mobile/loginldap/';
 
   static const String bundleName = 'io.github.sandirizqi.terestria';
 
@@ -17,15 +19,19 @@ class ApiConfig {
   static const String syncDataEndpoint = '/mobile/geodata/';
   static const String syncProjectEndpoint = '/mobile/projects/';
   static const String userSearchEndpoint = '/mobile/users/search/';
+  static const String uploadFileEndpoint = '/mobile/uploadfile/';
+
+  /// Cek server menjawab (root router DRF; 200/401 = server hidup).
+  static const String connectionCheckEndpoint = '/mobile/';
 
   // PalmAnalisis (Analysis Report) endpoints — same host as baseUrl
-  static const String analysisTypesEndpoint = '/api/palmanalisis/types/';
+  static const String analysisTypesEndpoint = '/mobile/palmanalisis/types/';
   static String analysisCompaniesEndpoint(String typeCode) =>
-      '/api/palmanalisis/types/$typeCode/companies/';
+      '/mobile/palmanalisis/types/$typeCode/companies/';
   static String analysisFilesEndpoint(String typeCode, int companyId) =>
-      '/api/palmanalisis/types/$typeCode/companies/$companyId/files/';
+      '/mobile/palmanalisis/types/$typeCode/companies/$companyId/files/';
   static String analysisFileDetailEndpoint(int fileId) =>
-      '/api/palmanalisis/files/$fileId/';
+      '/mobile/palmanalisis/files/$fileId/';
 
   // Road data (navigation) endpoints
   static const String roadsCompaniesEndpoint = '/mobile/roads/companies/';
