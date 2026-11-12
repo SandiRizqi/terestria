@@ -84,3 +84,48 @@ Marker buildLayerLabelMarker(
     ),
   );
 }
+
+/// Titik tempat label sebuah fitur GeoJSON ditaruh, sama di semua peta:
+/// titik → titik itu; garis → titik tengah daftar koordinat; poligon →
+/// rata-rata ring luar. Multi-geometri → satu titik per bagian.
+/// Geometri rusak/tak dikenal → kosong (tanpa melempar).
+List<LatLng> layerLabelAnchors(Map<String, dynamic> geometry) {
+  LatLng pt(dynamic c) {
+    final p = c as List<dynamic>;
+    return LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble());
+  }
+
+  LatLng? lineMid(dynamic line) {
+    final pts = (line as List<dynamic>).map(pt).toList();
+    return pts.length >= 2 ? pts[pts.length ~/ 2] : null;
+  }
+
+  LatLng? ringCentroid(dynamic polygon) {
+    final rings = polygon as List<dynamic>;
+    if (rings.isEmpty) return null;
+    final outer = (rings[0] as List<dynamic>).map(pt).toList();
+    if (outer.length < 3) return null;
+    var lat = 0.0, lng = 0.0;
+    for (final p in outer) {
+      lat += p.latitude;
+      lng += p.longitude;
+    }
+    return LatLng(lat / outer.length, lng / outer.length);
+  }
+
+  try {
+    final coords = geometry['coordinates'];
+    final anchors = switch (geometry['type']) {
+      'Point' => <LatLng?>[pt(coords)],
+      'MultiPoint' => (coords as List<dynamic>).map(pt).toList(),
+      'LineString' => [lineMid(coords)],
+      'MultiLineString' => (coords as List<dynamic>).map(lineMid).toList(),
+      'Polygon' => [ringCentroid(coords)],
+      'MultiPolygon' => (coords as List<dynamic>).map(ringCentroid).toList(),
+      _ => const <LatLng?>[],
+    };
+    return anchors.whereType<LatLng>().toList();
+  } catch (_) {
+    return const [];
+  }
+}

@@ -27,6 +27,7 @@ import '../../widgets/map/map_tool_button.dart';
 import '../../widgets/map/road_network_layer.dart';
 import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/project_feature_layers.dart';
+import '../../widgets/map/layer_label_marker.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../theme/app_theme.dart';
 import '../basemap/basemap_selector_sheet.dart';
@@ -1300,12 +1301,25 @@ class _NavigationScreenState extends State<NavigationScreen>
       final polylines = <Polyline>[];
       final polygons  = <Polygon>[];
       final markers   = <Marker>[];
+      final labels    = <Marker>[];
 
       for (final f in features) {
         final feature = f as Map<String, dynamic>;
         final geom    = feature['geometry'] as Map<String, dynamic>?;
         if (geom == null) continue;
         final type    = geom['type'] as String? ?? '';
+
+        // Label atribut, sama seperti peta koleksi data.
+        final props = feature['properties'] as Map<String, dynamic>? ?? const {};
+        final label = layer.labelField != null
+            ? props[layer.labelField]?.toString()
+            : null;
+        if (label != null) {
+          for (final at in layerLabelAnchors(geom)) {
+            labels.add(buildLayerLabelMarker(at, label,
+                textScaler: MediaQuery.textScalerOf(context)));
+          }
+        }
 
         switch (type) {
           case 'Point':
@@ -1382,6 +1396,7 @@ class _NavigationScreenState extends State<NavigationScreen>
       if (polylines.isNotEmpty) widgets.add(PolylineLayer(polylines: polylines));
       if (polygons.isNotEmpty)  widgets.add(PolygonLayer(polygons: polygons));
       if (markers.isNotEmpty)   widgets.add(MarkerLayer(markers: markers));
+      if (labels.isNotEmpty)    widgets.add(MarkerLayer(markers: labels));
     }
     return widgets;
   }

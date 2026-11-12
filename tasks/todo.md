@@ -16,7 +16,7 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 - [ ] (User, di HP) form Ya/Tidak wajib; buka peta tanpa GPS / dalam gedung; Navigasi tanpa halaman izin latar belakang; Open dari Tracking Aktif.
 
 ### Fase 2 — Kenyamanan
-- [ ] T8: Label layer di peta Navigasi (`layerLabelAnchors`). Acuan `5e61cc6`.
+- [x] T8: Label layer di peta Navigasi: `layerLabelAnchors` (titik, tengah garis, centroid ring luar, satu per bagian multi-geometri; geometri rusak → kosong) + `buildLayerLabelMarker`. Diff LociMap `5e61cc6` terpasang bersih. Test +3 → 1148; analyze 0/29.
 - [ ] T9: Menu ⋮ di kartu layer: Edit style & Delete layer. Acuan `7dca30b`.
 - [ ] T10: Basemap cloud ber-URL sama dengan bawaan bisa ditambahkan. Acuan `fc71880`.
 - [ ] T11: Tombol editor geometri tidak terpotong di HP sempit. Acuan `25e1a53`.

@@ -85,4 +85,49 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('layerLabelAnchors (titik label, sama di peta koleksi & navigasi)', () {
+    test('titik, garis (tengah), poligon (rata-rata ring luar)', () {
+      expect(layerLabelAnchors({'type': 'Point', 'coordinates': [106.8, -6.2]}),
+          [const LatLng(-6.2, 106.8)]);
+      expect(
+          layerLabelAnchors({
+            'type': 'LineString',
+            'coordinates': [[0, 0], [1, 1], [2, 2]],
+          }),
+          [const LatLng(1, 1)]);
+      expect(
+          layerLabelAnchors({
+            'type': 'Polygon',
+            'coordinates': [
+              [[0, 0], [2, 0], [2, 2], [0, 2]],
+            ],
+          }),
+          [const LatLng(1, 1)]);
+    });
+
+    test('multi-geometri: satu label per bagian', () {
+      expect(
+          layerLabelAnchors({
+            'type': 'MultiPoint',
+            'coordinates': [[1, 2], [3, 4]],
+          }),
+          [const LatLng(2, 1), const LatLng(4, 3)]);
+      expect(
+          layerLabelAnchors({
+            'type': 'MultiPolygon',
+            'coordinates': [
+              [[[0, 0], [2, 0], [2, 2], [0, 2]]],
+              [[[10, 10], [12, 10], [12, 12], [10, 12]]],
+            ],
+          }),
+          [const LatLng(1, 1), const LatLng(11, 11)]);
+    });
+
+    test('geometri rusak atau terlalu pendek → tanpa label, tidak melempar', () {
+      expect(layerLabelAnchors({'type': 'Point', 'coordinates': 'x'}), isEmpty);
+      expect(layerLabelAnchors({'type': 'LineString', 'coordinates': [[0, 0]]}), isEmpty);
+      expect(layerLabelAnchors({'type': 'GeometryCollection'}), isEmpty);
+    });
+  });
 }
