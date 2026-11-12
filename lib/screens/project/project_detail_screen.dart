@@ -44,7 +44,13 @@ import '../../widgets/sync/conflict_sheet.dart';
 class ProjectDetailScreen extends StatefulWidget {
   final Project project;
 
-  const ProjectDetailScreen({Key? key, required this.project}) : super(key: key);
+  /// Langsung buka layar data collector di atas daftar (tombol Open di panel
+  /// tracking aktif). Back dari collector kembali ke daftar data project ini.
+  final bool openCollector;
+
+  const ProjectDetailScreen(
+      {Key? key, required this.project, this.openCollector = false})
+      : super(key: key);
 
   @override
   State<ProjectDetailScreen> createState() => _ProjectDetailScreenState();
@@ -103,6 +109,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     _scrollController.addListener(_onScroll);
     _loadUsername();
     _loadViewMode();
+    if (widget.openCollector) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _navigateToDataCollection();
+      });
+    }
   }
 
   Future<void> _loadViewMode() async {

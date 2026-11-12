@@ -343,8 +343,8 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 // Status lapangan (beranda = dasbor lapangan).
                 HomeStatusSection(
                   key: _statusKey,
-                  onOpenProject: (project) =>
-                      _open(ProjectDetailScreen(project: project)),
+                  onOpenProject: (project) => _open(
+                      ProjectDetailScreen(project: project, openCollector: true)),
                   onOpenReadiness: () => _open(const FieldReadinessScreen()),
                 ),
                 const HomeSectionLabel('Survey'),

@@ -528,7 +528,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           ActiveTrackingBanner(
             onTap: () => showActiveTrackingPanel(
               context,
-              onOpenProject: _navigateToProjectDetail,
+              onOpenProject: (p) =>
+                  _navigateToProjectDetail(p, openCollector: true),
             ),
           ),
 
@@ -906,11 +907,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     }
   }
 
-  void _navigateToProjectDetail(Project project) async {
+  void _navigateToProjectDetail(Project project,
+      {bool openCollector = false}) async {
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => ProjectDetailScreen(project: project),
+        builder: (context) =>
+            ProjectDetailScreen(project: project, openCollector: openCollector),
       ),
     );
 

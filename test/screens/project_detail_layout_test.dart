@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/form_field_model.dart';
 import 'package:geoform_app/models/project_model.dart';
+import 'package:geoform_app/screens/data_collection/data_collection_screen.dart';
 import 'package:geoform_app/screens/project/project_detail_screen.dart';
 import 'package:geoform_app/services/connectivity_service.dart';
 import 'package:geoform_app/widgets/project/project_detail_header.dart';
@@ -90,6 +91,40 @@ void main() {
     await tester.pump();
 
     expect(tester.getRect(find.byType(CustomScrollView)).bottom, 740);
+
+    await tester.pumpWidget(const SizedBox());
+    ConnectivityService().stopMonitoring();
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  // Tombol Open di panel tracking aktif: langsung ke layar collector project,
+  // dengan daftar data di bawahnya (Back kembali ke daftar).
+  testWidgets('openCollector membuka layar data collector di atas daftar',
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+        home: ProjectDetailScreen(project: _project, openCollector: true)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(DataCollectionScreen), findsOneWidget);
+    expect(find.byType(ProjectDetailScreen, skipOffstage: false), findsOneWidget,
+        reason: 'daftar data tetap di bawah collector');
+
+    await tester.pumpWidget(const SizedBox());
+    ConnectivityService().stopMonitoring();
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('tanpa openCollector tetap membuka daftar data saja',
+      (tester) async {
+    await tester.pumpWidget(
+        MaterialApp(home: ProjectDetailScreen(project: _project)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(DataCollectionScreen), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     ConnectivityService().stopMonitoring();

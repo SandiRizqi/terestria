@@ -9,10 +9,10 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 - [x] T4: Badge koordinat memakai pusat awal peta di frame pertama lalu sinkron dari kamera saat peta siap; tanpa posisi menulis "No location yet" sampai peta digeser atau posisi datang (`crosshairLabel`). Add point tidak berubah. Dibawa dari kontribusi merge LociMap `35d5580` (badge `f29ea09`) + `7fe1228`. Test +3 → 1142; analyze 0/29.
 - [x] T5: Peta notifikasi buka di ikhtisar Indonesia; pindah ke posisi user sekali bila belum fit ke geometri/rute dan user belum menggeser (`moveToLateFix`, sudah diuji di `map_center_test`). Diff LociMap `461b120` terpasang (konteks import beda). Tanpa test layar (LociMap juga tidak; layar butuh plugin). Tidak ada `-6.2088` tersisa di `lib/` (selain contoh di komentar emlid). 1142 test; analyze 0/29.
 - [x] T6: Navigasi meminta izin lokasi tanpa latar belakang (`checkAndRequestPermission(requestBackground: false)`); pemanggil lain tetap default `true` (pelacakan/koleksi data tidak berubah). Diff LociMap `be25142` terpasang bersih; test penjaga sumber. 1143 test; analyze 0/29.
-- [ ] T7: "Open" di panel Tracking Aktif membuka peta koleksi data. Acuan `945efc3`.
+- [x] T7: "Open" di panel Tracking Aktif (beranda & daftar project) membuka peta koleksi data project itu di atas daftar datanya (`ProjectDetailScreen(openCollector: true)`), Back kembali ke daftar. Diff LociMap `945efc3` (menu_screen ditulis manual). Test +2 → 1145; analyze 0/29.
 
 ### Checkpoint A
-- [ ] `flutter test` hijau; analyze 0 error, warning tidak bertambah; tidak ada `-6.2088` di `lib/`; gis-dashboard test/tsc/lint/build hijau.
+- [x] `flutter test` 1145 hijau; analyze 0 error / 29 warning; tidak ada `-6.2088` di `lib/` (selain contoh di komentar emlid); gis-dashboard test 152/tsc baseline/lint sama/build berhasil.
 - [ ] (User, di HP) form Ya/Tidak wajib; buka peta tanpa GPS / dalam gedung; Navigasi tanpa halaman izin latar belakang; Open dari Tracking Aktif.
 
 ### Fase 2 — Kenyamanan
