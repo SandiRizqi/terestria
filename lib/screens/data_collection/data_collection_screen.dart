@@ -63,6 +63,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 
 import '../../utils/app_logger.dart';
+import '../../utils/map_center.dart';
 enum CollectionMode { tracking, drawing }
 
 class DataCollectionScreen extends StatefulWidget {
@@ -104,7 +105,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   /// Arah kompas & tengah peta — juga notifier (sensor ±10 Hz / tiap frame geser).
   final ValueNotifier<double> _bearingNotifier = ValueNotifier(0.0);
   final ValueNotifier<LatLng> _centerNotifier =
-      ValueNotifier(const LatLng(-6.2088, 106.8456));
+      ValueNotifier(indonesiaOverview);
 
   /// Tinggi panel kontrol bawah (diukur oleh panel), untuk menaruh tombol
   /// peta tepat di atasnya.
@@ -158,6 +159,21 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   Basemap? _selectedBasemap;
   bool _isLoadingLocation = true;
   bool _hasInitialZoom = false;
+
+  /// User sudah menggeser peta: fix yang datang belakangan tidak menarik kamera kembali.
+  bool _userMovedMap = false;
+
+  /// Kamera awal (map_center.dart): PDF bergeoreferensi, posisi, atau ikhtisar Indonesia.
+  MapStart _mapStart() {
+    final b = _selectedBasemap;
+    final location = _currentLocation;
+    return mapStart(
+      pdfBounds: b != null && b.type == BasemapType.pdf && b.hasPdfGeoreferencing
+          ? (minLat: b.pdfMinLat!, maxLat: b.pdfMaxLat!, minLon: b.pdfMinLon!, maxLon: b.pdfMaxLon!)
+          : null,
+      location: location == null ? null : LatLng(location.latitude, location.longitude),
+    );
+  }
   StreamSubscription<CompassEvent>? _compassSubscription;
   bool _isBottomSheetExpanded = true;
   // ✅ Prominent Disclosure: tidak perlu track manual —
@@ -1398,14 +1414,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       _currentLocation = initialLocation;
     }
 
-    if (initialLocation != null && !_hasInitialZoom) {
+    if (initialLocation != null &&
+        moveToLateFix(centeredOnFix: _hasInitialZoom, userMovedMap: _userMovedMap)) {
       // Wait untuk map controller ready
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
+        if (mounted && !_hasInitialZoom && !_userMovedMap) {
           try {
             _mapController.move(
-              LatLng(initialLocation.latitude, initialLocation.longitude), 
-              15
+              LatLng(initialLocation.latitude, initialLocation.longitude),
+              locationZoom,
             );
             _hasInitialZoom = true;
           } catch (e) {
@@ -1460,7 +1477,16 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         _markerTargetLatLng = newLatLng;
         _currentLocation = location;
         _markerAnimController.forward(from: 0);
-        if (_followMe) {
+        // Fix pertama datang setelah layar dibuka (GPS lambat, izin baru diberikan):
+        // pindah sekali dari ikhtisar ke posisi, kecuali user sudah menggeser peta.
+        if (moveToLateFix(centeredOnFix: _hasInitialZoom, userMovedMap: _userMovedMap)) {
+          try {
+            _mapController.move(newLatLng, locationZoom);
+            _hasInitialZoom = true;
+          } catch (_) {
+            // Peta belum siap (frame pertama) — fix berikutnya mencoba lagi.
+          }
+        } else if (_followMe) {
           try {
             _mapController.move(newLatLng, _mapController.camera.zoom);
           } catch (_) {
@@ -3425,24 +3451,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 child: FlutterMap(
                   mapController: _mapController,
                   options: MapOptions(
-                    initialCenter: _selectedBasemap?.type == BasemapType.pdf &&
-                            _selectedBasemap!.hasPdfGeoreferencing
-                        ? LatLng(
-                            (_selectedBasemap!.pdfMinLat! +
-                                    _selectedBasemap!.pdfMaxLat!) /
-                                2,
-                            (_selectedBasemap!.pdfMinLon! +
-                                    _selectedBasemap!.pdfMaxLon!) /
-                                2,
-                          )
-                        : (_currentLocation != null
-                            ? LatLng(_currentLocation!.latitude,
-                                _currentLocation!.longitude)
-                            : const LatLng(-6.2088, 106.8456)),
-                    initialZoom: _selectedBasemap?.type == BasemapType.pdf &&
-                            _selectedBasemap!.hasPdfGeoreferencing
-                        ? 13 // PDF basemap: zoom level yang reasonable
-                        : 15, // Non-PDF: zoom lebih tinggi ke user location
+                    // Tanpa posisi: ikhtisar Indonesia, bukan Jakarta (map_center.dart).
+                    initialCenter: _mapStart().center,
+                    initialZoom: _mapStart().zoom,
                     onTap: (pos, latlng) {
                       // Alat ukur menyita tap saat aktif; jika tidak, perilaku lama.
                       if (handleMapToolsTap(latlng)) return;
@@ -3450,6 +3461,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     },
                     onPositionChanged: (position, hasGesture) {
                       _currentZoom = position.zoom;
+                      if (hasGesture) _userMovedMap = true;
                       // Peta digeser user → mode ikuti berhenti (crosshair
                       // kembali untuk digitasi manual).
                       if (hasGesture && _followMe) {

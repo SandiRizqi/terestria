@@ -4,8 +4,8 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 
 ### Fase 1 — Data & kerja lapangan
 - [x] T1: App — field Ya/Tidak wajib bisa dijawab "No": `fieldValueIssue` tidak lagi "must be checked" (kosong → "is required"); form wajib = Yes/No (SegmentedButton) awalnya kosong, validator "Choose Yes or No", tersimpan true/false; opsional tetap checkbox; pinned tetap read-only (warna amber terestria). Test dari LociMap `fd83da5` (+6) → 1132; analyze 0/29.
-- [ ] T2: Web dashboard (gis-dashboard `dev1`) — field Ya/Tidak wajib bisa "No" di edit atribut & builder. Acuan `fd83da5`.
-- [ ] T3: Peta koleksi data tanpa posisi membuka ikhtisar Indonesia (helper `map_center.dart`; fix telat memindahkan kamera sekali). Acuan `ba09707`, test `1f943de`.
+- [x] T2: Web dashboard (gis-dashboard `dev1` `c88b0f7`) — validasi tidak lagi "must be checked"; editor: field wajib = radio Yes/No awalnya kosong (`yesNoAnswer`); builder: default "No" untuk checkbox wajib = "false". `npm test` 152; tsc baseline; lint sama dengan HEAD; `next build` berhasil. Belum dicek di browser.
+- [x] T3: Peta koleksi data tanpa posisi membuka ikhtisar Indonesia zoom 5 (PDF → tengahnya, posisi → zoom 15); fix telat memindahkan kamera sekali kecuali user sudah menggeser. Helper `lib/utils/map_center.dart`. Diff LociMap `ba09707` + test `1f943de` terpasang bersih. Test +7 → 1139; analyze 0/29; tidak ada Jakarta tersisa di `data_collection_screen.dart`.
 - [ ] T4: Badge koordinat: pusat peta nyata saat dibuka; "No location yet" tanpa posisi. Acuan `f29ea09`, `7fe1228`.
 - [ ] T5: Peta notifikasi tidak berpusat di Jakarta. Acuan `461b120`.
 - [ ] T6: Navigasi tidak meminta izin lokasi latar belakang. Acuan `be25142`.
