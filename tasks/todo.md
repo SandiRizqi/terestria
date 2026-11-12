@@ -1,27 +1,37 @@
-# Todo: Collectors tersimpan dari HP + label layer tidak terpotong
+# Todo: Bawa perbaikan LociMap mobile ke terestria (nomor 1–9)
 
-Detail di `tasks/plan.md`. Branch `main` (`6d8c4f5`). Baseline: `flutter test` 1108 lulus · `flutter analyze` 0 error / 29 warning.
+Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `dev1`. Baseline: `flutter test` 1126 lulus · `flutter analyze` 0 error / 29 warning.
 
-### Fase 1 — Collectors
-- [x] T1: `CollectorService`: hasil simpan membawa `statusCode` (+ `isNotOnServer`); `collectorSaveErrorMessage` (404/403/401/koneksi/pesan server/umum + kode); respons gagal dicatat `logWarn` tag CLOUD (status + cuplikan ≤200). Test +7 (1115); analyze 0/29.
-- [x] T2: Dialog collectors: 404 → kirim project (`syncProject`, hook test) → ulangi PATCH tepat sekali → tersimpan & dialog tertutup; kirim project gagal / simpan ulang gagal → dialog tetap terbuka, perubahan tetap, pesan jelas; 403 dll tidak memicu kirim project. Test +4 (1119); analyze 0/29.
+### Fase 1 — Data & kerja lapangan
+- [ ] T1: App — field Ya/Tidak wajib bisa dijawab "No" (Yes/No awalnya kosong; opsional tetap checkbox). Acuan LociMap `fd83da5`.
+- [ ] T2: Web dashboard (gis-dashboard `dev1`) — field Ya/Tidak wajib bisa "No" di edit atribut & builder. Acuan `fd83da5`.
+- [ ] T3: Peta koleksi data tanpa posisi membuka ikhtisar Indonesia (helper `map_center.dart`; fix telat memindahkan kamera sekali). Acuan `ba09707`, test `1f943de`.
+- [ ] T4: Badge koordinat: pusat peta nyata saat dibuka; "No location yet" tanpa posisi. Acuan `f29ea09`, `7fe1228`.
+- [ ] T5: Peta notifikasi tidak berpusat di Jakarta. Acuan `461b120`.
+- [ ] T6: Navigasi tidak meminta izin lokasi latar belakang. Acuan `be25142`.
+- [ ] T7: "Open" di panel Tracking Aktif membuka peta koleksi data. Acuan `945efc3`.
 
 ### Checkpoint A
-- [x] Test hijau (1119); analyze 0 error / 29 warning.
-- [ ] (User, di HP) project baru → tambah collector sebelum sync → tersimpan; project yang sudah sync → tambah collector → tersimpan (cek di HP collector / dashboard).
+- [ ] `flutter test` hijau; analyze 0 error, warning tidak bertambah; tidak ada `-6.2088` di `lib/`; gis-dashboard test/tsc/lint/build hijau.
+- [ ] (User, di HP) form Ya/Tidak wajib; buka peta tanpa GPS / dalam gedung; Navigasi tanpa halaman izin latar belakang; Open dari Tracking Aktif.
 
-- [ ] T3 (diblokir — butuh bukti): penyebab collectors tidak tersimpan pada project yang sudah di-sync. Butuh pesan setelah Save, log diagnostik HP setelah T1, atau izin cek DB production read-only.
-
-### Fase 2 — Label layer
-- [x] T4: Widget bersama `lib/widgets/map/layer_label_marker.dart`: `layerLabelLayout` (ukur `TextPainter`: lebar = teks + padding, min 20, maks 160; 2 baris; `truncated` bila lebih) + `buildLayerLabelMarker` (anchor bawah-tengah, jarak 12, ikut `TextScaler`). Test +7 (1126); analyze 0/29.
-- [x] T5: Peta koleksi data memakai label bersama: `_buildLabelMarker` mendelegasikan ke `buildLayerLabelMarker` (ikut `MediaQuery.textScalerOf`), 6 titik pemanggilan tidak berubah; 49 baris kode lama dihapus. 1126 test; analyze 0/29.
-- [x] T6: Peta notifikasi memakai label bersama; duplikat dihapus (25 baris). 1126 test; analyze 0/29.
+### Fase 2 — Kenyamanan
+- [ ] T8: Label layer di peta Navigasi (`layerLabelAnchors`). Acuan `5e61cc6`.
+- [ ] T9: Menu ⋮ di kartu layer: Edit style & Delete layer. Acuan `7dca30b`.
+- [ ] T10: Basemap cloud ber-URL sama dengan bawaan bisa ditambahkan. Acuan `fc71880`.
+- [ ] T11: Tombol editor geometri tidak terpotong di HP sempit. Acuan `25e1a53`.
+- [ ] T12: Pesan backup tidak menyebut tombol yang salah. Acuan `c6f387a`.
 
 ### Checkpoint B
-- [x] `flutter test` 1126 hijau (+18 dari baseline 1108); analyze 0 error / 29 warning (sama dengan baseline).
+- [ ] `flutter test` hijau; analyze 0 error, warning tidak bertambah.
+- [ ] (User, di HP) label di Navigasi; hapus layer dari menu; tambah basemap cloud; editor geometri di HP sempit.
+
+## Dibawa dari rencana sebelumnya (collectors & label, `tasks/todo-collectors-labels.md`)
+- [ ] (User, di HP) project baru → tambah collector sebelum sync → tersimpan; project yang sudah sync → tambah collector → tersimpan (cek di HP collector / dashboard).
+- [ ] T3 (diblokir — butuh bukti): penyebab collectors tidak tersimpan pada project yang sudah di-sync. Butuh pesan setelah Save, log diagnostik HP setelah T1, atau izin cek DB production read-only.
 - [ ] (User, di HP) label pendek/sedang/panjang di peta koleksi data & peta notifikasi: utuh, tidak menutupi titik.
 
-## Dibawa dari rencana sebelumnya (template restyle, `tasks/todo-template-restyle.md`)
+## Dibawa dari rencana template restyle (`tasks/todo-template-restyle.md`)
 - [ ] T15: peta koleksi data seperti template 8 (user: "nanti saja").
 - [ ] (User, di HP) beranda, collector, project dari server, daftar/tambah/edit basemap, pemilih basemap di tiga peta.
 - [ ] (User, di HP) delapan kelompok layar Fase 5 (Layers, Settings + GPS, Profile, Notifications, Location provider, Analysis, Readiness, Cache management).
