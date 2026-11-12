@@ -73,6 +73,11 @@ void main() {
     expect(map.options.initialCenter, indonesiaOverview);
     expect(map.options.initialZoom, overviewZoom);
 
+    // Peta yang terbuka di titik awal tidak memanggil onPositionChanged, jadi badge harus
+    // disinkronkan saat peta siap; tanpa itu badge bisa berbeda dari tengah peta.
+    expect(map.options.onMapReady, isNotNull);
+    expect(find.text('No location yet'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
     ConnectivityService().stopMonitoring();
     await tester.pump(const Duration(seconds: 6));

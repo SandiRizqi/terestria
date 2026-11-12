@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/utils/map_center.dart';
 import 'package:latlong2/latlong.dart';
@@ -41,5 +43,43 @@ void main() {
     test('peta yang sudah digeser user tidak ditarik kembali', () {
       expect(moveToLateFix(centeredOnFix: false, userMovedMap: true), isFalse);
     });
+  });
+
+  // Alasan badge disinkronkan di onMapReady: peta yang langsung terbuka di
+  // titik awal tidak pernah memanggil onPositionChanged.
+  testWidgets('peta baru hanya memanggil onMapReady, bukan onPositionChanged',
+      (tester) async {
+    final controller = MapController();
+    addTearDown(controller.dispose);
+    const start = LatLng(-6.5971, 106.7991);
+    var positionChanges = 0;
+    LatLng? centerWhenReady;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlutterMap(
+          mapController: controller,
+          options: MapOptions(
+            initialCenter: start,
+            onPositionChanged: (_, __) => positionChanges++,
+            onMapReady: () => centerWhenReady = controller.camera.center,
+          ),
+          children: const [],
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(positionChanges, 0);
+    expect(centerWhenReady, start);
+  });
+
+  test('badge tidak menampilkan titik ikhtisar sebagai koordinat', () {
+    expect(crosshairLabel(indonesiaOverview, isOverview: true), 'No location yet');
+  });
+
+  test('badge menampilkan koordinat setelah peta digeser atau posisi ada', () {
+    expect(crosshairLabel(const LatLng(-2.4, 118), isOverview: true), '-2.400000, 118.000000');
+    expect(crosshairLabel(indonesiaOverview, isOverview: false), '-2.500000, 118.000000');
   });
 }

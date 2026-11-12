@@ -20,6 +20,7 @@ import '../../models/project_model.dart';
 import '../../models/feature_style.dart';
 import '../../models/geo_data_model.dart';
 import '../../models/basemap_model.dart';
+import '../../utils/map_center.dart';
 import '../../models/form_field_model.dart';
 import '../../services/location_service_v2.dart';
 import '../../services/storage_service.dart';
@@ -63,7 +64,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 
 import '../../utils/app_logger.dart';
-import '../../utils/map_center.dart';
 enum CollectionMode { tracking, drawing }
 
 class DataCollectionScreen extends StatefulWidget {
@@ -104,8 +104,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   /// Arah kompas & tengah peta — juga notifier (sensor ±10 Hz / tiap frame geser).
   final ValueNotifier<double> _bearingNotifier = ValueNotifier(0.0);
-  final ValueNotifier<LatLng> _centerNotifier =
-      ValueNotifier(indonesiaOverview);
+
+  /// Null sampai peta siap; sebelum itu badge memakai titik dari [_mapStart].
+  final ValueNotifier<LatLng?> _centerNotifier = ValueNotifier(null);
 
   /// Tinggi panel kontrol bawah (diukur oleh panel), untuk menaruh tombol
   /// peta tepat di atasnya.
@@ -3454,6 +3455,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     // Tanpa posisi: ikhtisar Indonesia, bukan Jakarta (map_center.dart).
                     initialCenter: _mapStart().center,
                     initialZoom: _mapStart().zoom,
+                    // Peta yang langsung terbuka di titik awal tidak memanggil
+                    // onPositionChanged, jadi badge disinkronkan di sini.
+                    onMapReady: () =>
+                        _centerNotifier.value = _mapController.camera.center,
                     onTap: (pos, latlng) {
                       // Alat ukur menyita tap saat aktif; jika tidak, perilaku lama.
                       if (handleMapToolsTap(latlng)) return;
@@ -3753,17 +3758,20 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     color: Colors.white,
                   ),
                   const SizedBox(width: 8),
-                  ValueListenableBuilder<LatLng>(
+                  ValueListenableBuilder<LatLng?>(
                     valueListenable: _centerNotifier,
-                    builder: (context, c, _) => Text(
-                      '${c.latitude.toStringAsFixed(6)}, ${c.longitude.toStringAsFixed(6)}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace',
-                        color: Colors.white,
-                      ),
-                    ),
+                    builder: (context, center, _) {
+                      final start = _mapStart();
+                      return Text(
+                        crosshairLabel(center ?? start.center, isOverview: start.isOverview),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'monospace',
+                          color: Colors.white,
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

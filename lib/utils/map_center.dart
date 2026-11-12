@@ -37,6 +37,13 @@ MapStart mapStart({PdfBounds? pdfBounds, LatLng? location}) {
   return const MapStart(indonesiaOverview, overviewZoom, isOverview: true);
 }
 
+/// Teks badge koordinat. Titik ikhtisar bukan lokasi sungguhan, jadi tidak ditampilkan
+/// sebagai koordinat selama peta belum digeser.
+String crosshairLabel(LatLng center, {required bool isOverview}) {
+  if (isOverview && center == indonesiaOverview) return 'No location yet';
+  return '${center.latitude.toStringAsFixed(6)}, ${center.longitude.toStringAsFixed(6)}';
+}
+
 /// Fix yang datang setelah layar dibuka memindahkan kamera sekali, kecuali kamera sudah
 /// dipusatkan ke fix atau user sudah menggeser peta.
 bool moveToLateFix({required bool centeredOnFix, required bool userMovedMap}) =>
