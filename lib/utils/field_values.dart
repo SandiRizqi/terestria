@@ -124,19 +124,16 @@ String? _rangeIssue(FormFieldModel field, double n) {
 
 /// Masalah isian satu field (mis. "is required"), atau null bila valid.
 String? fieldValueIssue(FormFieldModel field, Object? value) {
-  switch (field.type) {
-    case FieldType.photo:
-      final count = value is List ? value.length : (_isBlank(value) ? 0 : 1);
-      final minPhotos = field.minPhotos ?? (field.required ? 1 : 0);
-      final maxPhotos = field.maxPhotos ?? 1;
-      if (count < minPhotos) {
-        return minPhotos == 1 ? 'needs a photo' : 'needs at least $minPhotos photos';
-      }
-      return count > maxPhotos ? 'allows at most $maxPhotos photo(s)' : null;
-    case FieldType.checkbox:
-      return field.required && !_isChecked(value) ? 'must be checked' : null;
-    default:
-      break;
+  // Checkbox wajib = harus dijawab: "No" (false) sah, sama dengan server;
+  // hanya kosong yang ditolak (cabang umum di bawah).
+  if (field.type == FieldType.photo) {
+    final count = value is List ? value.length : (_isBlank(value) ? 0 : 1);
+    final minPhotos = field.minPhotos ?? (field.required ? 1 : 0);
+    final maxPhotos = field.maxPhotos ?? 1;
+    if (count < minPhotos) {
+      return minPhotos == 1 ? 'needs a photo' : 'needs at least $minPhotos photos';
+    }
+    return count > maxPhotos ? 'allows at most $maxPhotos photo(s)' : null;
   }
 
   final empty = _isBlank(value) ||

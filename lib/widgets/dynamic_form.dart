@@ -1056,54 +1056,92 @@ class _DynamicFormState extends State<DynamicForm>
     final initVal = _formData[field.label];
     final raw = pinnedVal ?? initVal;
     // Server bisa mengirim "true"/1 — jangan cast langsung ke bool.
-    final startVal = raw is bool
+    // Field wajib = harus dijawab Yes atau No; kosong sampai dipilih (server
+    // menerima false, jadi "No" jawaban sah).
+    final bool? startVal = raw is bool
         ? raw
-        : (raw != null &&
-            (raw.toString().toLowerCase() == 'true' || raw.toString() == '1'));
+        : (raw == null
+            ? (field.required ? null : false)
+            : (raw.toString().toLowerCase() == 'true' ||
+                raw.toString() == '1'));
+
+    void setValue(FormFieldState<bool> state, bool? value) {
+      state.didChange(value);
+      _formData[field.label] = value;
+      widget.onSaved(_formData);
+      widget.onChanged?.call();
+    }
 
     return FormField<bool>(
       initialValue: startVal,
       validator: (value) {
-        if (field.required && value != true) {
-          return 'This field is required';
+        if (field.required && value == null) {
+          return 'Choose Yes or No';
         }
         return null;
       },
       onSaved: (value) {
-        _formData[field.label] = value ?? false;
+        _formData[field.label] = field.required ? value : (value ?? false);
         widget.onSaved(_formData);
       },
       builder: (FormFieldState<bool> state) {
+        final Widget control = field.required
+            ? Container(
+                key: ValueKey('yesno-${field.label}'),
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                decoration: pinned
+                    ? BoxDecoration(
+                        color: Colors.amber.shade50,
+                        border: Border.all(
+                            color: Colors.amber.shade300, width: 1.5),
+                        borderRadius: BorderRadius.circular(4),
+                      )
+                    : null,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${field.label} *',
+                        style: Theme.of(context).textTheme.bodyLarge),
+                    const SizedBox(height: 6),
+                    SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: true, label: Text('Yes')),
+                        ButtonSegment(value: false, label: Text('No')),
+                      ],
+                      selected: {if (state.value != null) state.value!},
+                      emptySelectionAllowed: true,
+                      showSelectedIcon: false,
+                      onSelectionChanged: pinned
+                          ? null // read-only kalau pinned
+                          : (sel) =>
+                              setValue(state, sel.isEmpty ? null : sel.first),
+                    ),
+                  ],
+                ),
+              )
+            : CheckboxListTile(
+                title: Text(field.label),
+                value: state.value ?? false,
+                onChanged: pinned
+                    ? null // read-only kalau pinned
+                    : (value) => setValue(state, value ?? false),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                tileColor: pinned ? Colors.amber.shade50 : null,
+                shape: pinned
+                    ? RoundedRectangleBorder(
+                        side: BorderSide(
+                            color: Colors.amber.shade300, width: 1.5),
+                        borderRadius: BorderRadius.circular(4),
+                      )
+                    : null,
+              );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
-                  child: CheckboxListTile(
-                    title: Text(field.label + (field.required ? ' *' : '')),
-                    value: state.value,
-                    onChanged: pinned
-                        ? null // read-only kalau pinned
-                        : (value) {
-                            state.didChange(value);
-                            _formData[field.label] = value ?? false;
-                            widget.onSaved(_formData);
-                            widget.onChanged?.call();
-                          },
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    tileColor:
-                        pinned ? Colors.amber.shade50 : null,
-                    shape: pinned
-                        ? RoundedRectangleBorder(
-                            side: BorderSide(
-                                color: Colors.amber.shade300, width: 1.5),
-                            borderRadius: BorderRadius.circular(4),
-                          )
-                        : null,
-                  ),
-                ),
+                Expanded(child: control),
                 if (widget.projectId != null)
                   GestureDetector(
                     onTap: () => _togglePin(field.label),

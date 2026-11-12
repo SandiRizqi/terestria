@@ -3,7 +3,7 @@
 Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `dev1`. Baseline: `flutter test` 1126 lulus · `flutter analyze` 0 error / 29 warning.
 
 ### Fase 1 — Data & kerja lapangan
-- [ ] T1: App — field Ya/Tidak wajib bisa dijawab "No" (Yes/No awalnya kosong; opsional tetap checkbox). Acuan LociMap `fd83da5`.
+- [x] T1: App — field Ya/Tidak wajib bisa dijawab "No": `fieldValueIssue` tidak lagi "must be checked" (kosong → "is required"); form wajib = Yes/No (SegmentedButton) awalnya kosong, validator "Choose Yes or No", tersimpan true/false; opsional tetap checkbox; pinned tetap read-only (warna amber terestria). Test dari LociMap `fd83da5` (+6) → 1132; analyze 0/29.
 - [ ] T2: Web dashboard (gis-dashboard `dev1`) — field Ya/Tidak wajib bisa "No" di edit atribut & builder. Acuan `fd83da5`.
 - [ ] T3: Peta koleksi data tanpa posisi membuka ikhtisar Indonesia (helper `map_center.dart`; fix telat memindahkan kamera sekali). Acuan `ba09707`, test `1f943de`.
 - [ ] T4: Badge koordinat: pusat peta nyata saat dibuka; "No location yet" tanpa posisi. Acuan `f29ea09`, `7fe1228`.

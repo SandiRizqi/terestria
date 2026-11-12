@@ -83,14 +83,25 @@ void main() {
       expect(issues.map((i) => i.field.label), ['Area']);
     });
 
-    test('foto kurang/lebih, checkbox wajib, angka tak valid', () {
+    test('foto kurang/lebih, checkbox wajib belum dijawab, angka tak valid', () {
       final issues = formFieldIssues(fields, {
         'Name': 'A',
         'Area': 'abc',
         'Photo': [{}, {}, {}],
-        'Checked': false,
+        'Checked': null,
       });
       expect(issues.map((i) => i.field.label), ['Area', 'Photo', 'Checked']);
+    });
+
+    // Checkbox wajib = harus dijawab; "No" (false) jawaban sah, sama dengan server.
+    test('checkbox wajib dijawab No → sah', () {
+      final issues = formFieldIssues(fields, {
+        'Name': 'A',
+        'Area': 2.5,
+        'Photo': [{}],
+        'Checked': false,
+      });
+      expect(issues, isEmpty);
     });
 
     test('semua lengkap → kosong', () {

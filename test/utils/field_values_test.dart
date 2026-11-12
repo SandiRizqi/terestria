@@ -73,6 +73,16 @@ void main() {
       expect(fieldValueIssue(_field(FieldType.number, max: 3), 5), 'must be at most 3');
     });
 
+    // Checkbox wajib = harus dijawab; "No" (false) jawaban sah, sama dengan server.
+    test('checkbox wajib: Yes dan No sah, kosong belum dijawab', () {
+      final c = _field(FieldType.checkbox, required: true);
+      expect(fieldValueIssue(c, true), isNull);
+      expect(fieldValueIssue(c, false), isNull);
+      expect(fieldValueIssue(c, 'false'), isNull);
+      expect(fieldValueIssue(c, null), 'is required');
+      expect(fieldValueIssue(_field(FieldType.checkbox), null), isNull);
+    });
+
     test('pilihan ganda menyebut opsi asing; jam; skala; wajib', () {
       expect(fieldValueIssue(_field(FieldType.multiselect, options: ['A']), 'A; B; C'),
           'has options that are not in the list: B, C');
