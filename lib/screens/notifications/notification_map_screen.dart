@@ -35,6 +35,7 @@ import '../data_collection/widgets/user_location_marker.dart';
 import '../navigation/widgets/instruction_bar.dart';
 import '../navigation/widgets/step_list_sheet.dart';
 
+import '../../utils/map_center.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart';
@@ -85,7 +86,13 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
 
   // ─── Map state ─────────────────────────────────────────────────────────────
   double _currentBearing     = 0; // map rotation (compass widget + listener)
-  LatLng _centerCoordinates  = const LatLng(-6.2088, 106.8456);
+  LatLng _centerCoordinates  = indonesiaOverview;
+
+  /// Kamera sudah dipusatkan ke geometri notifikasi atau rute: posisi user tidak menimpanya.
+  bool _cameraFitted = false;
+
+  /// User sudah menggeser peta: posisi yang datang belakangan tidak menarik kamera.
+  bool _userMovedMap = false;
 
   // ─── Notification GeoJSON ──────────────────────────────────────────────────
   Map<String, dynamic>? _notificationGeoJson;
@@ -246,7 +253,17 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     // One-shot for initial map position
     try {
       final loc = await _locationService.getCurrentLocation();
-      if (loc != null && mounted) setState(() => _currentLocation = loc);
+      if (loc != null && mounted) {
+        setState(() => _currentLocation = loc);
+        // Tanpa geometri/rute: berpusat di posisi user, bukan di ikhtisar (map_center.dart).
+        if (moveToLateFix(centeredOnFix: _cameraFitted, userMovedMap: _userMovedMap)) {
+          try {
+            _mapController.move(LatLng(loc.latitude, loc.longitude), locationZoom);
+          } catch (_) {
+            // Peta belum siap: tetap di ikhtisar.
+          }
+        }
+      }
     } catch (e) {
       logWarn('One-shot location failed: $e', tag: 'NOTIF');
     }
@@ -512,6 +529,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           padding: const EdgeInsets.all(60),
         ),
       );
+      _cameraFitted = true;
     } catch (_) {}
   }
 
@@ -978,6 +996,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           padding: const EdgeInsets.all(60),
         ),
       );
+      _cameraFitted = true;
     } catch (e) {
       logWarn('Error fitting bounds: $e', tag: 'NOTIF');
     }
@@ -1662,13 +1681,15 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: const LatLng(-6.2088, 106.8456),
-              initialZoom:   5,
+              // Ikhtisar Indonesia sampai geometri, rute, atau posisi user tersedia.
+              initialCenter: indonesiaOverview,
+              initialZoom:   overviewZoom,
               onTap: (pos, latlng) {
                 if (handleMapToolsTap(latlng)) return;
                 _onMapTap(pos, latlng);
               },
               onPositionChanged: (position, hasGesture) {
+                if (hasGesture) _userMovedMap = true;
                 final c = position.center;
                 if (_centerCoordinates.latitude  != c.latitude ||
                     _centerCoordinates.longitude != c.longitude) {
