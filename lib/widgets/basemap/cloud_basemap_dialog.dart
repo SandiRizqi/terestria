@@ -91,8 +91,8 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
   }
 
   bool _isAlreadyAdded(CloudBasemap cloudBasemap) {
-    // Check berdasarkan proxyUrl karena itu yang unique
-    return isBasemapUrlAdded(_existingBasemaps, cloudBasemap.proxyUrl);
+    // Check berdasarkan URL tile karena itu yang unique
+    return isBasemapUrlAdded(_existingBasemaps, cloudBasemap.tileUrlTemplate);
   }
 
   void _toggleSelection(int id) {
@@ -150,7 +150,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
           id: _uuid.v4(),
           name: cloudBasemap.name,
           type: BasemapType.custom, // TMS basemap menggunakan type custom
-          urlTemplate: cloudBasemap.proxyUrl, // Gunakan proxyUrl
+          urlTemplate: cloudBasemap.tileUrlTemplate, // Proxy di akar API app
           minZoom: cloudBasemap.minZoom,
           maxZoom: cloudBasemap.maxZoom,
           createdAt: DateTime.now(),

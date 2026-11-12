@@ -1,3 +1,5 @@
+import '../config/api_config.dart';
+
 /// Model untuk cloud basemap dari backend
 class CloudBasemap {
   final int id;
@@ -7,6 +9,9 @@ class CloudBasemap {
   final CloudBasemapCompany company;
   final String tmsUrl;
   final String proxyUrl;
+
+  /// Path proxy relatif akar API mobile ('/proxy?tile=…'); null dari server lama.
+  final String? proxyPath;
   final int minZoom;
   final int maxZoom;
 
@@ -18,6 +23,7 @@ class CloudBasemap {
     required this.company,
     required this.tmsUrl,
     required this.proxyUrl,
+    this.proxyPath,
     required this.minZoom,
     required this.maxZoom,
   });
@@ -31,10 +37,18 @@ class CloudBasemap {
       company: CloudBasemapCompany.fromJson(json['company'] as Map<String, dynamic>),
       tmsUrl: json['tmsUrl'] as String,
       proxyUrl: json['proxyUrl'] as String,
+      proxyPath: json['proxyPath'] as String?,
       minZoom: json['minZoom'] as int? ?? 0,
       maxZoom: json['maxZoom'] as int? ?? 20,
     );
   }
+
+  /// URL tile yang disimpan & dipakai app: dibangun dari akar API app
+  /// ([ApiConfig.apiRoot]) sehingga benar juga lewat gateway; server lama
+  /// (tanpa proxyPath) → proxyUrl diarahkan ke akar API.
+  String get tileUrlTemplate => proxyPath != null
+      ? ApiConfig.url('/mobile$proxyPath')
+      : ApiConfig.tileUrl(proxyUrl);
 
   Map<String, dynamic> toJson() {
     return {
@@ -45,6 +59,7 @@ class CloudBasemap {
       'company': company.toJson(),
       'tmsUrl': tmsUrl,
       'proxyUrl': proxyUrl,
+      if (proxyPath != null) 'proxyPath': proxyPath,
       'minZoom': minZoom,
       'maxZoom': maxZoom,
     };

@@ -71,7 +71,7 @@ class FCMTokenService {
       logDebug('   OS: $osVersion', tag: 'FCM');
 
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.fcmTokenRegisterEndpoint}'),
+        Uri.parse(ApiConfig.url(ApiConfig.fcmTokenRegisterEndpoint)),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Token $authToken',
@@ -117,7 +117,7 @@ class FCMTokenService {
       logDebug('📤 Deactivating FCM token...', tag: 'FCM');
 
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.fcmTokenDeactivateByDeviceEndpoint}'),
+        Uri.parse(ApiConfig.url(ApiConfig.fcmTokenDeactivateByDeviceEndpoint)),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Token $authToken',
@@ -154,7 +154,7 @@ class FCMTokenService {
       logDebug('📤 Deactivating all FCM tokens...', tag: 'FCM');
 
       final response = await http.post(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.fcmTokenDeactivateAllEndpoint}'),
+        Uri.parse(ApiConfig.url(ApiConfig.fcmTokenDeactivateAllEndpoint)),
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Token $authToken',
@@ -185,7 +185,7 @@ class FCMTokenService {
   Future<List<Map<String, dynamic>>?> getTokensList(String authToken) async {
     try {
       final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}${ApiConfig.fcmTokenListEndpoint}'),
+        Uri.parse(ApiConfig.url(ApiConfig.fcmTokenListEndpoint)),
         headers: {
           'Authorization': 'Token $authToken',
         },

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../utils/lat_lng_bounds.dart';
 import '../services/offline_basemap_download_service.dart';
 import '../theme/app_theme.dart';
+import '../config/api_config.dart';
 import '../models/basemap_model.dart';
 
 import '../services/device_health_service.dart';
@@ -57,7 +58,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
         bounds: widget.visibleBounds,
         minZoom: _minZoom,
         maxZoom: _maxZoom,
-        urlTemplate: widget.currentBasemap.urlTemplate,
+        urlTemplate: ApiConfig.tileUrl(widget.currentBasemap.urlTemplate),
       );
       
       if (mounted) {
@@ -145,7 +146,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
 
     await _downloadService.downloadTilesForArea(
       basemapId: widget.currentBasemap.id,
-      urlTemplate: widget.currentBasemap.urlTemplate,
+      urlTemplate: ApiConfig.tileUrl(widget.currentBasemap.urlTemplate),
       bounds: widget.visibleBounds,
       minZoom: _minZoom,
       maxZoom: _maxZoom,

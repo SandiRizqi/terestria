@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoform_app/config/api_config.dart';
 import 'package:geoform_app/models/basemap_model.dart';
 import 'package:geoform_app/services/basemap/pdf_overlay.dart';
 import 'package:geoform_app/widgets/map/basemap_layers.dart';
@@ -150,5 +151,33 @@ void main() {
             matching: find.byType(IgnorePointer)),
         findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  // Basemap cloud yang tersimpan dengan proxyUrl lama (host lain) diambil
+  // lewat akar API app — benar juga setelah app pindah ke gateway.
+  test('basemap cloud dengan proxyUrl lama diambil dari akar API app', () {
+    const tile = '/tms/tile/geoportal/fu_ebl_2025/+4326/{z}/{x}/{y}.png';
+    final layers = buildBasemapLayers(
+      Basemap(
+        id: 'c1',
+        name: 'FU EBL',
+        type: BasemapType.custom,
+        urlTemplate: 'https://jango-dev1.tap-agri.com/mobile/proxy?tile=$tile',
+      ),
+      overlay: null,
+      fallback: _fallback,
+    );
+    final tileLayer = layers.whereType<TileLayer>().single;
+    expect(tileLayer.urlTemplate, '${ApiConfig.apiRoot}/proxy?tile=$tile');
+  });
+
+  test('URL tile biasa tidak diubah', () {
+    const osm = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    final layers = buildBasemapLayers(
+      Basemap(id: 'o1', name: 'OSM', type: BasemapType.custom, urlTemplate: osm),
+      overlay: null,
+      fallback: _fallback,
+    );
+    expect(layers.whereType<TileLayer>().single.urlTemplate, osm);
   });
 }

@@ -53,7 +53,8 @@ List<Widget> buildBasemapLayers(
       urlTemplate: basemap.urlTemplate.startsWith('sqlite://') ||
               basemap.urlTemplate.startsWith('overlay://')
           ? ''
-          : basemap.urlTemplate,
+          // Proxy basemap cloud selalu lewat akar API app (lihat ApiConfig.tileUrl).
+          : ApiConfig.tileUrl(basemap.urlTemplate),
       userAgentPackageName: ApiConfig.bundleName,
       minZoom: basemap.minZoom.toDouble(),
       maxZoom: basemap.maxZoom.toDouble(),

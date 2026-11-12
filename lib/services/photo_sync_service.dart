@@ -220,7 +220,7 @@ class PhotoSyncService {
       // sinyal lemah tak lagi pasti gagal di 120 dtk).
       final size = await file.length();
       final response = await _apiService.uploadFile(
-        '${ApiConfig.baseUrl}${ApiConfig.uploadFileEndpoint}',
+        ApiConfig.url(ApiConfig.uploadFileEndpoint),
         file,
         timeout: ApiConfig.uploadTimeoutFor(size),
       );

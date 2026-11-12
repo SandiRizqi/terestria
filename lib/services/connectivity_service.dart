@@ -83,7 +83,7 @@ class ConnectivityService {
   /// bisa saja ada (google jalan) tapi domain server gagal di-resolve.
   Future<bool> checkServerReachable() async {
     try {
-      final host = Uri.parse(ApiConfig.baseUrl).host;
+      final host = Uri.parse(ApiConfig.apiRoot).host;
       if (host.isEmpty) return false;
       final result = await InternetAddress.lookup(host)
           .timeout(const Duration(seconds: 5));

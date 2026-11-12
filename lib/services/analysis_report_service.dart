@@ -18,7 +18,7 @@ typedef ApiGetter = Future<http.Response> Function(
 /// Service untuk endpoint PalmAnalisis (Analysis Report).
 ///
 /// Hierarki: Jenis Analisis -> Project/PT -> File. Semua request lewat token
-/// yang sudah dikelola [ApiService]. Base host = [ApiConfig.baseUrl].
+/// yang sudah dikelola [ApiService]. Akar = [ApiConfig.apiRoot] (lewat [ApiConfig.url]).
 class AnalysisReportService {
   final ApiGetter _get;
 

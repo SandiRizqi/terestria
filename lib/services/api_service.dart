@@ -99,7 +99,7 @@ class ApiService {
     Map<String, String>? headers,
     Map<String, dynamic>? queryParameters,
   }) async {
-    String url = '${ApiConfig.baseUrl}$endpoint';
+    String url = ApiConfig.url(endpoint);
     
     // Tambahkan query parameters jika ada
     if (queryParameters != null && queryParameters.isNotEmpty) {
@@ -131,7 +131,7 @@ class ApiService {
     Map<String, String>? headers,
     dynamic body,
   }) async {
-    final url = '${ApiConfig.baseUrl}$endpoint';
+    final url = ApiConfig.url(endpoint);
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
     
     try {
@@ -158,7 +158,7 @@ class ApiService {
     Map<String, String>? headers,
     dynamic body,
   }) async {
-    final url = '${ApiConfig.baseUrl}$endpoint';
+    final url = ApiConfig.url(endpoint);
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
     
     try {
@@ -185,7 +185,7 @@ class ApiService {
     Map<String, String>? headers,
     dynamic body,
   }) async {
-    final url = '${ApiConfig.baseUrl}$endpoint';
+    final url = ApiConfig.url(endpoint);
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
     
     try {
@@ -209,7 +209,7 @@ class ApiService {
     Map<String, String>? headers,
     dynamic body,
   }) async {
-    final url = '${ApiConfig.baseUrl}$endpoint';
+    final url = ApiConfig.url(endpoint);
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
     
     try {
@@ -240,7 +240,7 @@ class ApiService {
     Map<String, String>? fields,
     Map<String, String>? headers,
   }) async {
-    final url = '${ApiConfig.baseUrl}$endpoint';
+    final url = ApiConfig.url(endpoint);
     final request = http.MultipartRequest('POST', Uri.parse(url));
     
     // Tambahkan headers

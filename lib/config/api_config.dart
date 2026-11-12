@@ -2,9 +2,16 @@ class ApiConfig {
   // Base URL backend
   static const String baseUrl = 'https://django.tap-agri.com';
 
+  /// Akar API mobile. Endpoint ditulis '/mobile/…' dan '/mobile' diganti akar
+  /// ini (lihat [url]). Untuk lewat gateway cukup ganti nilai ini, mis.
+  /// 'https://apis.tap-agri.com/terestria' (gateway → django /mobile/*).
+  /// Cek gateway: GET '<apiRoot>/ping/' harus menjawab "path": "/mobile/ping/".
+  static const String apiRoot = '$baseUrl/mobile';
+
   // App memanggil semua endpoint backend lewat /mobile/* (web memakai path
   // lama /loginldap/, /uploadfile/, /api/palmanalisis/*).
-  static const String authUrl = '${baseUrl}/mobile/loginldap/';
+  static const String loginEndpoint = '/mobile/loginldap/';
+  static String get authUrl => url(loginEndpoint);
 
   static const String bundleName = 'io.github.sandirizqi.terestria';
 
@@ -77,7 +84,33 @@ class ApiConfig {
   };
   
   // Full URL helper
-  static String getFullUrl(String endpoint) {
+  static String getFullUrl(String endpoint) => url(endpoint);
+
+  static const String _mobilePrefix = '/mobile';
+
+  /// URL lengkap endpoint backend '/mobile/…' di [apiRoot].
+  static String url(String endpoint) => urlFor(apiRoot, endpoint);
+
+  /// '/mobile' di depan [endpoint] diganti [root] (mis. gateway
+  /// 'https://apis.tap-agri.com/terestria'). Endpoint lain (tidak diharapkan;
+  /// dijaga test) tetap di host [baseUrl].
+  static String urlFor(String root, String endpoint) {
+    if (endpoint == _mobilePrefix || endpoint.startsWith('$_mobilePrefix/') ||
+        endpoint.startsWith('$_mobilePrefix?')) {
+      return '$root${endpoint.substring(_mobilePrefix.length)}';
+    }
     return '$baseUrl$endpoint';
+  }
+
+  /// URL tile untuk diambil dari jaringan. Basemap cloud yang tersimpan dengan
+  /// proxyUrl lama ('<host>/mobile/proxy?tile=…') diarahkan ke [apiRoot];
+  /// URL lain tidak diubah. Cache tile dikunci per basemap, bukan per URL.
+  static String tileUrl(String template) => tileUrlFor(apiRoot, template);
+
+  static String tileUrlFor(String root, String template) {
+    const marker = '$_mobilePrefix/proxy?';
+    final i = template.indexOf(marker);
+    if (i < 0 || !template.startsWith('http')) return template;
+    return '$root${template.substring(i + _mobilePrefix.length)}';
   }
 }
