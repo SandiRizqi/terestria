@@ -17,13 +17,13 @@ Detail di `tasks/plan.md`. terestria `main` (`71a2f24`); T2 di gis-dashboard `de
 
 ### Fase 2 — Kenyamanan
 - [x] T8: Label layer di peta Navigasi: `layerLabelAnchors` (titik, tengah garis, centroid ring luar, satu per bagian multi-geometri; geometri rusak → kosong) + `buildLayerLabelMarker`. Diff LociMap `5e61cc6` terpasang bersih. Test +3 → 1148; analyze 0/29.
-- [ ] T9: Menu ⋮ di kartu layer: Edit style & Delete layer. Acuan `7dca30b`.
+- [x] T9: Tidak perlu diubah — terestria sudah punya menu ⋮ (Edit Style, Delete) di kartu layer; LociMap kehilangannya saat desain ulang M13 lalu `7dca30b` mengembalikannya. Ditambah test penjaga: menu ⋮ → Delete → konfirmasi → layer hilang. 1153 test; analyze 0/29.
 - [x] T10: Basemap cloud ber-URL sama dengan bawaan bisa ditambahkan (`isBasemapUrlAdded` mengabaikan basemap bawaan). Diff LociMap `fc71880` terpasang bersih. Test +3 → 1151; analyze 0/29.
 - [x] T11: Tombol editor geometri tidak terpotong di HP sempit: "Move here" satu baris sendiri, Insert & Delete berbagi baris berikutnya. Diff LociMap `25e1a53` terpasang bersih (test gagal sebelum perbaikan). Test +1 → 1152; analyze 0/29.
 - [x] T12: Pesan backup batal tidak lagi menyebut "Save a backup file" (dipanggil dari dua tombol) → "Run the backup again…". Diff LociMap `c6f387a` terpasang bersih. 1152 test; analyze 0/29.
 
 ### Checkpoint B
-- [ ] `flutter test` hijau; analyze 0 error, warning tidak bertambah.
+- [x] `flutter test` 1153 hijau (+27 dari 1126); analyze 0 error / 29 warning.
 - [ ] (User, di HP) label di Navigasi; hapus layer dari menu; tambah basemap cloud; editor geometri di HP sempit.
 
 ## Dibawa dari rencana sebelumnya (collectors & label, `tasks/todo-collectors-labels.md`)

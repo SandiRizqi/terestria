@@ -189,6 +189,40 @@ void main() {
       expect(find.text('Delete'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    // Hapus layer langsung dari menu ⋮ kartu (LociMap 7dca30b sempat
+    // kehilangan menu ini saat desain ulang; terestria masih punya — dijaga).
+    testWidgets('menu ⋮ di kartu layer → Delete → konfirmasi → hilang',
+        (tester) async {
+      await LayerService().saveLayer(LayerModel(
+        id: 'l2',
+        name: 'Titik TPH',
+        filePath: '/tmp/l2.geojson',
+        geometryType: 'Point',
+        style: const LayerStyle(
+          fillColor: Colors.red,
+          fillOpacity: 0.3,
+          strokeColor: Colors.red,
+          strokeWidth: 2,
+          pointSize: 8,
+        ),
+        isActive: true,
+        createdAt: DateTime(2026),
+      ));
+      await _push(tester, const LayersScreen());
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete "Titik TPH"? This cannot be undone.'),
+          findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pumpAndSettle();
+      expect(await LayerService().loadLayers(), isEmpty);
+      expect(find.text('Titik TPH'), findsNothing);
+    });
   });
 
   group('T19 Settings', () {
