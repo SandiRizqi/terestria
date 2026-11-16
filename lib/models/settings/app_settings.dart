@@ -58,7 +58,7 @@ class AppSettings {
   final bool darkMode;
 
   /// Tambahkan watermark (logo + metadata GPS/waktu) pada foto yang diambil.
-  /// Default nonaktif — foto disimpan apa adanya.
+  /// Default aktif; user bisa mematikannya di Settings.
   final bool photoWatermark;
 
   /// Layar tetap menyala selama tracking (hanya saat app terbuka). Default
@@ -87,7 +87,7 @@ class AppSettings {
     this.lineWidth = 3.0,
     this.polygonOpacity = 0.3,
     this.darkMode = false,
-    this.photoWatermark = false,
+    this.photoWatermark = true,
     this.keepScreenOnWhileTracking = false,
     this.autoSyncWhenOnline = false,
     this.maxConcurrentTracking = minConcurrentTracking,
@@ -172,7 +172,8 @@ class AppSettings {
       lineWidth: (json['lineWidth'] ?? 3.0).toDouble(),
       polygonOpacity: (json['polygonOpacity'] ?? 0.3).toDouble(),
       darkMode: json['darkMode'] ?? false,
-      photoWatermark: json['photoWatermark'] ?? false,
+      // Settings lama tanpa key → aktif; pilihan "mati" yang tersimpan dihormati.
+      photoWatermark: json['photoWatermark'] ?? true,
       keepScreenOnWhileTracking: json['keepScreenOnWhileTracking'] == true,
       autoSyncWhenOnline: json['autoSyncWhenOnline'] == true,
       maxConcurrentTracking: ((json['maxConcurrentTracking'] ?? minConcurrentTracking) as int)
