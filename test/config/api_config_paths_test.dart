@@ -33,16 +33,20 @@ void main() {
     expect(ApiConfig.authUrl, ApiConfig.url('/mobile/loginldap/'));
   });
 
-  // Akar API: sekarang django.tap-agri.com/mobile; nanti gateway
-  // apis.tap-agri.com/terestria (→ /mobile/* backend). Endpoint tetap ditulis
-  // '/mobile/…' dan '/mobile' diganti akar API.
+  // Akar API: endpoint tetap ditulis '/mobile/…' dan '/mobile' diganti akar
+  // API (sekarang gateway apis.tap-agri.com/terestria/mobile).
   group('akar API', () {
-    test('sekarang: URL sama seperti sebelumnya', () {
-      expect(ApiConfig.apiRoot, '${ApiConfig.baseUrl}/mobile');
-      expect(ApiConfig.url(ApiConfig.syncProjectEndpoint),
-          '${ApiConfig.baseUrl}/mobile/projects/');
-      expect(ApiConfig.url(ApiConfig.connectionCheckEndpoint),
-          '${ApiConfig.baseUrl}/mobile/');
+    // Gateway apis.tap-agri.com meneruskan /terestria/* ke root Django, jadi
+    // akar API = /terestria/mobile (dicek 2026-11-16: semua endpoint sampai).
+    test('app memakai gateway apis.tap-agri.com/terestria/mobile', () {
+      const gw = 'https://apis.tap-agri.com/terestria/mobile';
+      expect(ApiConfig.apiRoot, gw);
+      expect(ApiConfig.url(ApiConfig.syncProjectEndpoint), '$gw/projects/');
+      expect(ApiConfig.url(ApiConfig.connectionCheckEndpoint), '$gw/');
+      expect(ApiConfig.authUrl, '$gw/loginldap/');
+      expect(ApiConfig.url(ApiConfig.uploadFileEndpoint), '$gw/uploadfile/');
+      expect(ApiConfig.url(ApiConfig.analysisTypesEndpoint),
+          '$gw/palmanalisis/types/');
     });
 
     test('lewat gateway: /mobile diganti /terestria', () {

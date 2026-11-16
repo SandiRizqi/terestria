@@ -3,10 +3,11 @@ class ApiConfig {
   static const String baseUrl = 'https://django.tap-agri.com';
 
   /// Akar API mobile. Endpoint ditulis '/mobile/…' dan '/mobile' diganti akar
-  /// ini (lihat [url]). Untuk lewat gateway cukup ganti nilai ini, mis.
-  /// 'https://apis.tap-agri.com/terestria' (gateway → django /mobile/*).
+  /// ini (lihat [url]). App lewat gateway apis.tap-agri.com, yang meneruskan
+  /// /terestria/* ke root Django → akar = /terestria/mobile. Langsung ke
+  /// Django (tanpa gateway): '$baseUrl/mobile'.
   /// Cek gateway: GET '<apiRoot>/ping/' harus menjawab "path": "/mobile/ping/".
-  static const String apiRoot = '$baseUrl/mobile';
+  static const String apiRoot = 'https://apis.tap-agri.com/terestria/mobile';
 
   // App memanggil semua endpoint backend lewat /mobile/* (web memakai path
   // lama /loginldap/, /uploadfile/, /api/palmanalisis/*).
