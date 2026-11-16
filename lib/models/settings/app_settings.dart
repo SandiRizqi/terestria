@@ -88,8 +88,8 @@ class AppSettings {
     this.polygonOpacity = 0.3,
     this.darkMode = false,
     this.photoWatermark = true,
-    this.keepScreenOnWhileTracking = false,
-    this.autoSyncWhenOnline = false,
+    this.keepScreenOnWhileTracking = true,
+    this.autoSyncWhenOnline = true,
     this.maxConcurrentTracking = minConcurrentTracking,
   });
 
