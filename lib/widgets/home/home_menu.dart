@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/project_model.dart';
 import '../../theme/app_theme.dart';
+import '../tracking/active_tracking_panel.dart';
 
 /// Judul kelompok menu beranda ("SURVEY", "TOOLS", …).
 class HomeSectionLabel extends StatelessWidget {
@@ -145,4 +147,22 @@ class HomeMenuCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ubin "Tracking" (seperti LociMap): membuka panel Tracking Aktif; Open di
+/// panel menutup panel lalu memanggil [onOpenProject] (beranda membuka peta
+/// koleksi data project itu).
+class TrackingMenuCard extends StatelessWidget {
+  final void Function(Project) onOpenProject;
+  const TrackingMenuCard({super.key, required this.onOpenProject});
+
+  @override
+  Widget build(BuildContext context) => HomeMenuCard(
+        icon: Icons.timeline_rounded,
+        title: 'Tracking',
+        description: 'Active tracks',
+        color: AppTheme.primaryGreen,
+        onTap: () =>
+            showActiveTrackingPanel(context, onOpenProject: onOpenProject),
+      );
 }

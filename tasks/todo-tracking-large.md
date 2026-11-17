@@ -19,7 +19,7 @@ Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `d
 - [ ] (User, HP user tadi) update tanpa hapus data → record 19.167 titik tampil → Sync berhasil.
 
 ### Fase 2 — Tracking Aktif seperti LociMap
-- [ ] T5: Ubin "Tracking" di beranda → panel Tracking Aktif; Open → peta koleksi data.
+- [x] T5: `TrackingMenuCard` (home_menu.dart) setelah Projects di grid Survey → `showActiveTrackingPanel`; Open → `ProjectDetailScreen(openCollector: true)` (seperti LociMap). Test +2 (ubin membuka panel; Open menutup panel & membuka project) → 1180; analyze 0/29.
 - [ ] T6: Gaya panel Tracking Aktif seperti LociMap design 15 (palet AppTheme terestria).
 
 ### Checkpoint B

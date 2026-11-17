@@ -357,6 +357,10 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                     highlighted: true,
                     onTap: () => _open(const ProjectsScreen()),
                   ),
+                  TrackingMenuCard(
+                    onOpenProject: (project) => _open(ProjectDetailScreen(
+                        project: project, openCollector: true)),
+                  ),
                   HomeMenuCard(
                     icon: Icons.layers_rounded,
                     title: 'Layers',
