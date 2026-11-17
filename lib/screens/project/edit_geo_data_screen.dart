@@ -106,7 +106,8 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
     // Kombinasi unik: dicek hanya bila edit mengubah kuncinya (duplikat lama
     // tetap bisa diedit).
     if (uniqueKeyChanged(widget.project, widget.geoData.formData, _formData)) {
-      final records = await _storageService.loadGeoData(widget.project.id);
+      final records = await _storageService.loadGeoDataAttributes(
+          projectId: widget.project.id);
       if (!mounted) return;
       if (findDuplicate(widget.project, _formData, records,
               excludeId: widget.geoData.id) !=

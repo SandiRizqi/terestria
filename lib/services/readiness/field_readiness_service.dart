@@ -120,7 +120,8 @@ class FieldReadinessService {
     var unsynced = 0, photos = 0;
     await _safe('pending sync', () async {
       final storage = StorageService();
-      final data = await storage.getUnsyncedGeoData();
+      // Tanpa kolom points: tracking panjang tidak perlu dimuat untuk menghitung.
+      final data = await storage.loadGeoDataAttributes(unsyncedOnly: true);
       unsynced = await storage.getUnsyncedGeoDataCount();
       if (data.length > unsynced) unsynced = data.length;
       final projects = {for (final p in await storage.loadProjects()) p.id: p};

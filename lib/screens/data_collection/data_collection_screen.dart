@@ -2191,7 +2191,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
     // Kombinasi unik: record lokal lain dengan kunci sama → diblokir (pesan
     // sama dengan server).
-    if (findDuplicate(widget.project, _formData, _existingData) != null) {
+    if (findDuplicate(widget.project, _formData,
+            _existingData.map(GeoDataAttributes.of)) !=
+        null) {
       showInfoFeedback(context, duplicateMessage(widget.project, _formData),
           warning: true, duration: const Duration(seconds: 5));
       return false;

@@ -233,10 +233,10 @@ bool _sameKey(List<String> a, List<String> b) {
 }
 
 /// Record lokal lain di project dengan kunci yang sama, atau null.
-GeoData? findDuplicate(
+GeoDataAttributes? findDuplicate(
   Project project,
   Map<String, dynamic> formData,
-  Iterable<GeoData> records, {
+  Iterable<GeoDataAttributes> records, {
   String? excludeId,
 }) {
   final key = uniqueKeyValues(project, formData);

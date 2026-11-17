@@ -199,7 +199,7 @@ void main() {
       final records = [
         record('g1', {'WERKS': 'A1', 'BLOCK_NAME': 'B07', 'NO_TPH': 10}),
         record('g2', {'WERKS': 'A2', 'BLOCK_NAME': 'B07', 'NO_TPH': 10}),
-      ];
+      ].map(GeoDataAttributes.of).toList();
       final data = {'WERKS': 'a1 ', 'BLOCK_NAME': 'b07', 'NO_TPH': '10.0'};
       expect(findDuplicate(key, data, records)?.id, 'g1');
       expect(findDuplicate(key, data, records, excludeId: 'g1'), isNull);
@@ -231,5 +231,38 @@ void main() {
     expect(projectLimitText(5, 3.2), 'Project limit 5 m');
     expect(projectLimitText(5, 7.4), 'Project limit 5 m — current GPS ±7.4 m is not enough');
     expect(projectLimitText(2.5, null), 'Project limit 2.5 m');
+  });
+
+  // Cek duplikat & "pending sync" memakai data ringkas tanpa titik (tracking
+  // besar tidak perlu dimuat). Tipe terpisah dari GeoData: tidak bisa
+  // tersimpan balik dan menimpa geometri dengan kosong.
+  group('GeoDataAttributes', () {
+    test('dari baris DB tanpa kolom points', () {
+      final a = GeoDataAttributes.fromRow({
+        'id': 'g9',
+        'projectId': 'p1',
+        'formData': '{"WERKS":"A1","Foto":["x.jpg"]}',
+        'isSynced': 0,
+      });
+      expect(a.id, 'g9');
+      expect(a.projectId, 'p1');
+      expect(a.formData, {'WERKS': 'A1', 'Foto': ['x.jpg']});
+      expect(a.isSynced, isFalse);
+    });
+
+    test('dari GeoData', () {
+      final g = GeoData(
+        id: 'g1',
+        projectId: 'p1',
+        formData: const {'WERKS': 'A1'},
+        points: const [],
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+        isSynced: true,
+      );
+      final a = GeoDataAttributes.of(g);
+      expect([a.id, a.projectId, a.formData, a.isSynced],
+          ['g1', 'p1', {'WERKS': 'A1'}, true]);
+    });
   });
 }

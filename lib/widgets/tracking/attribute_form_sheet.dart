@@ -102,7 +102,8 @@ class _AttributeFormSheetState extends State<AttributeFormSheet> {
     // Kombinasi unik: record lokal lain dengan kunci sama → diblokir
     // (pesan sama dengan server).
     if (widget.project.uniqueFields.isNotEmpty) {
-      final records = await _storage.loadGeoData(widget.project.id);
+      final records =
+          await _storage.loadGeoDataAttributes(projectId: widget.project.id);
       if (!mounted) return;
       if (findDuplicate(widget.project, _formData, records) != null) {
         showInfoFeedback(context, duplicateMessage(widget.project, _formData),

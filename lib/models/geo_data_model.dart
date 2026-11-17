@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'feature_style.dart';
 import 'json_parse.dart';
 import 'layer_model.dart';
@@ -253,4 +255,34 @@ class GeoData {
       style: clearStyle ? null : (style ?? this.style),
     );
   }
+}
+
+/// Atribut record TANPA titik: untuk cek duplikat & "pending sync", yang
+/// tidak perlu memuat kolom `points` (tracking panjang bisa beberapa MB).
+/// Sengaja bukan [GeoData]: tidak bisa disimpan balik dan menimpa geometri
+/// dengan kosong.
+class GeoDataAttributes {
+  const GeoDataAttributes({
+    required this.id,
+    required this.projectId,
+    required this.formData,
+    required this.isSynced,
+  });
+
+  final String id;
+  final String projectId;
+  final Map<String, dynamic> formData;
+  final bool isSynced;
+
+  factory GeoDataAttributes.of(GeoData g) => GeoDataAttributes(
+      id: g.id, projectId: g.projectId, formData: g.formData, isSynced: g.isSynced);
+
+  /// Baris `geo_data` (id, projectId, formData, isSynced).
+  factory GeoDataAttributes.fromRow(Map<String, dynamic> row) => GeoDataAttributes(
+        id: row['id'] as String,
+        projectId: row['projectId'] as String,
+        formData: Map<String, dynamic>.from(
+            jsonDecode(row['formData'] as String) as Map),
+        isSynced: (row['isSynced'] as num? ?? 0) == 1,
+      );
 }

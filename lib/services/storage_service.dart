@@ -134,6 +134,11 @@ class StorageService {
       _db.getProjectDataStats();
 
   /// Get count of unsynced geo data (optionally filtered by project)
+  /// Atribut record tanpa titik (cek duplikat, "pending sync").
+  Future<List<GeoDataAttributes>> loadGeoDataAttributes(
+          {String? projectId, bool unsyncedOnly = false}) =>
+      _db.loadGeoDataAttributes(projectId: projectId, unsyncedOnly: unsyncedOnly);
+
   Future<int> getUnsyncedGeoDataCount({String? projectId}) async {
     return await _db.getUnsyncedGeoDataCount(projectId: projectId);
   }

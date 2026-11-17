@@ -50,6 +50,15 @@ class _Storage implements StorageService {
       records.values.where((g) => g.projectId == projectId).toList();
 
   @override
+  Future<List<GeoDataAttributes>> loadGeoDataAttributes(
+          {String? projectId, bool unsyncedOnly = false}) async =>
+      records.values
+          .where((g) => projectId == null || g.projectId == projectId)
+          .where((g) => !unsyncedOnly || !g.isSynced)
+          .map(GeoDataAttributes.of)
+          .toList();
+
+  @override
   Future<GeoData?> getGeoDataById(String id) async => records[id];
 
   @override

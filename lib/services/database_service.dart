@@ -516,6 +516,24 @@ class DatabaseService {
         where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
   }
 
+  /// Atribut record tanpa kolom `points` (cek duplikat, "pending sync").
+  Future<List<GeoDataAttributes>> loadGeoDataAttributes(
+      {String? projectId, bool unsyncedOnly = false}) async {
+    final db = await database;
+    final where = <String>[
+      if (projectId != null) 'projectId = ?',
+      if (unsyncedOnly) 'isSynced = 0',
+    ];
+    final rows = await db.query(
+      'geo_data',
+      columns: const ['id', 'projectId', 'formData', 'isSynced'],
+      where: where.isEmpty ? null : where.join(' AND '),
+      whereArgs: projectId == null ? null : [projectId],
+      orderBy: 'createdAt DESC',
+    );
+    return _mapRows(rows, GeoDataAttributes.fromRow, 'geo data attributes');
+  }
+
   Future<List<GeoData>> loadGeoData(String projectId) async {
     final maps = await _queryGeoDataRows(
       where: 'projectId = ?',

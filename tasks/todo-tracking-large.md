@@ -7,7 +7,7 @@ Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `d
 
 ### Fase 1 — Record besar
 - [x] T1: `GeoDataRowReader`: SELECT kolom eksplisit + `length(points)` + `points` hanya bila ≤ 256 KB; selebihnya dirakit dari `substr` per 256 KB; berubah/hilang saat dirakit → points null (baris dilewati, bukan seluruh daftar). Dipakai `loadGeoData`, `getGeoDataById`, `getUnsyncedGeoData`, `getSyncedGeoData`. Test +6 dengan DB tiruan yang melempar seperti CursorWindow (1172); SQL asli dicek di SQLite (Python): record 3,9 MB terbaca identik, sel terbesar per query 256 KB. Catatan: `sync_conflicts` menyimpan salinan JSON record — record besar yang konflik bisa membuat baris konflik besar (risiko sisa).
-- [ ] T1b: Daftar yang tidak menggambar geometri memakai query ringkas tanpa `points` (saran 5).
+- [x] T1b (saran 5, bagian aman): tipe `GeoDataAttributes` (id, projectId, formData, isSynced — tanpa titik, sengaja bukan GeoData agar tak bisa tersimpan balik) + `loadGeoDataAttributes` (query tanpa kolom points). Dipakai cek "pending sync" Readiness (di log user dipanggil 20+ kali), cek duplikat di sheet atribut Tracking Aktif & edit record. Test +2 → 1174; analyze 0/29. **Belum**: daftar data di layar project tetap memuat record lengkap — objeknya diteruskan ke ekspor, konflik, detail/edit; memuat tanpa titik berisiko geometri tertimpa kosong bila satu jalur lupa memuat ulang. Perlu desain tersendiri (lanjutan).
 - [ ] T2: Satu baris bermasalah tidak menjatuhkan daftar / sync / "pending sync"; UI "N record tidak bisa dibuka".
 - [ ] T3: gis-backend `dev1`: `DATA_UPLOAD_MAX_MEMORY_SIZE` 32 MB; push line 20 k titik diterima.
 - [ ] T4: Timeout push geodata mengikuti ukuran payload (`uploadTimeoutFor`).
