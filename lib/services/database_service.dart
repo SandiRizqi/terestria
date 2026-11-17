@@ -11,6 +11,7 @@ import '../models/sync_conflict.dart';
 import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
 import 'large_column_reader.dart';
+import '../utils/unreadable_records.dart';
 import 'tracking/session_repository.dart';
 
 /// Akses DB ditolak karena reset logout sedang berjalan.
@@ -555,14 +556,19 @@ class DatabaseService {
     return _mapRows(rows, GeoDataAttributes.fromRow, 'geo data attributes');
   }
 
-  Future<List<GeoData>> loadGeoData(String projectId) async {
+  Future<List<GeoData>> loadGeoData(String projectId) async =>
+      (await loadGeoDataChecked(projectId)).records;
+
+  /// Record project + jumlah baris yang dilewati karena tak terbaca.
+  Future<GeoDataLoad> loadGeoDataChecked(String projectId) async {
     final maps = await _queryGeoDataRows(
       where: 'projectId = ?',
       whereArgs: [projectId],
       orderBy: 'createdAt DESC',
     );
-
-    return _mapRows(maps, geoDataFromRow, 'geo data');
+    final (records, skipped) =
+        _mapRowsCounted(maps, geoDataFromRow, 'geo data');
+    return GeoDataLoad(records, unreadable: skipped);
   }
 
   Future<GeoData?> getGeoDataById(String id) async {
@@ -779,17 +785,27 @@ class DatabaseService {
     List<Map<String, dynamic>> rows,
     T Function(Map<String, dynamic>) convert,
     String what,
+  ) =>
+      _mapRowsCounted(rows, convert, what).$1;
+
+  /// [_mapRows] + jumlah baris yang dilewati.
+  static (List<T>, int) _mapRowsCounted<T>(
+    List<Map<String, dynamic>> rows,
+    T Function(Map<String, dynamic>) convert,
+    String what,
   ) {
     final out = <T>[];
+    var skipped = 0;
     for (final row in rows) {
       try {
         out.add(convert(row));
       } catch (e, st) {
+        skipped++;
         logError('Skipping unreadable $what row id=${row['id']}',
             tag: 'DB', error: e, stack: st);
       }
     }
-    return out;
+    return (out, skipped);
   }
 
   /// Project dari baris tabel `projects` (juga baris lama tanpa kolom aturan).

@@ -3,6 +3,7 @@ import '../models/geo_data_model.dart';
 import '../models/sync_conflict.dart';
 import '../utils/project_list.dart';
 import 'database_service.dart';
+import '../utils/unreadable_records.dart';
 
 /// Storage Service - Now using SQLite for better performance and scalability
 /// Migrated from SharedPreferences to handle large datasets efficiently
@@ -94,6 +95,10 @@ class StorageService {
   Future<List<GeoData>> loadGeoData(String projectId) async {
     return await _db.loadGeoData(projectId);
   }
+
+  /// Record project + jumlah yang dilewati karena tak terbaca (layar project).
+  Future<GeoDataLoad> loadGeoDataChecked(String projectId) =>
+      _db.loadGeoDataChecked(projectId);
 
   /// Get a single geo data by ID
   Future<GeoData?> getGeoDataById(String geoDataId) async {

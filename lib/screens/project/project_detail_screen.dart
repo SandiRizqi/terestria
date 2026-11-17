@@ -49,8 +49,14 @@ class ProjectDetailScreen extends StatefulWidget {
   /// tracking aktif). Back dari collector kembali ke daftar data project ini.
   final bool openCollector;
 
+  /// Untuk test; default [StorageService].
+  final StorageService? storageService;
+
   const ProjectDetailScreen(
-      {Key? key, required this.project, this.openCollector = false})
+      {Key? key,
+      required this.project,
+      this.openCollector = false,
+      this.storageService})
       : super(key: key);
 
   @override
@@ -58,7 +64,8 @@ class ProjectDetailScreen extends StatefulWidget {
 }
 
 class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
-  final StorageService _storageService = StorageService();
+  late final StorageService _storageService =
+      widget.storageService ?? StorageService();
   final ConnectivityService _connectivityService = ConnectivityService();
   final SyncService _syncService = SyncService();
   
@@ -360,17 +367,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
-      final data = await _storageService.loadGeoData(_currentProject.id);
       // Record yang tak bisa dibaca dilewati (lihat log DB); beri tahu user
-      // agar tidak dikira hilang. COUNT tidak pernah gagal karena ukuran.
-      var unreadable = 0;
-      try {
-        unreadable = unreadableRecordCount(
-            total: await _storageService.getGeoDataCount(_currentProject.id),
-            loaded: data.length);
-      } catch (e) {
-        logWarn('Could not count records: $e', tag: 'PROJECT');
-      }
+      // agar tidak dikira hilang.
+      final load = await _storageService.loadGeoDataChecked(_currentProject.id);
+      final data = load.records;
+      final unreadable = load.unreadable;
       var conflicts = const <SyncConflict>[];
       try {
         conflicts =
