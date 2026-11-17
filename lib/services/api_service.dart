@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import 'auth_service.dart';
@@ -32,10 +33,40 @@ class ApiService {
   // Singleton pattern
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
-  ApiService._internal() : _client = http.Client();
+  ApiService._internal()
+      : _client = http.Client(),
+        _idleTimeout = ApiConfig.requestTimeout;
 
-  /// Konstruktor untuk pengujian: memungkinkan injeksi [http.Client].
-  ApiService.forTest({http.Client? client}) : _client = client ?? http.Client();
+  /// Konstruktor untuk pengujian: memungkinkan injeksi [http.Client] dan
+  /// timeout idle yang pendek.
+  ApiService.forTest({http.Client? client, Duration? idleTimeout})
+      : _client = client ?? http.Client(),
+        _idleTimeout = idleTimeout ?? ApiConfig.requestTimeout;
+
+  /// Batas diam saat membaca body respons: di-reset tiap potongan data.
+  final Duration _idleTimeout;
+
+  /// Kirim [request]: [headerTimeout] berlaku sampai header respons tiba
+  /// (kirim body + proses server); body lalu dibaca dengan timeout idle.
+  /// Respons besar (push mengembalikan record lengkap; halaman pull berisi
+  /// record tracking beberapa MB) di sinyal lemah tidak terputus selama data
+  /// masih mengalir — dulu satu timeout total 90 dtk untuk semuanya.
+  Future<http.Response> _send(
+      http.BaseRequest request, Duration headerTimeout) async {
+    final streamed = await _client.send(request).timeout(headerTimeout);
+    final body = await streamed.stream
+        .timeout(_idleTimeout)
+        .fold<BytesBuilder>(BytesBuilder(copy: false), (b, chunk) => b..add(chunk));
+    return http.Response.bytes(
+      body.takeBytes(),
+      streamed.statusCode,
+      request: streamed.request,
+      headers: streamed.headers,
+      isRedirect: streamed.isRedirect,
+      persistentConnection: streamed.persistentConnection,
+      reasonPhrase: streamed.reasonPhrase,
+    );
+  }
 
   /// Deteksi apakah sebuah error berasal dari masalah koneksi/DNS/timeout.
   /// `http.ClientException` membungkus `SocketException` (mis. "Failed host
@@ -112,9 +143,9 @@ class ApiService {
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
     
     try {
-      final response = await _client
-          .get(Uri.parse(url), headers: requestHeaders)
-          .timeout(ApiConfig.requestTimeout);
+      final response = await _send(
+          http.Request('GET', Uri.parse(url))..headers.addAll(requestHeaders),
+          ApiConfig.requestTimeout);
       _checkAuth(response, endpoint);
       return response;
     } catch (e, stack) {
@@ -137,13 +168,11 @@ class ApiService {
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
     
     try {
-      final response = await _client
-          .post(
-            Uri.parse(url),
-            headers: requestHeaders,
-            body: body is String ? body : jsonEncode(body),
-          )
-          .timeout(timeout ?? ApiConfig.requestTimeout);
+      final response = await _send(
+          http.Request('POST', Uri.parse(url))
+            ..headers.addAll(requestHeaders)
+            ..body = body is String ? body : jsonEncode(body),
+          timeout ?? ApiConfig.requestTimeout);
       _checkAuth(response, endpoint);
       return response;
     } catch (e, stack) {
