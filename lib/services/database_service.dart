@@ -10,6 +10,7 @@ import '../models/notification_model.dart';
 import '../models/sync_conflict.dart';
 import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
+import 'geo_data_row_reader.dart';
 import 'tracking/session_repository.dart';
 
 /// Akses DB ditolak karena reset logout sedang berjalan.
@@ -502,10 +503,21 @@ class DatabaseService {
             : jsonEncode(featureStyleToJson(geoData.style)),
       };
 
-  Future<List<GeoData>> loadGeoData(String projectId) async {
+  /// Baris `geo_data` lewat [GeoDataRowReader]: kolom `points` besar (tracking
+  /// panjang) dibaca bertahap agar tidak melewati batas CursorWindow Android.
+  Future<List<Map<String, dynamic>>> _queryGeoDataRows({
+    String? where,
+    List<Object?> whereArgs = const [],
+    String? orderBy,
+    int? limit,
+  }) async {
     final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      'geo_data',
+    return GeoDataRowReader(db.rawQuery).query(
+        where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
+  }
+
+  Future<List<GeoData>> loadGeoData(String projectId) async {
+    final maps = await _queryGeoDataRows(
       where: 'projectId = ?',
       whereArgs: [projectId],
       orderBy: 'createdAt DESC',
@@ -515,9 +527,7 @@ class DatabaseService {
   }
 
   Future<GeoData?> getGeoDataById(String id) async {
-    final db = await database;
-    final List<Map<String, dynamic>> maps = await db.query(
-      'geo_data',
+    final maps = await _queryGeoDataRows(
       where: 'id = ?',
       whereArgs: [id],
       limit: 1,
@@ -618,7 +628,6 @@ class DatabaseService {
   }
 
   Future<List<GeoData>> getUnsyncedGeoData({String? projectId}) async {
-    final db = await database;
     
     String whereClause = 'isSynced = ?';
     List<dynamic> whereArgs = [0];
@@ -628,8 +637,7 @@ class DatabaseService {
       whereArgs.add(projectId);
     }
     
-    final List<Map<String, dynamic>> maps = await db.query(
-      'geo_data',
+    final maps = await _queryGeoDataRows(
       where: whereClause,
       whereArgs: whereArgs,
       orderBy: 'createdAt DESC',
@@ -639,7 +647,6 @@ class DatabaseService {
   }
 
   Future<List<GeoData>> getSyncedGeoData({String? projectId}) async {
-    final db = await database;
 
     String whereClause = 'isSynced = ?';
     List<dynamic> whereArgs = [1];
@@ -649,8 +656,7 @@ class DatabaseService {
       whereArgs.add(projectId);
     }
 
-    final List<Map<String, dynamic>> maps = await db.query(
-      'geo_data',
+    final maps = await _queryGeoDataRows(
       where: whereClause,
       whereArgs: whereArgs,
       orderBy: 'createdAt DESC',

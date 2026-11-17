@@ -3,10 +3,10 @@
 Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `dev1`. Baseline: `flutter test` 1166 · `flutter analyze` 0 error / 29 warning.
 
 ### Fase 0 — Segera
-- [ ] T0: Cadangan GeoJSON + KML jejak user dari `gps/*.csv` export; pesan ke user: jangan uninstall / hapus data / hapus project sebelum update.
+- [x] T0: Cadangan jejak user dari `gps/*.csv` export: GeoJSON (MultiLineString, 2 segmen) + KML + CSV gabungan, 19.211 titik 14:18–21:32, tanpa isian form & ketinggian — dikirim ke user 2026-11-17. (User) sampaikan: jangan uninstall / hapus data / hapus project sebelum update.
 
 ### Fase 1 — Record besar
-- [ ] T1: Baca `points` besar bertahap (`substr` per 256 KB) di semua query geo_data — record lama yang terlanjur besar terbaca lagi tanpa migrasi.
+- [x] T1: `GeoDataRowReader`: SELECT kolom eksplisit + `length(points)` + `points` hanya bila ≤ 256 KB; selebihnya dirakit dari `substr` per 256 KB; berubah/hilang saat dirakit → points null (baris dilewati, bukan seluruh daftar). Dipakai `loadGeoData`, `getGeoDataById`, `getUnsyncedGeoData`, `getSyncedGeoData`. Test +6 dengan DB tiruan yang melempar seperti CursorWindow (1172); SQL asli dicek di SQLite (Python): record 3,9 MB terbaca identik, sel terbesar per query 256 KB. Catatan: `sync_conflicts` menyimpan salinan JSON record — record besar yang konflik bisa membuat baris konflik besar (risiko sisa).
 - [ ] T1b: Daftar yang tidak menggambar geometri memakai query ringkas tanpa `points` (saran 5).
 - [ ] T2: Satu baris bermasalah tidak menjatuhkan daftar / sync / "pending sync"; UI "N record tidak bisa dibuka".
 - [ ] T3: gis-backend `dev1`: `DATA_UPLOAD_MAX_MEMORY_SIZE` 32 MB; push line 20 k titik diterima.
