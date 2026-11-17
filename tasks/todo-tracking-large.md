@@ -13,14 +13,14 @@ Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `d
 - [x] T4: `ApiService.post(timeout:)` + `SyncService.pushTimeoutFor(bytes)` = maks(90 dtk, `uploadTimeoutFor`) → record 3,7 MB ±8 menit, maks 10 menit; record kecil tetap 90 dtk. Test +2 → 1178; analyze 0/29.
 
 ### Checkpoint A
-- [ ] `flutter test` hijau; analyze tidak memburuk; test backend lokal + CI hijau.
+- [x] `flutter test` hijau (1181); analyze 0/29 (tidak memburuk); test backend tanpa DB lokal hijau. (Test DB `mobile.tests_large_body_db` menunggu CI.)
 - [ ] Emulator Android: record 20 k titik tampil di daftar & ter-sync ke backend dev.
 - [ ] (User) Deploy backend dulu, lalu rilis app.
 - [ ] (User, HP user tadi) update tanpa hapus data → record 19.167 titik tampil → Sync berhasil.
 
 ### Fase 2 — Tracking Aktif seperti LociMap
 - [x] T5: `TrackingMenuCard` (home_menu.dart) setelah Projects di grid Survey → `showActiveTrackingPanel`; Open → `ProjectDetailScreen(openCollector: true)` (seperti LociMap). Test +2 (ubin membuka panel; Open menutup panel & membuka project) → 1180; analyze 0/29.
-- [ ] T6: Gaya panel Tracking Aktif seperti LociMap design 15 (palet AppTheme terestria).
+- [x] T6: Panel Tracking Aktif gaya LociMap design 15: tanpa pegangan seret, judul 22 w700, ringkasan 13, nama 15 w600, latar sheet = latar scaffold, kartu warna kartu tema sudut 16 tanpa garis tepi; warna dari tema terestria (ikut mode gelap). Fungsi tidak berubah. Test +1 → 1181; analyze 0/29.
 
 ### Checkpoint B
 - [ ] Test hijau; (User, di HP) ubin Tracking, panel baru, Open langsung ke peta koleksi data.

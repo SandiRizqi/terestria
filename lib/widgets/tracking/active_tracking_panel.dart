@@ -295,6 +295,7 @@ Future<void> showActiveTrackingPanel(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
@@ -437,30 +438,19 @@ class _ActiveTrackingPanelState extends State<ActiveTrackingPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(top: 10),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Active tracking (${sessions.length})',
                       style: const TextStyle(
-                          fontSize: 17, fontWeight: FontWeight.w700)),
+                          fontSize: 22, fontWeight: FontWeight.w700)),
                   if (summary != null) ...[
                     const SizedBox(height: 2),
                     Text(summary,
                         style: const TextStyle(
-                            fontSize: 12, color: AppTheme.textSecondary)),
+                            fontSize: 13, color: AppTheme.textSecondary)),
                   ],
                 ],
               ),
@@ -533,18 +523,17 @@ class _SessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = session;
-    final stateColor = sessionStateColor(s.state);
     final last = s.points.isEmpty ? null : s.points.last.timestamp;
     final ago = s.isRecording ? lastFixAgo(last, now) : null;
     final id = s.projectId;
 
+    // Gaya LociMap design 15: kartu putih (warna kartu tema; gelap di mode
+    // gelap) sudut 16 tanpa garis tepi, di atas latar sheet abu muda.
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: stateColor.withOpacity(0.35)),
-      ),
+      color: Theme.of(context).cardTheme.color ?? AppTheme.cardBackground,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
         child: Column(
@@ -565,7 +554,7 @@ class _SessionCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w700),
+                        fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                 ),
                 _StateChip(state: s.state),

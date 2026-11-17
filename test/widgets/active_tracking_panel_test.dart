@@ -213,4 +213,31 @@ void main() {
 
     expect(mgr.isActive('z'), isFalse);
   });
+
+  testWidgets('gaya LociMap (design 15): tanpa pegangan seret, judul 22, '
+      'kartu putih sudut 16 tanpa garis tepi', (tester) async {
+    mgr.start(_proj('a', 'Jalan A'));
+    await tester.pumpWidget(_host(ActiveTrackingPanel(
+        onOpenProject: (_) {}, ensureRunning: () async => true)));
+    await tester.pump();
+
+    final title = tester.widget<Text>(find.text('Active tracking (1)'));
+    expect(title.style?.fontSize, 22);
+    expect(title.style?.fontWeight, FontWeight.w700);
+
+    final card = tester.widget<Card>(find.ancestor(
+        of: find.text('Jalan A'), matching: find.byType(Card)));
+    final shape = card.shape as RoundedRectangleBorder;
+    expect(shape.borderRadius, BorderRadius.circular(16));
+    expect(shape.side, BorderSide.none);
+    expect(card.color, Colors.white);
+
+    // Pegangan seret lama: Container 40×4 abu-abu.
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is Container &&
+            w.constraints?.maxWidth == 40 &&
+            w.constraints?.maxHeight == 4),
+        findsNothing);
+  });
 }
