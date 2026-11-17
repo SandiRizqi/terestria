@@ -10,7 +10,7 @@ import '../models/notification_model.dart';
 import '../models/sync_conflict.dart';
 import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
-import 'geo_data_row_reader.dart';
+import 'large_column_reader.dart';
 import 'tracking/session_repository.dart';
 
 /// Akses DB ditolak karena reset logout sedang berjalan.
@@ -503,18 +503,39 @@ class DatabaseService {
             : jsonEncode(featureStyleToJson(geoData.style)),
       };
 
-  /// Baris `geo_data` lewat [GeoDataRowReader]: kolom `points` besar (tracking
-  /// panjang) dibaca bertahap agar tidak melewati batas CursorWindow Android.
+  /// Baris `geo_data` lewat [readLargeColumnRows]: kolom `points` besar
+  /// (tracking panjang) dibaca bertahap agar tidak melewati batas CursorWindow
+  /// Android, atomik dalam satu transaction; kolom lain dari PRAGMA.
   Future<List<Map<String, dynamic>>> _queryGeoDataRows({
     String? where,
-    List<Object?> whereArgs = const [],
+    List<Object?>? whereArgs,
     String? orderBy,
     int? limit,
-  }) async {
-    final db = await database;
-    return GeoDataRowReader(db.rawQuery).query(
-        where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
-  }
+  }) async =>
+      readLargeColumnRows(await database,
+          table: 'geo_data',
+          column: 'points',
+          where: where,
+          whereArgs: whereArgs,
+          orderBy: orderBy,
+          limit: limit);
+
+  /// Baris `sync_conflicts`: `serverJson` adalah salinan penuh record server,
+  /// jadi konflik pada record tracking besar juga besar.
+  Future<List<Map<String, dynamic>>> _syncConflictRows({
+    String? where,
+    List<Object?>? whereArgs,
+    String? orderBy,
+    int? limit,
+  }) async =>
+      readLargeColumnRows(await database,
+          table: 'sync_conflicts',
+          column: 'serverJson',
+          keyColumn: 'geoDataId',
+          where: where,
+          whereArgs: whereArgs,
+          orderBy: orderBy,
+          limit: limit);
 
   /// Atribut record tanpa kolom `points` (cek duplikat, "pending sync").
   Future<List<GeoDataAttributes>> loadGeoDataAttributes(
@@ -591,16 +612,13 @@ class DatabaseService {
   }
 
   Future<SyncConflict?> getSyncConflict(String geoDataId) async {
-    final db = await database;
-    final rows = await db.query('sync_conflicts',
+    final rows = await _syncConflictRows(
         where: 'geoDataId = ?', whereArgs: [geoDataId], limit: 1);
     return rows.isEmpty ? null : _syncConflictFromRow(rows.first);
   }
 
   Future<List<SyncConflict>> getSyncConflicts({String? projectId}) async {
-    final db = await database;
-    final rows = await db.query(
-      'sync_conflicts',
+    final rows = await _syncConflictRows(
       where: projectId == null ? null : 'projectId = ?',
       whereArgs: projectId == null ? null : [projectId],
       orderBy: 'detectedAt DESC',

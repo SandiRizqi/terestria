@@ -27,5 +27,5 @@ Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `d
 
 ### Perbaikan hasil review (2026-11-17)
 - [x] R1: Revert T3 gis-backend + koreksi akar masalah C di plan.
-- [ ] R4: Baca bertahap di dalam transaction (atomik).
+- [x] R4: `GeoDataRowReader` diganti `LargeColumnReader` + `readLargeColumnRows` (sama dengan LociMap): kolom lain dari `PRAGMA table_info` (tidak ada lagi daftar kolom manual yang bisa tertinggal saat migrasi), PRAGMA/SELECT/semua potongan dalam satu `db.transaction`, panjang dibanding dalam code point. Kini juga dipakai `sync_conflicts.serverJson` (`getSyncConflict(s)` dulu masih `SELECT *`). Test 8 (menggantikan 6 lama) → 1183; analyze 0/29.
 - [ ] R5: Hitung record yang benar-benar dilewati (bukan selisih COUNT) + test layar.
