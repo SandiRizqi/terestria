@@ -37,6 +37,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/field_values.dart';
 import '../../utils/record_title.dart';
 import '../../utils/ui_feedback.dart';
+import '../../utils/unreadable_records.dart';
 import '../../services/export/geo_export.dart';
 import '../../services/photo_sync_service.dart';
 import '../../models/sync_conflict.dart';
@@ -360,6 +361,16 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     setState(() => _isLoading = true);
     try {
       final data = await _storageService.loadGeoData(_currentProject.id);
+      // Record yang tak bisa dibaca dilewati (lihat log DB); beri tahu user
+      // agar tidak dikira hilang. COUNT tidak pernah gagal karena ukuran.
+      var unreadable = 0;
+      try {
+        unreadable = unreadableRecordCount(
+            total: await _storageService.getGeoDataCount(_currentProject.id),
+            loaded: data.length);
+      } catch (e) {
+        logWarn('Could not count records: $e', tag: 'PROJECT');
+      }
       var conflicts = const <SyncConflict>[];
       try {
         conflicts =
@@ -383,6 +394,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       });
       // Terapkan ulang filter yang mungkin aktif setelah reload
       _applyFilters();
+      if (unreadable > 0) {
+        logWarn('${_currentProject.id}: $unreadable record(s) could not be read',
+            tag: 'PROJECT');
+        showInfoFeedback(context, unreadableRecordsMessage(unreadable),
+            warning: true, duration: const Duration(seconds: 6));
+      }
     } catch (e, st) {
       if (!mounted) return;
       setState(() => _isLoading = false);
