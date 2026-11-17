@@ -13,7 +13,7 @@ Ditulis di file terpisah atas permintaan user (rencana port LociMap di `tasks/pl
 |---|---|---|
 | A | Semua titik = satu teks JSON di `geo_data.points`; ±194 B/titik (8 field, ISO timestamp) → 19.167 titik ≈ **3,7 MB** dalam satu sel. Android membaca per baris lewat `CursorWindow` (±2 MB) → gagal setelah ±10.800 titik (±3 jam @1 Hz). **Menulis tidak dibatasi**, jadi simpan berhasil lalu tidak bisa dibaca. | `lib/services/database_service.dart:489` (tulis), `:507` `loadGeoData`, `:631` `getUnsyncedGeoData`, `:793` `geoDataFromRow` |
 | B | Satu baris besar menggagalkan **seluruh query** (`SELECT *`): semua record project itu tak tampil & tak ter-sync; cek "pending sync" global gagal. `_mapRows` hanya melewati baris yang gagal di-decode, bukan error kursor. | `database_service.dart:736`, `field_readiness_service.dart:123`, `sync_service.dart:622` |
-| C | Backend: `DATA_UPLOAD_MAX_MEMORY_SIZE` tidak diatur → default Django **2,5 MB** → push record 3,7 MB ditolak. (Gateway apis.tap-agri.com lolos 8 MB, dicek 2026-11-16.) | `gis-backend/gisbackend/settings.py` |
+| ~~C~~ | ~~Backend menolak body > 2,5 MB.~~ **Keliru (dikoreksi 2026-11-17, review):** `DATA_UPLOAD_MAX_MEMORY_SIZE` hanya dicek saat `request.body` dibaca; push geodata lewat DRF membaca stream langsung → JSON 3,8 MB diterima (200) dengan batas default. T3 di-revert. Gateway apis.tap-agri.com lolos 8 MB (dicek 2026-11-16). | `gis-backend/gisbackend/settings.py` |
 | D | Timeout POST tetap **90 s**; 3,7 MB di jaringan lapangan lambat bisa lewat 90 s. Foto sudah memakai `uploadTimeoutFor(bytes)`. | `lib/config/api_config.dart:58,72`, push geodata di `sync_service.dart` |
 
 ## Keputusan desain

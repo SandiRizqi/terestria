@@ -9,13 +9,13 @@ Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `d
 - [x] T1: `GeoDataRowReader`: SELECT kolom eksplisit + `length(points)` + `points` hanya bila ≤ 256 KB; selebihnya dirakit dari `substr` per 256 KB; berubah/hilang saat dirakit → points null (baris dilewati, bukan seluruh daftar). Dipakai `loadGeoData`, `getGeoDataById`, `getUnsyncedGeoData`, `getSyncedGeoData`. Test +6 dengan DB tiruan yang melempar seperti CursorWindow (1172); SQL asli dicek di SQLite (Python): record 3,9 MB terbaca identik, sel terbesar per query 256 KB. Catatan: `sync_conflicts` menyimpan salinan JSON record — record besar yang konflik bisa membuat baris konflik besar (risiko sisa).
 - [x] T1b (saran 5, bagian aman): tipe `GeoDataAttributes` (id, projectId, formData, isSynced — tanpa titik, sengaja bukan GeoData agar tak bisa tersimpan balik) + `loadGeoDataAttributes` (query tanpa kolom points). Dipakai cek "pending sync" Readiness (di log user dipanggil 20+ kali), cek duplikat di sheet atribut Tracking Aktif & edit record. Test +2 → 1174; analyze 0/29. **Belum**: daftar data di layar project tetap memuat record lengkap — objeknya diteruskan ke ekspor, konflik, detail/edit; memuat tanpa titik berisiko geometri tertimpa kosong bila satu jalur lupa memuat ulang. Perlu desain tersendiri (lanjutan).
 - [x] T2: Error kursor tidak lagi menjatuhkan query (T1); baris yang tetap gagal dibaca/di-decode dilewati satu per satu (`_mapRows`). Layar project membandingkan COUNT tersimpan vs termuat dan menampilkan "N record(s) could not be opened … still saved on this phone … diagnostic log" (tercatat juga di log). Test +2 → 1176; analyze 0/29.
-- [x] T3: gis-backend `dev1` `062d1f5`: `DATA_UPLOAD_MAX_MEMORY_SIZE` 32 MB (file upload tak berubah). Test tanpa DB `mobile.tests_large_body` (3, lokal hijau; merah sebelum setting) + test DB CI `mobile.tests_large_body_db` (POST HTTP 20 k titik ±4 MB → 201, 20 k titik tersimpan); `manage.py check` bersih.
+- [x] ~~T3~~ (di-revert `6356fef`): batas 32 MB tidak diperlukan — DRF membaca stream langsung, batas Django 2,5 MB tidak berlaku untuk push geodata (dibuktikan: JSON 3,8 MB → 200). Diganti test penjaga `mobile.tests_large_json_drf` (`59b9832`).
 - [x] T4: `ApiService.post(timeout:)` + `SyncService.pushTimeoutFor(bytes)` = maks(90 dtk, `uploadTimeoutFor`) → record 3,7 MB ±8 menit, maks 10 menit; record kecil tetap 90 dtk. Test +2 → 1178; analyze 0/29.
 
 ### Checkpoint A
 - [x] `flutter test` hijau (1181); analyze 0/29 (tidak memburuk); test backend tanpa DB lokal hijau. (Test DB `mobile.tests_large_body_db` menunggu CI.)
 - [ ] Emulator Android: record 20 k titik tampil di daftar & ter-sync ke backend dev.
-- [ ] (User) Deploy backend dulu, lalu rilis app.
+- [ ] ~~(User) Deploy backend dulu~~ — tidak perlu (T3 di-revert); cukup rilis app.
 - [ ] (User, HP user tadi) update tanpa hapus data → record 19.167 titik tampil → Sync berhasil.
 
 ### Fase 2 — Tracking Aktif seperti LociMap
@@ -24,3 +24,8 @@ Detail di `tasks/plan-tracking-large.md`. terestria `main`; T3 di gis-backend `d
 
 ### Checkpoint B
 - [ ] Test hijau; (User, di HP) ubin Tracking, panel baru, Open langsung ke peta koleksi data.
+
+### Perbaikan hasil review (2026-11-17)
+- [x] R1: Revert T3 gis-backend + koreksi akar masalah C di plan.
+- [ ] R4: Baca bertahap di dalam transaction (atomik).
+- [ ] R5: Hitung record yang benar-benar dilewati (bukan selisih COUNT) + test layar.
