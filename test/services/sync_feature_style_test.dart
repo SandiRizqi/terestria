@@ -70,7 +70,7 @@ class _Api implements ApiService {
 
   @override
   Future<http.Response> post(String endpoint,
-      {Map<String, String>? headers, dynamic body}) async {
+      {Map<String, String>? headers, dynamic body, Duration? timeout}) async {
     bodies.add(Map<String, dynamic>.from(body as Map));
     return responses.removeAt(0);
   }

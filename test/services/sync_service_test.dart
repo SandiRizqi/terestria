@@ -41,7 +41,7 @@ class _FakeApiService implements ApiService {
 
   @override
   Future<http.Response> post(String endpoint,
-      {Map<String, String>? headers, dynamic body}) async {
+      {Map<String, String>? headers, dynamic body, Duration? timeout}) async {
     postCount++;
     return http.Response('{"message":"ok"}', 200);
   }

@@ -39,12 +39,14 @@ http.Response _inactive() => _json(403, {
 class _Api implements ApiService {
   final List<http.Response> responses;
   final List<Map<String, dynamic>> bodies = [];
+  final List<Duration?> timeouts = [];
   _Api(this.responses);
 
   @override
   Future<http.Response> post(String endpoint,
-      {Map<String, String>? headers, dynamic body}) async {
+      {Map<String, String>? headers, dynamic body, Duration? timeout}) async {
     bodies.add(Map<String, dynamic>.from(body as Map));
+    timeouts.add(timeout);
     return responses.removeAt(0);
   }
 
@@ -241,5 +243,46 @@ void main() {
     expect(result.geoDataFail, 2);
     expect(result.errors, everyElement(contains('not accepting data')));
     expect(storage.syncErrors['a2'], _inactiveMessage);
+  });
+
+  group('timeout push mengikuti ukuran (record tracking panjang)', () {
+    test('pushTimeoutFor: kecil tetap 90 dtk, 4 MB jauh lebih lama, maks 10 menit',
+        () {
+      expect(SyncService.pushTimeoutFor(50 * 1024), const Duration(seconds: 90));
+      expect(SyncService.pushTimeoutFor(4 * 1024 * 1024).inSeconds,
+          greaterThan(300));
+      expect(SyncService.pushTimeoutFor(100 * 1024 * 1024),
+          const Duration(minutes: 10));
+    });
+
+    test('record 20 rb titik dikirim dengan timeout sesuai ukurannya', () async {
+      final api = _Api([_ok(), _ok()]);
+      final s = sync(api, _Storage());
+      final big = GeoData(
+        id: 'besar',
+        projectId: 'pA',
+        formData: const {'A': 1},
+        points: [
+          for (var i = 0; i < 20000; i++)
+            GeoPoint(
+                latitude: -0.29 + i * 1e-6,
+                longitude: 117.25,
+                altitude: 23.4,
+                accuracy: 2.8,
+                speed: 11.6,
+                timestamp: DateTime.utc(2026, 11, 16, 6, 18)),
+        ],
+        createdAt: DateTime.utc(2026, 11, 16),
+        updatedAt: DateTime.utc(2026, 11, 16),
+      );
+
+      await s.syncGeoData(_geo('kecil', 'pA'), blokA);
+      await s.syncGeoData(big, blokA);
+
+      expect(api.timeouts[0], const Duration(seconds: 90));
+      final size = utf8.encode(jsonEncode(api.bodies[1])).length;
+      expect(api.timeouts[1], SyncService.pushTimeoutFor(size));
+      expect(api.timeouts[1]!.inSeconds, greaterThan(90));
+    });
   });
 }

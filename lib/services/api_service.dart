@@ -125,11 +125,13 @@ class ApiService {
     }
   }
 
-  /// POST request
+  /// POST request. [timeout] default [ApiConfig.requestTimeout]; body besar
+  /// (mis. record tracking panjang) memberi timeout sesuai ukurannya.
   Future<http.Response> post(
     String endpoint, {
     Map<String, String>? headers,
     dynamic body,
+    Duration? timeout,
   }) async {
     final url = ApiConfig.url(endpoint);
     final requestHeaders = await _getHeaders(additionalHeaders: headers);
@@ -141,7 +143,7 @@ class ApiService {
             headers: requestHeaders,
             body: body is String ? body : jsonEncode(body),
           )
-          .timeout(ApiConfig.requestTimeout);
+          .timeout(timeout ?? ApiConfig.requestTimeout);
       _checkAuth(response, endpoint);
       return response;
     } catch (e, stack) {

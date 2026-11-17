@@ -35,6 +35,15 @@ class SyncService {
 
   static const _tag = 'SYNC';
 
+  /// Timeout push satu record berdasar ukuran body JSON: minimal
+  /// [ApiConfig.requestTimeout] (90 dtk), naik mengikuti
+  /// [ApiConfig.uploadTimeoutFor] (±8 KB/s, maks 10 menit). Record tracking
+  /// 19 rb titik (±3,7 MB) tidak lagi diputus di 90 dtk pada sinyal lemah.
+  static Duration pushTimeoutFor(int bytes) {
+    final bySize = ApiConfig.uploadTimeoutFor(bytes);
+    return bySize > ApiConfig.requestTimeout ? bySize : ApiConfig.requestTimeout;
+  }
+
   SyncService._internal()
       : _apiService = ApiService(),
         _storageService = StorageService(),
@@ -236,6 +245,7 @@ class SyncService {
       final response = await _apiService.post(
         ApiConfig.syncDataEndpoint,
         body: payload,
+        timeout: pushTimeoutFor(utf8.encode(jsonEncode(payload)).length),
       );
 
       if (response.statusCode == 401) {

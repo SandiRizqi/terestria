@@ -27,7 +27,7 @@ class _FakeApi implements ApiService {
 
   @override
   Future<http.Response> post(String endpoint,
-      {Map<String, String>? headers, dynamic body}) async {
+      {Map<String, String>? headers, dynamic body, Duration? timeout}) async {
     lastPostBody = body as Map<String, dynamic>;
     return responses[_i++];
   }
