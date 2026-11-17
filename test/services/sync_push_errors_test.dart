@@ -284,5 +284,48 @@ void main() {
       expect(api.timeouts[1], SyncService.pushTimeoutFor(size));
       expect(api.timeouts[1]!.inSeconds, greaterThan(90));
     });
+
+    // Batas yang terbukti lolos gateway apis.tap-agri.com: 8 MB (dicek
+    // 2026-11-16). Di atasnya tidak dikirim; dijelaskan, bukan gagal samar.
+    test('di atas 8 MB: tidak dikirim, pesan jelas & dicatat per record',
+        () async {
+      final api = _Api([]);
+      final storage = _Storage();
+      final huge = GeoData(
+        id: 'raksasa',
+        projectId: 'pA',
+        formData: const {'A': 1},
+        points: [
+          for (var i = 0; i < 50000; i++)
+            GeoPoint(
+                latitude: -0.29 + i * 1e-6,
+                longitude: 117.25,
+                altitude: 23.4,
+                accuracy: 2.8,
+                speed: 11.6,
+                timestamp: DateTime.utc(2026, 11, 16, 6, 18)),
+        ],
+        createdAt: DateTime.utc(2026, 11, 16),
+        updatedAt: DateTime.utc(2026, 11, 16),
+      );
+      final result = await sync(api, storage).syncGeoData(huge, blokA);
+
+      expect(api.bodies, isEmpty);
+      expect(result.success, isFalse);
+      expect(result.errorCode, 'too_large');
+      expect(result.message, startsWith('This record is too large to upload '
+          '(50000 points,'));
+      expect(result.message, contains('up to 8 MB'));
+      expect(storage.syncErrors['raksasa'], result.message);
+    });
+
+    test('413 dari server/gateway diterjemahkan ke pesan yang sama', () async {
+      final api = _Api([http.Response('<html>413 Request Entity Too Large</html>', 413)]);
+      final result =
+          await sync(api, _Storage()).syncGeoData(_geo('g1', 'pA'), blokA);
+      expect(result.errorCode, 'too_large');
+      expect(result.message, startsWith('This record is too large to upload '
+          '(1 point,'));
+    });
   });
 }

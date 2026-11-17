@@ -44,6 +44,20 @@ class SyncService {
     return bySize > ApiConfig.requestTimeout ? bySize : ApiConfig.requestTimeout;
   }
 
+  /// Body push terbesar yang dikirim: 8 MB, batas yang terbukti lolos gateway
+  /// apis.tap-agri.com (dicek 2026-11-16; ±43 rb titik ≈ 12 jam @1 Hz).
+  /// Di atasnya tidak dikirim (kemungkinan ditolak 413 dan membuang kuota).
+  static const maxPushBytes = 8 * 1024 * 1024;
+
+  /// Pesan untuk record di atas [maxPushBytes] (dicek di HP, atau 413).
+  static String tooLargeMessage(int points, int bytes) {
+    final mb = (bytes / (1024 * 1024)).toStringAsFixed(1);
+    return 'This record is too large to upload ($points '
+        'point${points == 1 ? '' : 's'}, $mb MB; the server accepts up to '
+        '${maxPushBytes ~/ (1024 * 1024)} MB). It is still saved on this '
+        'phone. Export it from the project to keep a copy.';
+  }
+
   SyncService._internal()
       : _apiService = ApiService(),
         _storageService = StorageService(),
@@ -242,11 +256,38 @@ class SyncService {
           force: force);
 
       // Gunakan ApiService yang sudah include token
+      // Satu line tracking menyimpan semua titiknya dalam satu record
+      // (±194 B/titik): ukur dulu, jangan kirim yang pasti ditolak.
+      final payloadBytes = utf8.encode(jsonEncode(payload)).length;
+      if (payloadBytes > maxPushBytes) {
+        logWarn(
+            'Record ${geoData.id} not uploaded: $payloadBytes bytes, '
+            '${geoData.points.length} points (limit $maxPushBytes)',
+            tag: _tag);
+        return SyncResult(
+          success: false,
+          message: tooLargeMessage(geoData.points.length, payloadBytes),
+          errorCode: 'too_large',
+        );
+      }
+
       final response = await _apiService.post(
         ApiConfig.syncDataEndpoint,
         body: payload,
-        timeout: pushTimeoutFor(utf8.encode(jsonEncode(payload)).length),
+        timeout: pushTimeoutFor(payloadBytes),
       );
+
+      if (response.statusCode == 413) {
+        logWarn(
+            'Record ${geoData.id} rejected as too large: $payloadBytes bytes, '
+            '${geoData.points.length} points',
+            tag: _tag);
+        return SyncResult(
+          success: false,
+          message: tooLargeMessage(geoData.points.length, payloadBytes),
+          errorCode: 'too_large',
+        );
+      }
 
       if (response.statusCode == 401) {
         return SyncResult(
