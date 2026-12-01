@@ -201,6 +201,38 @@ class SyncService {
     }
   }
 
+  /// Simpan key OSS foto hasil upload ([processed]) ke record lokal tanpa
+  /// mengubah status sync/updatedAt. Bila record diedit selama upload, key
+  /// digabung ke versi terbaru (mergeUploadedPhotoKeys) agar foto yang sama
+  /// tidak di-upload ulang. Tidak ada yang berubah → tidak menyimpan apa pun.
+  Future<void> _persistUploadedPhotoKeys(
+      GeoData geoData, Map<String, dynamic> processed, Project project) async {
+    if (jsonEncode(processed) == jsonEncode(geoData.formData)) return;
+    try {
+      final kept = await _storageService.saveGeoDataIfUnchanged(
+        geoData.copyWith(formData: processed),
+        expectedUpdatedAt: geoData.updatedAt,
+      );
+      if (kept) return;
+      final latest = await _storageService.getGeoDataById(geoData.id);
+      if (latest == null) return;
+      final merged =
+          PhotoSyncService.mergeUploadedPhotoKeys(latest.formData, processed, project);
+      final saved = await _storageService.saveGeoDataIfUnchanged(
+        latest.copyWith(formData: merged),
+        expectedUpdatedAt: latest.updatedAt,
+      );
+      if (!saved) {
+        logWarn(
+            'Record ${geoData.id} keeps changing during photo upload; '
+            'uploaded photo keys not saved (photos may be re-sent)',
+            tag: _tag);
+      }
+    } catch (e) {
+      logWarn('Could not save uploaded photo keys of ${geoData.id}: $e', tag: _tag);
+    }
+  }
+
   Future<SyncResult> _pushGeoData(GeoData geoData, Project project,
       {bool force = false}) async {
     try {
@@ -211,23 +243,19 @@ class SyncService {
         project,
       );
 
+      // Step 1a: Simpan key OSS foto yang BARU ter-upload ke DB lokal sekarang,
+      // apa pun hasil kirim record nanti. Dulu key hanya tersimpan bila kirim
+      // record sukses; kirim yang gagal (timeout sinyal lemah, 5xx, konflik,
+      // sesi habis) membuat semua foto di-upload ulang saat retry dan salinan
+      // lamanya tertinggal yatim di OSS.
+      await _persistUploadedPhotoKeys(geoData, processedFormData, project);
+
       // Step 1b: Guard integritas — jangan tandai synced kalau masih ada foto
-      // yang belum ter-upload (serverKey null). Simpan dulu progres parsial ke
-      // lokal supaya foto yang SUDAH berhasil upload tidak di-upload ulang saat
-      // retry, lalu batalkan sync agar record tetap unsynced & dicoba lagi.
+      // yang belum ter-upload (serverKey null). Progres parsial sudah disimpan
+      // di Step 1a; batalkan sync agar record tetap unsynced & dicoba lagi.
       final pendingPhotos =
           _photoSyncService.pendingPhotoUploads(processedFormData, project);
       if (pendingPhotos.isNotEmpty) {
-        final kept = await _storageService.saveGeoDataIfUnchanged(
-          geoData.copyWith(formData: processedFormData, isSynced: false),
-          expectedUpdatedAt: geoData.updatedAt,
-        );
-        if (!kept) {
-          logWarn(
-              'Record ${geoData.id} was edited during photo upload; '
-              'upload progress not saved (photos will be re-sent)',
-              tag: _tag);
-        }
         final missing = pendingPhotos.where((p) => !p.fileExists).length;
         crashlytics.recordError(
           Exception('Incomplete photo upload'),

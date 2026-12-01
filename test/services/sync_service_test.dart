@@ -150,8 +150,12 @@ void main() {
 
       expect(result.success, isTrue);
       expect(api.postCount, 1);
-      expect(storage.saved, hasLength(1));
-      expect(storage.saved.single.isSynced, isTrue);
+      // 1) key foto disimpan segera setelah upload (sebelum kirim record),
+      // 2) record ditandai synced setelah kirim sukses.
+      expect(storage.saved, hasLength(2));
+      expect(storage.saved.first.isSynced, isFalse);
+      expect((storage.saved.first.formData['Photo'] as List)[0]['serverKey'], 'Production/a.jpg');
+      expect(storage.saved.last.isSynced, isTrue);
     });
   });
 }
