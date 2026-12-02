@@ -15,7 +15,12 @@ const int _maxLines = 2;
 const double _hPad = 4;
 const double _vPad = 3;
 
+// `inherit: false`: teks digambar PERSIS dengan gaya yang dipakai mengukur
+// kotaknya (layerLabelLayout). Dulu teks mewarisi gaya tema (font Inter, lebih
+// lebar dari font bawaan TextPainter) sehingga melebihi kotak: "123" turun ke
+// baris kedua yang terpotong dan hanya "12" yang tampil.
 const TextStyle _labelStyle = TextStyle(
+  inherit: false,
   color: Colors.white,
   fontSize: 10,
   fontWeight: FontWeight.w600,

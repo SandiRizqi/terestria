@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/widgets/map/layer_label_marker.dart';
 import 'package:latlong2/latlong.dart';
@@ -128,6 +129,48 @@ void main() {
       expect(layerLabelAnchors({'type': 'Point', 'coordinates': 'x'}), isEmpty);
       expect(layerLabelAnchors({'type': 'LineString', 'coordinates': [[0, 0]]}), isEmpty);
       expect(layerLabelAnchors({'type': 'GeometryCollection'}), isEmpty);
+    });
+  });
+
+  group('label di peta (gaya tema aplikasi)', () {
+    // Tema Terestria memakai font Inter (lebih lebar dari font bawaan yang
+    // dipakai mengukur kotak). Dulu teks mewarisi gaya tema sehingga lebih
+    // lebar dari kotaknya: "123" turun ke baris kedua yang terpotong dan
+    // hanya "12" yang terlihat.
+    Future<RenderParagraph> pumpLabel(WidgetTester tester, String label) async {
+      final marker = buildLayerLabelMarker(const LatLng(0, 0), label);
+      await tester.pumpWidget(MaterialApp(
+        home: DefaultTextStyle(
+          // Gaya turunan yang tidak ikut diukur (seperti font Inter dari tema).
+          style: const TextStyle(letterSpacing: 6, fontSize: 30),
+          child: Center(
+            child: SizedBox(
+              width: marker.width,
+              height: marker.height,
+              child: marker.child,
+            ),
+          ),
+        ),
+      ));
+      return tester.renderObject<RenderParagraph>(find.text(label));
+    }
+
+    testWidgets('angka 3 digit tampil utuh dalam satu baris', (tester) async {
+      final paragraph = await pumpLabel(tester, '123');
+      final boxes = paragraph.getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 3));
+      expect(boxes.map((b) => b.top).toSet(), hasLength(1),
+          reason: 'ketiga digit di baris yang sama');
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(paragraph.size.height,
+          lessThanOrEqualTo(layerLabelLayout('123').size.height));
+    });
+
+    testWidgets('teks label tidak mewarisi gaya tema', (tester) async {
+      final paragraph = await pumpLabel(tester, '45');
+      final style = (paragraph.text as TextSpan).style!;
+      expect(style.letterSpacing, isNull);
+      expect(style.fontSize, 10);
     });
   });
 }
