@@ -36,9 +36,12 @@ class PdfTileSource {
   final PdfTileRenderer _renderer;
   final TileCacheSqliteService _cache;
 
-  /// Dokumen yang dibuka (sekali, saat tile pertama perlu dirender); null di
-  /// dalam Future = gagal dibuka, tidak dicoba lagi.
+  /// Dokumen terbuka (dibuka saat tile pertama perlu dirender, ditutup
+  /// [closeDocument], dibuka lagi bila perlu). null di dalam Future = gagal.
   Future<PdfTileDocument?>? _doc;
+
+  /// PDF gagal dibuka: tidak dicoba lagi selama sesi (overlay saja).
+  bool _openFailed = false;
   bool _disposed = false;
   bool _renderErrorLogged = false;
 
@@ -80,8 +83,11 @@ class PdfTileSource {
       logWarn('Cache tile PDF "${basemap.name}" tidak terbaca: $e', tag: 'BASEMAP');
     }
 
-    if (_disposed || (cancel?.isCancelled ?? false)) return transparentPng;
-    final doc = await (_doc ??= _open());
+    if (_disposed || _openFailed || (cancel?.isCancelled ?? false)) {
+      return transparentPng;
+    }
+    final docFuture = _doc ??= _open();
+    final doc = await docFuture;
     if (doc == null || _disposed) return transparentPng;
 
     final Uint8List bytes;
@@ -90,6 +96,12 @@ class PdfTileSource {
     } on PdfTileCancelled {
       return transparentPng;
     } catch (e) {
+      if (e is PdfTileRenderException && e.code == 'INVALID_DOC') {
+        // Dokumen sudah ditutup (mis. ganti basemap di tengah render): buka
+        // lagi untuk tile berikutnya. Tile ini dicoba ulang nanti.
+        if (identical(_doc, docFuture)) _doc = null;
+        return transparentPng;
+      }
       if (!_renderErrorLogged) {
         _renderErrorLogged = true;
         logWarn('Tile PDF "${basemap.name}" gagal dirender ($z/$x/$y): $e',
@@ -113,23 +125,36 @@ class PdfTileSource {
           '(${doc.pages.length} halaman)', tag: 'BASEMAP');
       return doc;
     } catch (e) {
+      _openFailed = true;
       logWarn('PDF "${basemap.name}" tidak bisa dibuka untuk tile: $e — '
           'hanya overlay yang tampil', tag: 'BASEMAP');
       return null;
     }
   }
 
-  Future<void> dispose() async {
-    _disposed = true;
+  /// Tutup PDF native (lepas memori renderer). Source tetap bisa dipakai:
+  /// tile berikutnya membuka PDF lagi.
+  Future<void> closeDocument() async {
     final pending = _doc;
+    if (pending == null) return;
     _doc = null;
     final doc = await pending;
-    if (doc != null) await _renderer.close(doc.docId);
+    if (doc != null) {
+      await _renderer.close(doc.docId);
+      logInfo('PDF "${basemap.name}" ditutup', tag: 'BASEMAP');
+    }
+  }
+
+  /// Tutup untuk selamanya (basemap dihapus).
+  Future<void> dispose() async {
+    _disposed = true;
+    await closeDocument();
   }
 }
 
 /// Registri [PdfTileSource] yang hidup: satu per basemap (+ path PDF), paling
-/// banyak [maxOpen] sekaligus — yang paling lama tak dipakai ditutup.
+/// banyak [maxOpen] sekaligus — PDF yang paling lama tak dipakai ditutup
+/// (source-nya tetap bisa dipakai layer yang masih memegangnya).
 class PdfTileSources {
   PdfTileSources._();
 
@@ -151,13 +176,27 @@ class PdfTileSources {
     // Basemap sama dengan PDF lain (diimpor ulang): tutup yang lama.
     final stale = _sources.keys.where((k) => k.startsWith('${b.id}|')).toList();
     for (final k in stale) {
-      _sources.remove(k)?.dispose();
+      _sources.remove(k)?.closeDocument();
     }
     while (_sources.length >= maxOpen) {
       final oldest = _sources.keys.first;
-      _sources.remove(oldest)?.dispose();
+      _sources.remove(oldest)?.closeDocument();
     }
     return _sources[key] = factory(b);
+  }
+
+  /// Tutup PDF basemap [basemapId] (basemap tidak lagi tampil).
+  static Future<void> closeDocumentOf(String basemapId) async {
+    for (final e in _sources.entries.toList()) {
+      if (e.key.startsWith('$basemapId|')) await e.value.closeDocument();
+    }
+  }
+
+  /// Tutup semua PDF (peta ditutup). Source tetap terdaftar.
+  static Future<void> closeAllDocuments() async {
+    for (final s in _sources.values.toList()) {
+      await s.closeDocument();
+    }
   }
 
   /// Tutup source basemap [basemapId] (dihapus / diganti).

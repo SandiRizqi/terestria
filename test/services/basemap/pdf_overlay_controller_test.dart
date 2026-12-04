@@ -235,4 +235,41 @@ void main() {
       expect(m.spec, isNull);
     });
   });
+
+  group('tile documents follow the map (T7)', () {
+    late List<String> closedOne;
+    late int closedAll;
+    late PdfOverlayController t;
+
+    setUp(() {
+      closedOne = [];
+      closedAll = 0;
+      t = PdfOverlayController(
+        resolve: (b) async => isPdfOverlayBasemap(b)
+            ? PdfOverlayResolution.ready(_spec(b.id, images.putIfAbsent(b.id, _FakeImage.new)))
+            : const PdfOverlayResolution.failed(PdfOverlayIssue.notOverlay),
+        warmUp: (_) async => true,
+        migrate: (b) async => null,
+        closeTileDocument: (id) async => closedOne.add(id),
+        closeAllTileDocuments: () async => closedAll++,
+      );
+    });
+
+    test('switching away from a PDF basemap closes its PDF', () async {
+      await t.show(_overlay('a'));
+      expect(closedOne, isEmpty);
+      await t.show(_tile('osm'));
+      expect(closedOne, ['a']);
+      await t.show(_overlay('b'));
+      await t.show(_overlay('c'));
+      expect(closedOne, ['a', 'b']);
+    });
+
+    test('closing the map closes every open PDF', () async {
+      await t.show(_overlay('a'));
+      t.dispose();
+      await pumpEventQueue();
+      expect(closedAll, 1);
+    });
+  });
 }

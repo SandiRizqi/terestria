@@ -7,6 +7,7 @@ import '../../models/basemap_model.dart';
 import '../../utils/app_logger.dart';
 import 'pdf_overlay.dart';
 import 'pdf_source_store.dart';
+import 'pdf_tile_source.dart';
 
 typedef PdfOverlayResolver = Future<PdfOverlayResolution> Function(Basemap b);
 
@@ -61,15 +62,28 @@ class PdfOverlayController extends ChangeNotifier {
     PdfOverlayResolver? resolve,
     ImageWarmUp? warmUp,
     PdfTileMigrator? migrate,
+    Future<void> Function(String basemapId)? closeTileDocument,
+    Future<void> Function()? closeAllTileDocuments,
     this.onProblem,
     this.warmUpTimeout = const Duration(seconds: 30),
   })  : _resolve = resolve ?? ((b) => resolvePdfOverlay(b)),
         _warmUp = warmUp ?? warmUpImage,
-        _migrate = migrate ?? PdfSourceStore.shared.migrate;
+        _migrate = migrate ?? PdfSourceStore.shared.migrate,
+        _closeTileDocument = closeTileDocument ?? PdfTileSources.closeDocumentOf,
+        _closeAllTileDocuments =
+            closeAllTileDocuments ?? PdfTileSources.closeAllDocuments;
 
   final PdfOverlayResolver _resolve;
   final ImageWarmUp _warmUp;
   final PdfTileMigrator _migrate;
+
+  /// PDF tile ditutup saat basemap PDF tak lagi tampil / peta ditutup (memori
+  /// renderer native dilepas; dibuka lagi bila tile dibutuhkan).
+  final Future<void> Function(String basemapId) _closeTileDocument;
+  final Future<void> Function() _closeAllTileDocuments;
+
+  /// Basemap PDF yang terakhir ditampilkan layar ini.
+  String? _shownPdfId;
   final Duration warmUpTimeout;
 
   /// Dipanggil dengan pesan siap-tampil bila overlay gagal disiapkan.
@@ -92,6 +106,12 @@ class PdfOverlayController extends ChangeNotifier {
     if (basemap != null && current?.basemapId == basemap.id) return;
 
     _logSelected(basemap);
+    final previousPdf = _shownPdfId;
+    _shownPdfId =
+        basemap != null && isPdfOverlayBasemap(basemap) ? basemap.id : null;
+    if (previousPdf != null && previousPdf != _shownPdfId) {
+      unawaited(_closeTileDocument(previousPdf));
+    }
     // Overlay lama tak lagi ditampilkan untuk basemap baru → lepas sekarang,
     // sebelum overlay baru di-decode (puncak memori lebih rendah).
     if (current != null) unawaited(current.image.evict());
@@ -182,6 +202,7 @@ class PdfOverlayController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_closeAllTileDocuments());
     super.dispose();
   }
 }

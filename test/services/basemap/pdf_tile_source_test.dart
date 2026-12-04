@@ -149,6 +149,39 @@ void main() {
     expect(renderer.closed, [3]);
   });
 
+  group('lifecycle (T7)', () {
+    test('closeDocument closes the PDF; the next tile opens it again', () async {
+      await source.tile(inside.z, inside.x, inside.y);
+      await source.closeDocument();
+      expect(renderer.closed, [3]);
+      expect(await source.tile(inside.z, inside.x + 1, inside.y), [42]);
+      expect(renderer.opens, 2);
+    });
+
+    test('closeDocument before any tile does nothing', () async {
+      await source.closeDocument();
+      expect(renderer.closed, isEmpty);
+    });
+
+    test('a PDF that failed to open is not retried after closeDocument', () async {
+      renderer.openError = const PdfTileRenderException('FILE_NOT_FOUND');
+      await source.tile(inside.z, inside.x, inside.y);
+      await source.closeDocument();
+      renderer.openError = null;
+      expect(await source.tile(inside.z, inside.x, inside.y), PdfTileSource.transparentPng);
+      expect(renderer.opens, 1);
+    });
+
+    test('a document the native side no longer knows is reopened', () async {
+      await source.tile(inside.z, inside.x, inside.y);
+      renderer.renderError = const PdfTileRenderException('INVALID_DOC');
+      expect(await source.tile(inside.z, inside.x + 1, inside.y), PdfTileSource.transparentPng);
+      renderer.renderError = null;
+      expect(await source.tile(inside.z, inside.x + 1, inside.y), [42]);
+      expect(renderer.opens, 2);
+    });
+  });
+
   test('the cache id carries the render version', () {
     expect(source.cacheId, 'pdftile_ebl_v${PdfTileSource.renderVersion}');
     expect(PdfTileSource.cacheIdFor('ebl'), source.cacheId);
@@ -196,6 +229,25 @@ void main() {
       expect(made, hasLength(3));
       PdfTileSources.of(other('b'));
       expect(made, hasLength(3), reason: 'b is still open');
+      // Layer lama yang masih memegang a tetap bisa minta tile (dibuka lagi).
+      expect(await a.tile(inside.z, inside.x, inside.y + 1), [42]);
+    });
+
+    test('closeAllDocuments closes every open PDF but keeps the sources', () async {
+      final a = PdfTileSources.of(other('a'));
+      await a.tile(inside.z, inside.x, inside.y);
+      await PdfTileSources.closeAllDocuments();
+      expect(renderer.closed, [3]);
+      expect(identical(PdfTileSources.of(other('a')), a), isTrue);
+    });
+
+    test('closeDocumentOf closes only that basemap', () async {
+      final a = PdfTileSources.of(other('a'));
+      await a.tile(inside.z, inside.x, inside.y);
+      await PdfTileSources.closeDocumentOf('b');
+      expect(renderer.closed, isEmpty);
+      await PdfTileSources.closeDocumentOf('a');
+      expect(renderer.closed, [3]);
     });
 
     test('a re-imported PDF (new path) replaces the old source', () {

@@ -13,8 +13,8 @@ Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil
 ## Phase 2 — Kelengkapan Android
 - [x] T5: Migrasi basemap PDF lama (salin PDF asli bila masih ada; bila tidak, overlay saja) — `PdfSourceStore.migrate` (salin `pdfPath` lama, baca ukuran halaman lewat renderer native, simpan; gagal → overlay saja, tidak dicoba ulang dalam sesi); `PdfOverlayController` memigrasi setelah overlay siap → `PdfOverlaySpec.tileBasemap`; 10 test baru; suite 1.252 lulus; emulator: "EBL" lama → "kini memakai tile tajam"
 - [x] T6: Hapus basemap → cache tile + folder hilang; versi cache; Cache management — hapus basemap PDF (`BasemapService.deleteBasemap`, semua pemanggil) → tutup PDF, hapus `tiles_pdftile_<id>_*` (semua versi, -wal/-shm) + folder `basemaps/<id>/` (id yang bisa keluar folder ditolak); Clear All TMS tidak menyentuh tile PDF; Cache management menampilkan & menghapus tile PDF per basemap; 11 test baru; suite 1.262 lulus; emulator: hapus EBL_tiles → folder & cache hilang, basemap lain utuh
-- [ ] T7: Ketahanan & lifecycle (tutup dokumen, log error sekali, `zTileMin`)
-- [ ] **Checkpoint B**: spec §9 (Android) terbukti; test/analyze/appbundle sukses
+- [x] T7: Ketahanan & lifecycle (tutup dokumen, log error sekali, `zTileMin`) — `PdfTileSource.closeDocument` (PDF ditutup, source tetap bisa dipakai, dibuka lagi saat perlu); controller menutup PDF saat ganti basemap & saat peta ditutup; registri menutup PDF (bukan membuang source) saat penuh; `INVALID_DOC` → buka ulang; PDF gagal dibuka tidak dicoba ulang; 9 test baru; suite 1.270 lulus
+- [x] **Checkpoint B**: spec §9 (Android) terbukti; test/analyze/appbundle sukses — emulator: 3 siklus ganti basemap + keluar-masuk peta tanpa crash, PSS 483→455 MB (stabil), "PDF ditutup" saat ganti; migrasi otomatis 2 basemap lama; hapus basemap bersih; analyze tanpa isu baru; `flutter build appbundle --release` sukses (79,9 MB). Build release belum dijalankan di perangkat (signature beda dengan emulator).
 
 ## Phase 3 — iOS
 - [ ] T8: Renderer tile iOS (`PdfTilesPlugin.swift`, `AppDelegate`, `project.pbxproj`)
