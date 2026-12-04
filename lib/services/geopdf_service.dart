@@ -568,6 +568,8 @@ class GeoPdfService {
         'image_width':  conversion['width'],
         'image_height': conversion['height'],
         'dpi': effectiveDpi,
+        if (pageSize != null) 'page_width_pts': pageSize['width'],
+        if (pageSize != null) 'page_height_pts': pageSize['height'],
         'message': 'GeoPDF converted to overlay image '
             '(${conversion["width"]}x${conversion["height"]} '
             '@ $effectiveDpi DPI - Mobile optimized)',

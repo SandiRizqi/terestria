@@ -46,6 +46,12 @@ class Basemap {
   final String? pdfOverlayImagePath;  // Path to overlay.png
   final bool useOverlayMode;  // true = use overlay, false = use tiles
 
+  // Render per tile (tasks/spec-pdf-tiles.md): salinan PDF di folder basemap
+  // dan ukuran halaman 1 (pt). Kosong untuk basemap lama → overlay saja.
+  final String? pdfSourcePath;
+  final double? pdfPageWidthPts;
+  final double? pdfPageHeightPts;
+
   Basemap({
     required this.id,
     required this.name,
@@ -67,6 +73,9 @@ class Basemap {
     this.pdfCenterLat,
     this.pdfCenterLon,
     this.pdfOverlayImagePath,
+    this.pdfSourcePath,
+    this.pdfPageWidthPts,
+    this.pdfPageHeightPts,
     this.useOverlayMode = true,  // Default to overlay mode
   });
 
@@ -74,6 +83,13 @@ class Basemap {
   bool get isPdfProcessing => pdfStatus == PdfProcessingStatus.processing;
   bool get isPdfReady => pdfStatus == PdfProcessingStatus.completed;
   bool get isPdfFailed => pdfStatus == PdfProcessingStatus.failed;
+  /// Bisa dirender per tile: ada salinan PDF, ukuran halaman, dan georef.
+  bool get hasPdfTileSource =>
+      pdfSourcePath != null &&
+      (pdfPageWidthPts ?? 0) > 0 &&
+      (pdfPageHeightPts ?? 0) > 0 &&
+      hasPdfGeoreferencing;
+
   bool get hasPdfGeoreferencing => pdfMinLat != null && pdfMinLon != null && pdfMaxLat != null && pdfMaxLon != null;
   
   /// Get PDF bounds as List [south, west, north, east]
@@ -104,6 +120,9 @@ class Basemap {
     double? pdfCenterLon,
     String? pdfOverlayImagePath,
     bool? useOverlayMode,
+    String? pdfSourcePath,
+    double? pdfPageWidthPts,
+    double? pdfPageHeightPts,
   }) {
     return Basemap(
       id: id ?? this.id,
@@ -127,6 +146,9 @@ class Basemap {
       pdfCenterLon: pdfCenterLon ?? this.pdfCenterLon,
       pdfOverlayImagePath: pdfOverlayImagePath ?? this.pdfOverlayImagePath,
       useOverlayMode: useOverlayMode ?? this.useOverlayMode,
+      pdfSourcePath: pdfSourcePath ?? this.pdfSourcePath,
+      pdfPageWidthPts: pdfPageWidthPts ?? this.pdfPageWidthPts,
+      pdfPageHeightPts: pdfPageHeightPts ?? this.pdfPageHeightPts,
     );
   }
 
@@ -153,6 +175,9 @@ class Basemap {
       'pdfCenterLon': pdfCenterLon,
       'pdfOverlayImagePath': pdfOverlayImagePath,
       'useOverlayMode': useOverlayMode,
+      'pdfSourcePath': pdfSourcePath,
+      'pdfPageWidthPts': pdfPageWidthPts,
+      'pdfPageHeightPts': pdfPageHeightPts,
     };
   }
 
@@ -187,6 +212,9 @@ class Basemap {
       pdfCenterLon: json['pdfCenterLon']?.toDouble(),
       pdfOverlayImagePath: json['pdfOverlayImagePath'],
       useOverlayMode: json['useOverlayMode'] ?? true,
+      pdfSourcePath: json['pdfSourcePath'],
+      pdfPageWidthPts: (json['pdfPageWidthPts'] as num?)?.toDouble(),
+      pdfPageHeightPts: (json['pdfPageHeightPts'] as num?)?.toDouble(),
     );
   }
 

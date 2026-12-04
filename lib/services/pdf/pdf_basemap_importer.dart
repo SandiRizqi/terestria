@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import '../../models/basemap_model.dart';
+import '../../utils/app_logger.dart';
+import '../basemap/pdf_source_store.dart';
 import '../geopdf_service.dart';
 import '../settings_service.dart';
 
@@ -13,9 +15,11 @@ import '../settings_service.dart';
 /// pemanggil yang mengatur pembuatan record, update status, dan tampilan.
 class PdfBasemapImporter {
   final SettingsService _settingsService;
+  final PdfSourceStore _sourceStore;
 
-  PdfBasemapImporter({SettingsService? settingsService})
-      : _settingsService = settingsService ?? SettingsService();
+  PdfBasemapImporter({SettingsService? settingsService, PdfSourceStore? sourceStore})
+      : _settingsService = settingsService ?? SettingsService(),
+        _sourceStore = sourceStore ?? PdfSourceStore();
 
   /// DPI efektif: iOS dibatasi maksimal 200 untuk mencegah masalah memori,
   /// Android memakai preferensi user apa adanya.
@@ -50,6 +54,8 @@ class PdfBasemapImporter {
     final imageSizeMB = result['image_size_mb']?.toStringAsFixed(2) ?? '0';
     final imageWidth = result['image_width'] ?? 0;
     final imageHeight = result['image_height'] ?? 0;
+    final pageW = (result['page_width_pts'] as num?)?.toDouble();
+    final pageH = (result['page_height_pts'] as num?)?.toDouble();
 
     return base.copyWith(
       urlTemplate: 'overlay://$basemapId',
@@ -67,6 +73,9 @@ class PdfBasemapImporter {
       processingProgress: 1.0,
       processingMessage:
           '✅ Ready! (${imageWidth}x$imageHeight, $imageSizeMB MB @ $dpi DPI)',
+      pdfSourcePath: result['source_pdf'] as String?,
+      pdfPageWidthPts: pageW,
+      pdfPageHeightPts: pageH,
     );
   }
 
@@ -126,10 +135,19 @@ class PdfBasemapImporter {
           'No coordinate data returned from overlay processor.');
     }
 
+    // Salinan PDF untuk render per tile. Gagal menyalin tidak menggagalkan
+    // import: basemap tetap jalan sebagai overlay.
+    String? sourcePdf;
+    try {
+      sourcePdf = await _sourceStore.saveSource(basemapId, pdfPath);
+    } catch (e) {
+      logWarn('PDF "$basemapId" tidak bisa disalin untuk tile: $e', tag: 'BASEMAP');
+    }
+
     return buildCompletedBasemap(
       base: base,
       basemapId: basemapId,
-      result: result,
+      result: {...result, 'source_pdf': sourcePdf},
       dpi: (result['dpi'] as int?) ?? dpi,
     );
   }

@@ -76,6 +76,34 @@ void main() {
       expect(done.name, 'Survey Map'); // preserved from base
     });
 
+    test('keeps the PDF copy and page size for tile rendering', () {
+      final done = PdfBasemapImporter.buildCompletedBasemap(
+        base: base(),
+        basemapId: 'abc',
+        result: {
+          ...result,
+          'source_pdf': '/data/basemaps/abc/source.pdf',
+          'page_width_pts': 22677.0,
+          'page_height_pts': 14173.5,
+        },
+        dpi: 200,
+      );
+      expect(done.pdfSourcePath, '/data/basemaps/abc/source.pdf');
+      expect(done.pdfPageWidthPts, 22677.0);
+      expect(done.pdfPageHeightPts, 14173.5);
+      expect(done.hasPdfTileSource, isTrue);
+    });
+
+    test('has no tile source when the page size is unknown', () {
+      final done = PdfBasemapImporter.buildCompletedBasemap(
+        base: base(),
+        basemapId: 'abc',
+        result: {...result, 'source_pdf': '/data/basemaps/abc/source.pdf'},
+        dpi: 200,
+      );
+      expect(done.hasPdfTileSource, isFalse);
+    });
+
     test('embeds image dimensions and DPI in the ready message', () {
       final done = PdfBasemapImporter.buildCompletedBasemap(
         base: base(),
