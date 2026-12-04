@@ -17,5 +17,5 @@ Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil
 - [x] **Checkpoint B**: spec §9 (Android) terbukti; test/analyze/appbundle sukses — emulator: 3 siklus ganti basemap + keluar-masuk peta tanpa crash, PSS 483→455 MB (stabil), "PDF ditutup" saat ganti; migrasi otomatis 2 basemap lama; hapus basemap bersih; analyze tanpa isu baru; `flutter build appbundle --release` sukses (79,9 MB). Build release belum dijalankan di perangkat (signature beda dengan emulator).
 
 ## Phase 3 — iOS
-- [ ] T8: Renderer tile iOS (`PdfTilesPlugin.swift`, `AppDelegate`, `project.pbxproj`)
+- [x] T8: Renderer tile iOS (`PdfTilesPlugin.swift`, `AppDelegate`, `project.pbxproj`) — `CGPDFDocument`, serial queue per dokumen, `CGContext` 512 px (y dibalik, klip ke halaman, crop box + rotasi), PNG; kode error sama dengan Android; Dart tidak berubah. **Belum dikompilasi** (tidak ada Xcode di Windows) — diverifikasi di Checkpoint C.
 - [ ] **Checkpoint C**: (User, Mac) uji iOS; push + rilis atas izin

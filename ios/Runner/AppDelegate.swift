@@ -4,6 +4,9 @@ import Firebase
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
+  // Render tile basemap PDF (tasks/spec-pdf-tiles.md); hidup selama app.
+  private let pdfTiles = PdfTilesPlugin()
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -16,6 +19,9 @@ import Firebase
     
     GeneratedPluginRegistrant.register(with: self)
     registerDeviceHealthChannel()
+    if let controller = window?.rootViewController as? FlutterViewController {
+      pdfTiles.register(messenger: controller.binaryMessenger)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
