@@ -4,7 +4,7 @@ Plan: [plan-pdf-tiles.md](plan-pdf-tiles.md) · Spec: [spec-pdf-tiles.md](spec-p
 Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil + jumlah test.
 
 ## Phase 1 — Android ujung ke ujung
-- [ ] T1: Matematika tile ↔ halaman PDF (`pdf_tile_math.dart`) + test
+- [x] T1: Matematika tile ↔ halaman PDF (`pdf_tile_math.dart`) + test — 8 test; posisi tile = OverlayImage (≤ 1 px di z15–20), `tileMinZoom` dari resolusi overlay
 - [ ] T2: Renderer tile Android (`PdfTilesPlugin.kt`) + klien Dart (`pdf_tile_renderer.dart`, antrean, batal) + test
 - [ ] T3: Import menyimpan `source.pdf` + info halaman di model + test
 - [ ] T4: `PdfTileProvider` + overlay & TileLayer di `buildBasemapLayers` + test
