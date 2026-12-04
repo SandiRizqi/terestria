@@ -1,0 +1,21 @@
+# Todo: Basemap PDF per tile
+
+Plan: [plan-pdf-tiles.md](plan-pdf-tiles.md) · Spec: [spec-pdf-tiles.md](spec-pdf-tiles.md).
+Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil + jumlah test.
+
+## Phase 1 — Android ujung ke ujung
+- [ ] T1: Matematika tile ↔ halaman PDF (`pdf_tile_math.dart`) + test
+- [ ] T2: Renderer tile Android (`PdfTilesPlugin.kt`) + klien Dart (`pdf_tile_renderer.dart`, antrean, batal) + test
+- [ ] T3: Import menyimpan `source.pdf` + info halaman di model + test
+- [ ] T4: `PdfTileProvider` + overlay & TileLayer di `buildBasemapLayers` + test
+- [ ] **Checkpoint A**: emulator — `EBL_TPH_OM.pdf` tajam z19–20, berimpit, tanpa crash, offline; review user
+
+## Phase 2 — Kelengkapan Android
+- [ ] T5: Migrasi basemap PDF lama (salin PDF asli bila masih ada; bila tidak, overlay saja)
+- [ ] T6: Hapus basemap → cache tile + folder hilang; versi cache; Cache management
+- [ ] T7: Ketahanan & lifecycle (tutup dokumen, log error sekali, `zTileMin`)
+- [ ] **Checkpoint B**: spec §9 (Android) terbukti; test/analyze/appbundle sukses
+
+## Phase 3 — iOS
+- [ ] T8: Renderer tile iOS (`PdfTilesPlugin.swift`, `AppDelegate`, `project.pbxproj`)
+- [ ] **Checkpoint C**: (User, Mac) uji iOS; push + rilis atas izin
