@@ -16,7 +16,7 @@ class ApiConfig {
 
   static const String bundleName = 'io.github.sandirizqi.terestria';
 
-  static const String appVersion = '4.4.9';
+  static const String appVersion = '4.4.10';
 
   /// User-Agent untuk unduhan tile: nama app, versi, dan kontak (kebijakan
   /// tile OpenStreetMap mewajibkan UA spesifik yang bisa dihubungi).
