@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/config/api_config.dart';
 import 'package:geoform_app/models/basemap_model.dart';
 import 'package:geoform_app/services/basemap/pdf_overlay.dart';
+import 'package:geoform_app/services/basemap/pdf_tile_math.dart';
+import 'package:geoform_app/services/basemap/pdf_tile_provider.dart';
+import 'package:geoform_app/services/basemap/pdf_tile_source.dart';
 import 'package:geoform_app/widgets/map/basemap_layers.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -87,6 +90,43 @@ void main() {
       expect(a.urlTemplate, '');
       expect(b.urlTemplate, '');
       expect(a.key, isNot(b.key));
+    });
+
+    group('PDF with a tile source', () {
+      Basemap tiled(String id) => _overlay(id).copyWith(
+            pdfSourcePath: '/docs/basemaps/$id/source.pdf',
+            pdfPageWidthPts: 2000,
+            pdfPageHeightPts: 1500,
+          );
+
+      tearDown(PdfTileSources.releaseAll);
+
+      test('overlay + sharp tiles on top, keyed per basemap', () {
+        final layers =
+            buildBasemapLayers(tiled('a'), overlay: _spec('a'), fallback: _fallback);
+        expect(layers, hasLength(3));
+        expect(layers[1], isA<OverlayImageLayer>());
+        final tiles = layers[2] as TileLayer;
+        expect(tiles.key, const ValueKey('pdf-tiles-a'));
+        expect(tiles.tileProvider, isA<PdfTileProvider>());
+        expect(tiles.urlTemplate, '');
+        expect(tiles.maxNativeZoom, kPdfTileMaxZoom);
+        final source = PdfTileSources.of(tiled('a'));
+        expect(tiles.minZoom, source.minZoom(overlayPx: kPdfOverlayMaxDecodePx));
+      });
+
+      test('tiles still show while the overlay is not ready', () {
+        final layers =
+            buildBasemapLayers(tiled('a'), overlay: null, fallback: _fallback);
+        expect(layers.first.key, const ValueKey('fallback'));
+        expect(layers.last, isA<TileLayer>());
+      });
+
+      test('old basemaps without a PDF copy keep the overlay only', () {
+        final layers =
+            buildBasemapLayers(_overlay('a'), overlay: _spec('a'), fallback: _fallback);
+        expect(layers.whereType<TileLayer>(), isEmpty);
+      });
     });
 
     test('basemap online (TMS) → urlTemplate dipakai', () {

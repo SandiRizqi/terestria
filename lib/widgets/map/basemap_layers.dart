@@ -4,6 +4,9 @@ import 'package:flutter_map/flutter_map.dart';
 import '../../config/api_config.dart';
 import '../../models/basemap_model.dart';
 import '../../services/basemap/pdf_overlay.dart';
+import '../../services/basemap/pdf_tile_math.dart';
+import '../../services/basemap/pdf_tile_provider.dart';
+import '../../services/basemap/pdf_tile_source.dart';
 import '../../services/tile_providers/sqlite_cached_tile_provider.dart';
 import '../../utils/app_logger.dart';
 
@@ -41,6 +44,10 @@ List<Widget> buildBasemapLayers(
             ),
           ],
         ),
+      // Tile tajam dari PDF asli di atas overlay, mulai zoom di mana overlay
+      // mulai buram (tasks/spec-pdf-tiles.md). Basemap lama tanpa salinan PDF
+      // tetap overlay saja.
+      if (PdfTileSource.canRender(basemap)) _pdfTileLayer(basemap),
     ];
   }
 
@@ -64,6 +71,23 @@ List<Widget> buildBasemapLayers(
       ),
     ),
   ];
+}
+
+TileLayer _pdfTileLayer(Basemap basemap) {
+  final source = PdfTileSources.of(basemap);
+  return TileLayer(
+    key: ValueKey('pdf-tiles-${basemap.id}'),
+    urlTemplate: '',
+    userAgentPackageName: ApiConfig.bundleName,
+    tileProvider: PdfTileProvider(source),
+    minZoom: source.minZoom(overlayPx: kPdfOverlayMaxDecodePx).toDouble(),
+    maxNativeZoom: kPdfTileMaxZoom,
+    maxZoom: basemap.maxZoom.toDouble(),
+    // Hanya area halaman yang diminta (tile di luar tetap transparan).
+    tileBounds: pdfBoundsOf(basemap),
+    // Tile belum siap: biarkan overlay terlihat, tanpa animasi pudar.
+    tileDisplay: const TileDisplay.instantaneous(),
+  );
 }
 
 /// Setelah ganti ke basemap PDF: pindahkan kamera ke PDF HANYA bila PDF sama
