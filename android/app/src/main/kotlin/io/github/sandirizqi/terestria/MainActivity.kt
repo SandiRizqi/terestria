@@ -80,6 +80,9 @@ class MainActivity: FlutterActivity() {
 
         // Free storage & battery optimization status (field readiness)
         DeviceHealthPlugin(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
+
+        // Basemap PDF per tile (tasks/spec-pdf-tiles.md)
+        PdfTilesPlugin().register(flutterEngine.dartExecutor.binaryMessenger)
         
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {

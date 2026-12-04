@@ -5,7 +5,7 @@ Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil
 
 ## Phase 1 — Android ujung ke ujung
 - [x] T1: Matematika tile ↔ halaman PDF (`pdf_tile_math.dart`) + test — 8 test; posisi tile = OverlayImage (≤ 1 px di z15–20), `tileMinZoom` dari resolusi overlay
-- [ ] T2: Renderer tile Android (`PdfTilesPlugin.kt`) + klien Dart (`pdf_tile_renderer.dart`, antrean, batal) + test
+- [x] T2: Renderer tile Android (`PdfTilesPlugin.kt`) + klien Dart (`pdf_tile_renderer.dart`, antrean, batal) + test — 7 test klien; plugin: satu thread per dokumen, bitmap 512 dipakai ulang, OOM → `OUT_OF_MEMORY`; build debug sukses (uji render nyata di T4)
 - [ ] T3: Import menyimpan `source.pdf` + info halaman di model + test
 - [ ] T4: `PdfTileProvider` + overlay & TileLayer di `buildBasemapLayers` + test
 - [ ] **Checkpoint A**: emulator — `EBL_TPH_OM.pdf` tajam z19–20, berimpit, tanpa crash, offline; review user
