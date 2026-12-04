@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
 import '../../models/basemap_model.dart';
+import '../../services/basemap/pdf_tile_source.dart';
 import '../../services/basemap_service.dart';
 import '../../services/tile_cache_sqlite_service.dart';
 import '../../theme/app_theme.dart';
@@ -84,10 +85,12 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
     final load = widget.loadCacheInfo;
     if (load != null) return load(basemap);
     try {
-      return await _cacheService.getCacheInfo(
-        basemap.id,
-        isPdfBasemap: basemap.isPdfBasemap,
-      );
+      // Basemap PDF: cache tile tajam (dirender dari PDF saat zoom dekat).
+      if (basemap.isPdfBasemap) {
+        return await _cacheService
+            .getCacheInfoIfExists(PdfTileSource.cacheIdFor(basemap.id));
+      }
+      return await _cacheService.getCacheInfo(basemap.id);
     } catch (e) {
       logWarn('Error getting cache info for ${basemap.name}: $e', tag: 'TILE');
       return CacheInfo(
@@ -121,14 +124,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
   }
 
   Future<void> _clearCache(Basemap basemap) async {
-    if (basemap.isPdfBasemap) {
-      _showError(
-        'PDF basemap cache cannot be cleared here.\n'
-        'Delete the basemap from Basemap Management to remove all data.',
-      );
-      return;
-    }
-
+    final isPdf = basemap.isPdfBasemap;
     final cacheInfo = _cacheInfoMap[basemap.id];
     if (cacheInfo == null || cacheInfo.sizeInBytes == 0) {
       _showError('No cache to clear for ${basemap.name}');
@@ -142,7 +138,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
         content: Text(
           'Clear cached tiles for "${basemap.name}"?\n\n'
           'This will free up ${_formatSize(cacheInfo.sizeInBytes)} '
-          'of storage. Tiles will be re-downloaded when needed.',
+          'of storage. ${isPdf ? 'Tiles will be rendered again from the PDF when you zoom in.' : 'Tiles will be re-downloaded when needed.'}',
         ),
         actions: [
           TextButton(
@@ -165,7 +161,12 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
       _showLoadingDialog('Clearing cache...');
       
       try {
-        await _cacheService.clearCache(basemap.id, isPdfBasemap: false);
+        if (isPdf) {
+          await _cacheService
+              .deleteCacheDatabases(PdfTileSource.cachePrefixFor(basemap.id));
+        } else {
+          await _cacheService.clearCache(basemap.id, isPdfBasemap: false);
+        }
         
         if (mounted) {
           Navigator.pop(context); // Close loading dialog
@@ -232,8 +233,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
         content: Text(
           'Clear all cached tiles for all TMS basemaps?\n\n'
           'This will free up ${_formatSize(tmsCacheSize)} of storage.\n\n'
-          'Note: PDF basemap caches are not affected and must be deleted '
-          'individually from Basemap Management.',
+          'Note: PDF basemap tiles are not affected; clear them one by one '
+          'below.',
         ),
         actions: [
           TextButton(
@@ -658,8 +659,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                     ],
                   ),
                 ),
-                // Show delete button if: NOT PDF and HAS cache
-                if (!isPdf && hasCache)
+                if (hasCache)
                   IconButton(
                     icon: const Icon(Icons.delete_outline),
                     color: AppTheme.errorColor,
@@ -752,7 +752,8 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'PDF cache can only be deleted from Basemap Management',
+                        'Sharp-zoom tiles made from the PDF. Clearing them frees '
+                        'space; they are rendered again from the PDF when needed.',
                         style: TextStyle(
                           fontSize: 11,
                           color: Colors.orange[800],

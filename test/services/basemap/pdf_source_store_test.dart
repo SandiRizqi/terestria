@@ -163,4 +163,27 @@ void main() {
       expect(pageReads, isEmpty);
     });
   });
+
+  group('deleteBasemapDir (spec D1)', () {
+    test('removes the basemap folder with its PDF copy and overlay', () async {
+      final path = await store.saveSource('del', (await picked('d.pdf', [1])).path);
+      await File('${docs.path}/basemaps/del/overlay.png').writeAsBytes([2]);
+      await store.deleteBasemapDir('del');
+      expect(await File(path).exists(), isFalse);
+      expect(await Directory('${docs.path}/basemaps/del').exists(), isFalse);
+      expect(await Directory('${docs.path}/basemaps').exists(), isTrue);
+    });
+
+    test('a missing folder is fine', () async {
+      await store.deleteBasemapDir('never');
+    });
+
+    test('ids that could escape the basemaps folder are refused', () async {
+      await Directory('${docs.path}/basemaps/keep').create(recursive: true);
+      for (final bad in ['', '.', '..', '../x', 'a/b', r'a\b']) {
+        await expectLater(store.deleteBasemapDir(bad), throwsArgumentError, reason: bad);
+      }
+      expect(await Directory('${docs.path}/basemaps/keep').exists(), isTrue);
+    });
+  });
 }

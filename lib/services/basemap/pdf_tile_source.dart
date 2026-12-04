@@ -58,7 +58,13 @@ class PdfTileSource {
         _cache = cache ?? TileCacheSqliteService();
 
   /// Nama "basemap" di cache tile: terpisah dari tile lain dan per versi render.
-  String get cacheId => 'pdftile_${basemap.id}_v$renderVersion';
+  static String cacheIdFor(String basemapId) =>
+      '${cachePrefixFor(basemapId)}v$renderVersion';
+
+  /// Awalan semua versi cache tile basemap [basemapId] (untuk dihapus).
+  static String cachePrefixFor(String basemapId) => 'pdftile_${basemapId}_';
+
+  String get cacheId => cacheIdFor(basemap.id);
 
   /// Zoom terkecil yang memakai tile (di bawahnya overlay sudah cukup tajam).
   int minZoom({required int overlayPx}) => tileMinZoom(geo, overlayPx: overlayPx);

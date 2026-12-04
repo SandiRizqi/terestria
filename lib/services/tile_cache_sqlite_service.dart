@@ -313,9 +313,11 @@ class TileCacheSqliteService {
       }
       _databaseCache.clear();
 
-      // Delete all database files
+      // Delete all database files (tile PDF tidak termasuk TMS).
       await for (var entity in tilesDir.list()) {
-        if (entity is File && entity.path.endsWith('.db')) {
+        if (entity is File &&
+            entity.path.endsWith('.db') &&
+            !path.basename(entity.path).startsWith('tiles_pdftile_')) {
           await entity.delete();
           logDebug('Deleted: ${path.basename(entity.path)}', tag: 'TILE');
         }
@@ -351,6 +353,45 @@ class TileCacheSqliteService {
       logWarn('Error getting total cache size: $e', tag: 'TILE');
       return 0;
     }
+  }
+
+  /// Info cache [basemapId] tanpa membuat database baru bila belum ada.
+  Future<CacheInfo> getCacheInfoIfExists(String basemapId) async {
+    if (!await hasCacheForBasemap(basemapId)) {
+      return CacheInfo(sizeInBytes: 0, tileCount: 0, lastModified: null);
+    }
+    return getCacheInfo(basemapId);
+  }
+
+  /// Tutup & hapus semua database cache yang id-nya diawali [prefix]
+  /// (mis. semua versi tile satu basemap PDF).
+  Future<void> deleteCacheDatabases(String prefix) async {
+    if (prefix.isEmpty) throw ArgumentError.value(prefix, 'prefix');
+    final keys = _databaseCache.keys.where((k) => k.startsWith(prefix)).toList();
+    for (final k in keys) {
+      final db = _databaseCache.remove(k);
+      if (db != null && db.isOpen) await db.close();
+    }
+    final directory = await getApplicationSupportDirectory();
+    final deleted =
+        await deleteDbFilesIn(Directory(path.join(directory.path, 'MapTiles')), prefix);
+    logDebug('Deleted ${deleted.length} cache file(s) for $prefix*', tag: 'TILE');
+  }
+
+  /// Hapus berkas `tiles_<prefix>*` (termasuk -wal/-shm) di [dir]; kembalikan
+  /// nama berkas yang dihapus. [prefix] kosong ditolak (akan menghapus semua).
+  static Future<List<String>> deleteDbFilesIn(Directory dir, String prefix) async {
+    if (prefix.isEmpty) throw ArgumentError.value(prefix, 'prefix');
+    if (!await dir.exists()) return const [];
+    final deleted = <String>[];
+    await for (final entity in dir.list()) {
+      final name = path.basename(entity.path);
+      if (entity is File && name.startsWith('tiles_$prefix')) {
+        await entity.delete();
+        deleted.add(name);
+      }
+    }
+    return deleted;
   }
 
   /// Check if cache exists for basemap

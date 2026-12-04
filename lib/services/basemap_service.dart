@@ -1,12 +1,19 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/basemap_model.dart';
+import 'basemap/pdf_basemap_cleanup.dart';
 import 'crashlytics_service.dart';
 
 import '../utils/app_logger.dart';
 class BasemapService {
   static const String _basemapsKey = 'basemaps';
   static const String _selectedBasemapKey = 'selected_basemap';
+
+  /// Hapus berkas & cache tile basemap PDF (bawaan [deletePdfBasemapData]).
+  final Future<void> Function(String basemapId) _deletePdfData;
+
+  BasemapService({Future<void> Function(String basemapId)? deletePdfData})
+      : _deletePdfData = deletePdfData ?? deletePdfBasemapData;
 
   // Get all basemaps (default + custom + pdf)
   Future<List<Basemap>> getBasemaps() async {
@@ -79,6 +86,14 @@ class BasemapService {
     
     final basemapsJson = jsonEncode(customBasemaps.map((b) => b.toJson()).toList());
     await prefs.setString(_basemapsKey, basemapsJson);
+
+    if (basemaps.any((b) => b.id == id && b.type == BasemapType.pdf)) {
+      try {
+        await _deletePdfData(id);
+      } catch (e) {
+        logWarn('Data basemap PDF $id tidak terhapus semua: $e', tag: 'BASEMAP');
+      }
+    }
   }
 
   // Get selected basemap

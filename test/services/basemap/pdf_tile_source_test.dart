@@ -151,6 +151,9 @@ void main() {
 
   test('the cache id carries the render version', () {
     expect(source.cacheId, 'pdftile_ebl_v${PdfTileSource.renderVersion}');
+    expect(PdfTileSource.cacheIdFor('ebl'), source.cacheId);
+    expect(source.cacheId, startsWith(PdfTileSource.cachePrefixFor('ebl')));
+    expect(PdfTileSource.cachePrefixFor('ebl'), 'pdftile_ebl_');
   });
 
   test('basemaps without a tile source get no source', () {

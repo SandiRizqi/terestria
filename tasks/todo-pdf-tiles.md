@@ -12,7 +12,7 @@ Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil
 
 ## Phase 2 — Kelengkapan Android
 - [x] T5: Migrasi basemap PDF lama (salin PDF asli bila masih ada; bila tidak, overlay saja) — `PdfSourceStore.migrate` (salin `pdfPath` lama, baca ukuran halaman lewat renderer native, simpan; gagal → overlay saja, tidak dicoba ulang dalam sesi); `PdfOverlayController` memigrasi setelah overlay siap → `PdfOverlaySpec.tileBasemap`; 10 test baru; suite 1.252 lulus; emulator: "EBL" lama → "kini memakai tile tajam"
-- [ ] T6: Hapus basemap → cache tile + folder hilang; versi cache; Cache management
+- [x] T6: Hapus basemap → cache tile + folder hilang; versi cache; Cache management — hapus basemap PDF (`BasemapService.deleteBasemap`, semua pemanggil) → tutup PDF, hapus `tiles_pdftile_<id>_*` (semua versi, -wal/-shm) + folder `basemaps/<id>/` (id yang bisa keluar folder ditolak); Clear All TMS tidak menyentuh tile PDF; Cache management menampilkan & menghapus tile PDF per basemap; 11 test baru; suite 1.262 lulus; emulator: hapus EBL_tiles → folder & cache hilang, basemap lain utuh
 - [ ] T7: Ketahanan & lifecycle (tutup dokumen, log error sekali, `zTileMin`)
 - [ ] **Checkpoint B**: spec §9 (Android) terbukti; test/analyze/appbundle sukses
 

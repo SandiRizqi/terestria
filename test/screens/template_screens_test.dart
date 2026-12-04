@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:geoform_app/models/basemap_model.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/layer_model.dart';
 import 'package:geoform_app/models/notification_model.dart';
@@ -388,6 +389,48 @@ void main() {
       expect(find.text('Share'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('Cache management: PDF sharp-zoom tiles can be cleared',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'basemaps': jsonEncode([
+        Basemap(
+                id: 'pdf1',
+                name: 'Estate PDF',
+                type: BasemapType.pdf,
+                urlTemplate: 'overlay://pdf1')
+            .toJson(),
+      ]),
+    });
+    await _push(
+      tester,
+      CacheManagementScreen(
+        loadCacheInfo: (basemap) async => CacheInfo(
+          sizeInBytes: basemap.id == 'pdf1' ? 2 * 1024 * 1024 : 0,
+          tileCount: basemap.id == 'pdf1' ? 40 : 0,
+        ),
+      ),
+      settle: false,
+    );
+    await tester.pump(const Duration(seconds: 1));
+    final card = find.ancestor(
+        of: find.text('Estate PDF'), matching: find.byType(TemplateCard));
+    await tester.scrollUntilVisible(card, 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(
+        find.descendant(of: card, matching: find.byTooltip('Clear Cache')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: card,
+            matching: find.textContaining('rendered again from the PDF')),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox());
+    ConnectivityService().stopMonitoring();
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets(

@@ -110,4 +110,18 @@ class PdfSourceStore {
       return null;
     }
   }
+
+  /// Hapus folder `basemaps/<id>/` (salinan PDF + overlay) — spec D1.
+  /// [basemapId] yang bisa keluar dari folder basemaps ditolak.
+  Future<void> deleteBasemapDir(String basemapId) async {
+    if (basemapId.isEmpty ||
+        basemapId == '.' ||
+        basemapId == '..' ||
+        basemapId.contains('/') ||
+        basemapId.contains(r'\')) {
+      throw ArgumentError.value(basemapId, 'basemapId', 'not a basemap folder name');
+    }
+    final dir = await basemapDir(basemapId);
+    if (await dir.exists()) await dir.delete(recursive: true);
+  }
 }
