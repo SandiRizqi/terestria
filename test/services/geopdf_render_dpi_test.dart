@@ -16,12 +16,19 @@ void main() {
       expect(dpi, lessThan(200));
       expect(w, lessThanOrEqualTo(GeoPdfService.maxRenderSidePx));
       expect(w * h, lessThanOrEqualTo(GeoPdfService.maxRenderPixels));
-      expect(dpi, greaterThan(20));
+      expect(dpi, greaterThanOrEqualTo(15));
     });
 
     test('lowers the DPI for a very long page by its longest side', () {
       final dpi = GeoPdfService.renderDpi(300, pageWidthPts: 595, pageHeightPts: 6000);
       expect(6000 / 72 * dpi, lessThanOrEqualTo(GeoPdfService.maxRenderSidePx));
+    });
+
+    test('keeps the overlay small enough to render and display on a phone', () {
+      // Overlay 7559 x 4725 (36 juta piksel) membuat app dimatikan Android
+      // saat render (log 2026-12-04): batas harus jauh di bawahnya.
+      expect(GeoPdfService.maxRenderPixels, lessThanOrEqualTo(24000000));
+      expect(GeoPdfService.maxRenderSidePx, lessThanOrEqualTo(6144));
     });
 
     test('ignores an unknown or invalid page size', () {

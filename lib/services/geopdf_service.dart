@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
 import '../utils/app_logger.dart';
@@ -9,10 +10,16 @@ import '../utils/ui_feedback.dart';
 class GeoPdfService {
   /// Batas sisi terpanjang gambar overlay (px). Bitmap lebih besar gagal
   /// dibuat di HP dan plugin printing pulang kosong tanpa pesan.
-  static const int maxRenderSidePx = 8192;
+  static const int maxRenderSidePx = 6144;
 
-  /// Batas jumlah piksel overlay (~144 MB ARGB; plugin menyalinnya sekali lagi).
-  static const int maxRenderPixels = 36000000;
+  /// Batas jumlah piksel overlay (~96 MB ARGB). Overlay 36 juta piksel
+  /// membuat app dimatikan Android saat render/tampil (log 2026-12-04).
+  static const int maxRenderPixels = 24000000;
+
+  /// Renderer PDF native Android (MainActivity.kt): bitmap langsung disimpan
+  /// ke PNG tanpa disalin ke Dart, jauh lebih hemat memori dari plugin printing.
+  static const MethodChannel _nativeChannel =
+      MethodChannel('io.github.sandirizqi.terestria/python');
 
   /// DPI render untuk halaman berukuran [pageWidthPts] x [pageHeightPts]
   /// (1 pt = 1/72 inci): [dpi] pilihan user, diturunkan bila gambar akan
@@ -336,6 +343,10 @@ class GeoPdfService {
         return {'success': false, 'error': 'PDF file not found', 'message': 'The PDF file was not found.'};
       }
 
+      if (Platform.isAndroid) {
+        return _pdfToImageNative(pdfPath: pdfPath, outputPath: outputPath, page: page, dpi: dpi ?? 200);
+      }
+
       final pdfBytes  = await file.readAsBytes();
       // Printing.raster() mengembalikan Stream<PdfRaster>, bukan Future —
       // jadi tidak perlu di-await; dikumpulkan via toList() di bawah.
@@ -370,6 +381,41 @@ class GeoPdfService {
     } catch (e, st) {
       logError('❌ pdfToImage error: $e\n$st', tag: 'PDF');
       return {'success': false, 'error': e.toString(), 'message': 'The PDF page could not be rendered: $e'};
+    }
+  }
+
+  /// Render lewat MainActivity.kt di thread latar; kegagalan (termasuk
+  /// kehabisan memori) kembali sebagai pesan, bukan app mati.
+  static Future<Map<String, dynamic>> _pdfToImageNative({
+    required String pdfPath,
+    required String outputPath,
+    required int page,
+    required int dpi,
+  }) async {
+    try {
+      final res = await _nativeChannel.invokeMapMethod<String, dynamic>('pdfToImage', {
+        'pdfPath': pdfPath,
+        'outputPath': outputPath,
+        'page': page,
+        'dpi': dpi,
+      });
+      if (res == null || res['success'] != true) {
+        const msg = 'The PDF page could not be rendered.';
+        logError('❌ pdfToImage (native): empty result', tag: 'PDF');
+        return {'success': false, 'error': msg, 'message': msg};
+      }
+      logDebug('✅ PDF → image (native): ${res['width']}x${res['height']} @ $dpi DPI', tag: 'PDF');
+      return {
+        'success': true,
+        'image_path': outputPath,
+        'width': res['width'],
+        'height': res['height'],
+        'dpi': dpi,
+      };
+    } on PlatformException catch (e) {
+      final msg = 'The PDF page could not be rendered at $dpi DPI: ${e.message ?? e.code}';
+      logError('❌ pdfToImage (native) ${e.code}: ${e.message}', tag: 'PDF');
+      return {'success': false, 'error': msg, 'message': msg};
     }
   }
 
