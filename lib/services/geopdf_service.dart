@@ -7,6 +7,26 @@ import '../utils/ui_feedback.dart';
 /// Service untuk processing GeoPDF files menggunakan native PDF renderer.
 /// Tidak memerlukan Python atau PyMuPDF.
 class GeoPdfService {
+  /// Batas sisi terpanjang gambar overlay (px). Bitmap lebih besar gagal
+  /// dibuat di HP dan plugin printing pulang kosong tanpa pesan.
+  static const int maxRenderSidePx = 8192;
+
+  /// Batas jumlah piksel overlay (~144 MB ARGB; plugin menyalinnya sekali lagi).
+  static const int maxRenderPixels = 36000000;
+
+  /// DPI render untuk halaman berukuran [pageWidthPts] x [pageHeightPts]
+  /// (1 pt = 1/72 inci): [dpi] pilihan user, diturunkan bila gambar akan
+  /// melebihi [maxRenderSidePx] atau [maxRenderPixels].
+  static int renderDpi(int dpi, {required double pageWidthPts, required double pageHeightPts}) {
+    if (pageWidthPts <= 0 || pageHeightPts <= 0) return dpi;
+    final wIn = pageWidthPts / 72;
+    final hIn = pageHeightPts / 72;
+    final bySide = maxRenderSidePx / math.max(wIn, hIn);
+    final byPixels = math.sqrt(maxRenderPixels / (wIn * hIn));
+    final limit = math.min(bySide, byPixels).floor();
+    return math.max(1, math.min(dpi, limit));
+  }
+
   // ---------------------------------------------------------------------------
   // Private helpers: PDF structure parsers
   // ---------------------------------------------------------------------------
@@ -115,7 +135,7 @@ class GeoPdfService {
     try {
       final file = File(pdfPath);
       if (!await file.exists()) {
-        return {'success': false, 'error': 'PDF file not found: $pdfPath'};
+        return {'success': false, 'error': 'PDF file not found: $pdfPath', 'message': 'The PDF file was not found.'};
       }
       final bytes = await file.readAsBytes();
       final metadata = {
@@ -127,7 +147,7 @@ class GeoPdfService {
       return metadata;
     } catch (e) {
       logError('❌ extractMetadata error: $e', tag: 'PDF');
-      return {'success': false, 'error': e.toString()};
+      return {'success': false, 'error': e.toString(), 'message': 'The PDF could not be read: $e'};
     }
   }
 
@@ -313,7 +333,7 @@ class GeoPdfService {
     try {
       final file = File(pdfPath);
       if (!await file.exists()) {
-        return {'success': false, 'error': 'PDF file not found'};
+        return {'success': false, 'error': 'PDF file not found', 'message': 'The PDF file was not found.'};
       }
 
       final pdfBytes  = await file.readAsBytes();
@@ -327,7 +347,12 @@ class GeoPdfService {
 
       final list = await pageImages.toList();
       if (list.isEmpty) {
-        return {'success': false, 'error': 'Failed to render page $page'};
+        // Plugin printing menutup stream tanpa error bila render gagal di
+        // native (mis. bitmap terlalu besar untuk memori HP).
+        final msg = 'The PDF page could not be rendered at ${dpi ?? 200} DPI. '
+            'The page may be too large or the PDF may be protected.';
+        logError('❌ pdfToImage: no image for page $page (${dpi ?? 200} DPI)', tag: 'PDF');
+        return {'success': false, 'error': msg, 'message': msg};
       }
 
       final pageImage = list.first;
@@ -344,7 +369,7 @@ class GeoPdfService {
       };
     } catch (e, st) {
       logError('❌ pdfToImage error: $e\n$st', tag: 'PDF');
-      return {'success': false, 'error': e.toString()};
+      return {'success': false, 'error': e.toString(), 'message': 'The PDF page could not be rendered: $e'};
     }
   }
 
@@ -457,14 +482,30 @@ class GeoPdfService {
         };
       }
 
+      // Halaman sangat besar (mis. 8 x 5 m) pada DPI user menghasilkan bitmap
+      // gigabyte yang gagal dibuat → turunkan DPI sesuai ukuran halaman.
+      final requestedDpi = dpi ?? 200;
+      var effectiveDpi = requestedDpi;
+      final rawForSize = coords['_raw_content'] as String?;
+      final pageSize = rawForSize != null ? _extractMediaBox(rawForSize) : null;
+      if (pageSize != null) {
+        effectiveDpi = renderDpi(requestedDpi,
+            pageWidthPts: pageSize['width']!, pageHeightPts: pageSize['height']!);
+        if (effectiveDpi < requestedDpi) {
+          logWarn('⚠️ Halaman PDF besar (${pageSize['width']!.round()} x '
+              '${pageSize['height']!.round()} pt) → render $effectiveDpi DPI, bukan $requestedDpi',
+              tag: 'PDF');
+        }
+      }
+
       onProgress?.call(
-        'Converting PDF to overlay image at ${dpi ?? 200} DPI (Mobile Optimized)...',
+        'Converting PDF to overlay image at $effectiveDpi DPI (Mobile Optimized)...',
       );
       final overlayImage = '$outputDir/overlay.png';
       final conversion = await pdfToImage(
         pdfPath: pdfPath,
         outputPath: overlayImage,
-        dpi: dpi,
+        dpi: effectiveDpi,
       );
 
       if (conversion['success'] == false || conversion['success'] == null) {
@@ -480,9 +521,10 @@ class GeoPdfService {
         'overlay_image': overlayImage,
         'image_width':  conversion['width'],
         'image_height': conversion['height'],
+        'dpi': effectiveDpi,
         'message': 'GeoPDF converted to overlay image '
             '(${conversion["width"]}x${conversion["height"]} '
-            '@ ${dpi ?? 200} DPI - Mobile optimized)',
+            '@ $effectiveDpi DPI - Mobile optimized)',
         'image_size_mb': (await File(overlayImage).length()) / (1024 * 1024),
       };
     } catch (e, st) {

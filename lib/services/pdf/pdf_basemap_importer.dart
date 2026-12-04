@@ -113,7 +113,7 @@ class PdfBasemapImporter {
 
     if (result['success'] != true) {
       throw PdfBasemapImportException(
-          'Overlay generation failed: ${result['message']}');
+          'Overlay generation failed: ${result['message'] ?? result['error'] ?? 'unknown error'}');
     }
 
     final overlayPath = result['overlay_image'] as String?;
@@ -130,7 +130,7 @@ class PdfBasemapImporter {
       base: base,
       basemapId: basemapId,
       result: result,
-      dpi: dpi,
+      dpi: (result['dpi'] as int?) ?? dpi,
     );
   }
 }
