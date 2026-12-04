@@ -122,6 +122,14 @@ void main() {
         expect(layers.last, isA<TileLayer>());
       });
 
+      test('an old basemap migrated by the controller gets tiles from the spec', () {
+        final spec = _spec('a').withTileBasemap(tiled('a'));
+        final layers =
+            buildBasemapLayers(_overlay('a'), overlay: spec, fallback: _fallback);
+        final tiles = layers.last as TileLayer;
+        expect(tiles.key, const ValueKey('pdf-tiles-a'));
+      });
+
       test('old basemaps without a PDF copy keep the overlay only', () {
         final layers =
             buildBasemapLayers(_overlay('a'), overlay: _spec('a'), fallback: _fallback);

@@ -47,7 +47,7 @@ List<Widget> buildBasemapLayers(
       // Tile tajam dari PDF asli di atas overlay, mulai zoom di mana overlay
       // mulai buram (tasks/spec-pdf-tiles.md). Basemap lama tanpa salinan PDF
       // tetap overlay saja.
-      if (PdfTileSource.canRender(basemap)) _pdfTileLayer(basemap),
+      if (_tileBasemap(basemap, spec) case final tiled?) _pdfTileLayer(tiled),
     ];
   }
 
@@ -71,6 +71,14 @@ List<Widget> buildBasemapLayers(
       ),
     ),
   ];
+}
+
+/// Basemap sumber tile: basemap layar, atau versi hasil migrasi (C1) dari
+/// [spec] bila basemap layar belum punya salinan PDF.
+Basemap? _tileBasemap(Basemap basemap, PdfOverlaySpec? spec) {
+  if (PdfTileSource.canRender(basemap)) return basemap;
+  final migrated = spec?.basemapId == basemap.id ? spec?.tileBasemap : null;
+  return migrated != null && PdfTileSource.canRender(migrated) ? migrated : null;
 }
 
 TileLayer _pdfTileLayer(Basemap basemap) {

@@ -6,8 +6,12 @@ import 'package:flutter/painting.dart';
 import '../../models/basemap_model.dart';
 import '../../utils/app_logger.dart';
 import 'pdf_overlay.dart';
+import 'pdf_source_store.dart';
 
 typedef PdfOverlayResolver = Future<PdfOverlayResolution> Function(Basemap b);
+
+/// Basemap PDF lama → basemap dengan sumber tile, atau null (tetap overlay).
+typedef PdfTileMigrator = Future<Basemap?> Function(Basemap b);
 typedef ImageWarmUp = Future<bool> Function(ImageProvider image);
 
 /// Pesan untuk user bila overlay PDF tak bisa ditampilkan; null = tak perlu.
@@ -56,13 +60,16 @@ class PdfOverlayController extends ChangeNotifier {
   PdfOverlayController({
     PdfOverlayResolver? resolve,
     ImageWarmUp? warmUp,
+    PdfTileMigrator? migrate,
     this.onProblem,
     this.warmUpTimeout = const Duration(seconds: 30),
   })  : _resolve = resolve ?? ((b) => resolvePdfOverlay(b)),
-        _warmUp = warmUp ?? warmUpImage;
+        _warmUp = warmUp ?? warmUpImage,
+        _migrate = migrate ?? PdfSourceStore.shared.migrate;
 
   final PdfOverlayResolver _resolve;
   final ImageWarmUp _warmUp;
+  final PdfTileMigrator _migrate;
   final Duration warmUpTimeout;
 
   /// Dipanggil dengan pesan siap-tampil bila overlay gagal disiapkan.
@@ -130,6 +137,17 @@ class PdfOverlayController extends ChangeNotifier {
     logInfo('Overlay "${basemap.name}" siap dalam ${watch.elapsedMilliseconds} ms'
         '${await _fileSizeText(spec)} (decode ≤$kPdfOverlayMaxDecodePx px)',
         tag: 'BASEMAP');
+
+    // Basemap lama: setelah overlay tampil, siapkan tile tajam (salin PDF asli).
+    if (basemap.hasPdfTileSource) return;
+    Basemap? migrated;
+    try {
+      migrated = await _migrate(basemap);
+    } catch (e) {
+      logWarn('Migrasi tile PDF "${basemap.name}" gagal: $e', tag: 'BASEMAP');
+    }
+    if (_isStale(gen) || migrated == null || !migrated.hasPdfTileSource) return;
+    _set(spec.withTileBasemap(migrated), loading: false);
   }
 
   bool _isStale(int gen) => _disposed || gen != _generation;

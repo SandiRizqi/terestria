@@ -11,7 +11,7 @@ Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil
 - [x] **Checkpoint A**: emulator — `EBL_TPH_OM.pdf` tajam z19–20, berimpit, tanpa crash, offline; review user — impor ulang "EBL_tiles": label TPH tajam di zoom dekat (EBL lama di posisi sama buram), cache `tiles_pdftile_<id>_v1.db` terisi, tanpa crash. Offline tidak diuji terpisah (tile dari PDF lokal, tanpa jaringan). Review user menyusul.
 
 ## Phase 2 — Kelengkapan Android
-- [ ] T5: Migrasi basemap PDF lama (salin PDF asli bila masih ada; bila tidak, overlay saja)
+- [x] T5: Migrasi basemap PDF lama (salin PDF asli bila masih ada; bila tidak, overlay saja) — `PdfSourceStore.migrate` (salin `pdfPath` lama, baca ukuran halaman lewat renderer native, simpan; gagal → overlay saja, tidak dicoba ulang dalam sesi); `PdfOverlayController` memigrasi setelah overlay siap → `PdfOverlaySpec.tileBasemap`; 10 test baru; suite 1.252 lulus; emulator: "EBL" lama → "kini memakai tile tajam"
 - [ ] T6: Hapus basemap → cache tile + folder hilang; versi cache; Cache management
 - [ ] T7: Ketahanan & lifecycle (tutup dokumen, log error sekali, `zTileMin`)
 - [ ] **Checkpoint B**: spec §9 (Android) terbukti; test/analyze/appbundle sukses

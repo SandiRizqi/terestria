@@ -44,12 +44,26 @@ class PdfOverlaySpec {
   /// `ResizeImage(FileImage)` — decode dibatasi [kPdfOverlayMaxDecodePx].
   final ImageProvider image;
 
+  /// Basemap lama yang baru dimigrasi ke tile (spec-pdf-tiles C1): dipakai
+  /// `buildBasemapLayers` sebagai sumber tile sampai layar memuat ulang
+  /// basemap dari penyimpanan. Null = pakai basemap layar apa adanya.
+  final Basemap? tileBasemap;
+
   const PdfOverlaySpec({
     required this.basemapId,
     required this.file,
     required this.bounds,
     required this.image,
+    this.tileBasemap,
   });
+
+  PdfOverlaySpec withTileBasemap(Basemap b) => PdfOverlaySpec(
+        basemapId: basemapId,
+        file: file,
+        bounds: bounds,
+        image: image,
+        tileBasemap: b,
+      );
 }
 
 enum PdfOverlayIssue { notOverlay, invalidBounds, fileMissing }

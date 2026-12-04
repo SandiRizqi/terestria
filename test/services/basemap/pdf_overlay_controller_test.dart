@@ -81,6 +81,7 @@ void main() {
         return Future.value(PdfOverlayResolution.ready(_spec(b.id, img)));
       },
       warmUp: (_) => warmGate?.future ?? Future.value(warmResult),
+      migrate: (b) async => null,
       onProblem: problems.add,
     );
   });
@@ -175,5 +176,63 @@ void main() {
     c.addListener(() => n++);
     await c.show(_overlay('a'));
     expect(n, greaterThanOrEqualTo(2)); // loading lalu siap
+  });
+
+  group('old PDF basemaps switch to tiles (spec C1)', () {
+    late List<String> migrated;
+    late Completer<Basemap?>? migrateGate;
+    late PdfOverlayController m;
+
+    Basemap withSource(Basemap b) => b.copyWith(
+        pdfSourcePath: '/docs/basemaps/${b.id}/source.pdf',
+        pdfPageWidthPts: 2000,
+        pdfPageHeightPts: 1500);
+
+    setUp(() {
+      migrated = [];
+      migrateGate = null;
+      m = PdfOverlayController(
+        resolve: (b) async =>
+            PdfOverlayResolution.ready(_spec(b.id, images.putIfAbsent(b.id, _FakeImage.new))),
+        warmUp: (_) async => true,
+        migrate: (b) async {
+          migrated.add(b.id);
+          if (migrateGate != null) return migrateGate!.future;
+          return b.id == 'gone' ? null : withSource(b);
+        },
+      );
+    });
+
+    tearDown(() => m.dispose());
+
+    test('an old basemap is migrated after the overlay is ready and its tile basemap exposed', () async {
+      await m.show(_overlay('a'));
+      expect(migrated, ['a']);
+      expect(m.spec?.basemapId, 'a');
+      expect(m.spec?.tileBasemap?.hasPdfTileSource, isTrue);
+    });
+
+    test('a basemap that cannot be migrated keeps the overlay only', () async {
+      await m.show(_overlay('gone'));
+      expect(m.spec?.basemapId, 'gone');
+      expect(m.spec?.tileBasemap, isNull);
+    });
+
+    test('a basemap that already has a tile source is not migrated', () async {
+      await m.show(withSource(_overlay('b')));
+      expect(migrated, isEmpty);
+      expect(m.spec?.tileBasemap, isNull);
+    });
+
+    test('a migration that finishes after switching away is ignored', () async {
+      migrateGate = Completer<Basemap?>();
+      final first = m.show(_overlay('a'));
+      await pumpEventQueue();
+      expect(migrated, ['a']);
+      await m.show(_tile('osm'));
+      migrateGate!.complete(withSource(_overlay('a')));
+      await first;
+      expect(m.spec, isNull);
+    });
   });
 }
