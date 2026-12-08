@@ -22,6 +22,8 @@ import io.flutter.plugin.common.MethodChannel.Result
  * Channel: io.github.sandirizqi.terestria/raw_gnss
  *   capabilities({seconds}) → {api, hasRawMeasurements, hasCarrierPhase,
  *     adrValidRatio, hasL5, constellations[], epochs}
+ *   startRecording({dir, sessionId}) / stopRecording() / recordingStatus()
+ *     / finalizeOrphans({dir}) — sesi RINEX (RawGnssRecorder)
  * EventChannel: .../raw_gnss/satellites → {t, sats: [...]} 1 Hz (SatelliteStream)
  *
  * Error code: PERMISSION (izin lokasi presisi belum ada), LOCATION_DISABLED.
@@ -34,6 +36,7 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
 
     private val hub = GnssHub(context)
     private val main = Handler(Looper.getMainLooper())
+    private val recorder = RawGnssRecorder(hub)
 
     fun register(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
@@ -47,6 +50,44 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 if (!guard(result)) return
                 val seconds = (call.argument<Int>("seconds") ?: 15).coerceIn(3, 60)
                 probe(seconds, result)
+            }
+            "startRecording" -> {
+                if (!guard(result)) return
+                val dir = call.argument<String>("dir")
+                val id = call.argument<String>("sessionId")
+                if (dir == null || id == null || !id.matches(Regex("[A-Za-z0-9_-]+"))) {
+                    result.error("BAD_ARGS", "dir and a safe sessionId are required", null)
+                    return
+                }
+                if (recorder.isRecording) {
+                    result.error("BUSY", "A recording is already running", null)
+                    return
+                }
+                try {
+                    recorder.start(java.io.File(dir), id)
+                    result.success(recorder.status())
+                } catch (t: Throwable) {
+                    result.error("IO", t.message ?: "Could not start recording", null)
+                }
+            }
+            "stopRecording" -> try {
+                result.success(recorder.stop())
+            } catch (t: Throwable) {
+                result.error("IO", t.message ?: "Could not finish recording", null)
+            }
+            "recordingStatus" -> result.success(recorder.status())
+            "finalizeOrphans" -> {
+                val dir = call.argument<String>("dir")
+                if (dir == null) {
+                    result.error("BAD_ARGS", "dir is required", null)
+                    return
+                }
+                try {
+                    recorder.finalizeOrphans(java.io.File(dir))
+                    result.success(null)
+                } catch (t: Throwable) {
+                    result.error("IO", t.message ?: "Could not finish old recordings", null)
+                }
             }
             else -> result.notImplemented()
         }

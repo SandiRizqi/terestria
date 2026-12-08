@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../services/gps/gnss_status_model.dart';
+import '../../services/gps/raw_gnss_recordings.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/template_parts.dart';
@@ -11,6 +12,7 @@ import '../../widgets/gnss/gnss_style.dart';
 import '../../widgets/gnss/satellite_table.dart';
 import '../../widgets/gnss/skyplot.dart';
 import '../../widgets/gnss/snr_bars.dart';
+import 'raw_gnss_recordings_screen.dart';
 
 /// Layar GNSS Status (SPEC.md §3.1b), setara layar status controller GPS
 /// geodetik. Fase 1: Sky, Signal, Satellites, dan kemampuan HP di tab Base;
@@ -19,8 +21,10 @@ class GnssStatusScreen extends StatefulWidget {
   /// Sumber snapshot (default: [RawGnssService.instance]). Untuk test.
   final Stream<GnssSnapshot>? snapshots;
   final Future<RawGnssCheck> Function()? onCheck;
+  final RawGnssRecordings? recordings;
 
-  const GnssStatusScreen({super.key, this.snapshots, this.onCheck});
+  const GnssStatusScreen(
+      {super.key, this.snapshots, this.onCheck, this.recordings});
 
   @override
   State<GnssStatusScreen> createState() => _GnssStatusScreenState();
@@ -32,7 +36,13 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
   String? _error;
   final Set<String> _filter = {};
 
+  RawGnssRecordingStatus _rec = RawGnssRecordingStatus.idle;
+  Timer? _recPoll;
+  bool _recBusy = false;
+
   RawGnssService get _svc => RawGnssService.instance;
+  RawGnssRecordings get _recordings =>
+      widget.recordings ?? RawGnssRecordings.instance;
 
   @override
   void initState() {
@@ -46,12 +56,52 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
       onError: (Object e) => setState(() =>
           _error = e is RawGnssException ? e.message : 'GNSS data is unavailable.'),
     );
+    _refreshRecording();
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _recPoll?.cancel();
     super.dispose();
+  }
+
+  /// Status rekaman: dipoll 1 s selama merekam (jumlah epoch bertambah).
+  Future<void> _refreshRecording() async {
+    try {
+      final st = await _recordings.status();
+      if (!mounted) return;
+      setState(() => _rec = st);
+      _recPoll?.cancel();
+      _recPoll = st.recording
+          ? Timer(const Duration(seconds: 1), _refreshRecording)
+          : null;
+    } on RawGnssException {
+      // Plugin belum tersedia (mis. build lama) — tombol rekam tetap ada.
+    }
+  }
+
+  Future<void> _toggleRecording() async {
+    setState(() => _recBusy = true);
+    try {
+      if (_rec.recording) {
+        final s = await _recordings.stop();
+        if (mounted && s != null) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text('Saved ${s.id} (${s.epochs ?? 0} epochs).')));
+        }
+      } else {
+        await _recordings.start();
+      }
+    } on RawGnssException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _recBusy = false);
+      await _refreshRecording();
+    }
   }
 
   List<GnssSatellite> get _shown => _snap.filtered(_filter);
@@ -63,7 +113,22 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
       initialIndex: 1,
       child: Scaffold(
         backgroundColor: AppTheme.scaffoldBackground,
-        appBar: templateAppBar(context, title: 'GNSS Status'),
+        appBar: templateAppBar(context, title: 'GNSS Status', actions: [
+          TileIconButton(
+            icon: Icons.folder_open_outlined,
+            tooltip: 'Recordings',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) =>
+                    RawGnssRecordingsScreen(recordings: _recordings))),
+          ),
+          const SizedBox(width: 8),
+          TileIconButton(
+            icon: _rec.recording ? Icons.stop_circle_outlined : Icons.fiber_manual_record,
+            tooltip: _rec.recording ? 'Stop recording' : 'Record raw GNSS (RINEX)',
+            onPressed: _recBusy ? null : _toggleRecording,
+          ),
+          const SizedBox(width: 16),
+        ]),
         body: SafeArea(
           child: Column(
             children: [
@@ -123,6 +188,27 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_rec.recording)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.errorColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(children: [
+                const Icon(Icons.fiber_manual_record,
+                    size: 14, color: AppTheme.errorColor),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Recording ${_rec.sessionId ?? ''} · ${_rec.epochs} epochs'
+                    '${_rec.startedAt == null ? '' : ' · ${_elapsed(_rec.startedAt!)}'}',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ]),
+            ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -156,6 +242,12 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
         ],
       ),
     );
+  }
+
+  static String _elapsed(DateTime from) {
+    final d = DateTime.now().difference(from);
+    final m = d.inMinutes, sec = d.inSeconds % 60;
+    return '${m}m ${sec.toString().padLeft(2, '0')}s';
   }
 
   Widget _stat(String label, String value) => Expanded(

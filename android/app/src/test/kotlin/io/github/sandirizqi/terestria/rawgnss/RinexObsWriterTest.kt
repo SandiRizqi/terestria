@@ -78,4 +78,13 @@ class RinexObsWriterTest {
         assertEquals(6378137.0, xyz[0], 1e-6)
         assertEquals(0.0, xyz[1], 1e-6)
     }
+
+    @Test
+    fun headerPemulihanDariBarisEpoch() {
+        val h = RinexObsWriter.recoveryHeader(meta, "> 2026 12 08 10 00  1.0005000  0  2")
+        val lines = h.trimEnd('\n').lines()
+        assertTrue(lines.any { it.startsWith("  2026    12     8    10     0    1.0005000     GPS") })
+        listOf("G ", "R ", "E ", "C ", "J ", "I ").forEach { p -> assertTrue(p, lines.any { it.startsWith(p) && it.endsWith("SYS / # / OBS TYPES") }) }
+        assertEquals("END OF HEADER", lines.last().substring(60).trim())
+    }
 }

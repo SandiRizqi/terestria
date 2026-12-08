@@ -81,7 +81,7 @@ class RawGnssService {
           epochs: 0);
     } else {
       caps = RawGnssCapabilities.fromMap(
-          await _invoke('capabilities', {'seconds': probeSeconds}) ?? {});
+          await invokeMap('capabilities', {'seconds': probeSeconds}) ?? {});
     }
     final check = RawGnssCheck(
         caps, evaluateRawGnss(caps, isAndroid: _isAndroid), DateTime.now());
@@ -89,7 +89,8 @@ class RawGnssService {
     return check;
   }
 
-  Future<Map<dynamic, dynamic>?> _invoke(String method, [Object? args]) async {
+  /// Panggil metode native; [PlatformException] → [RawGnssException].
+  Future<Map<dynamic, dynamic>?> invokeMap(String method, [Object? args]) async {
     try {
       return await _channel.invokeMethod<Map<dynamic, dynamic>>(method, args);
     } on PlatformException catch (e) {

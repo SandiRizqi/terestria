@@ -69,11 +69,32 @@ class RinexObsWriter(private val body: Appendable) {
         /** Urutan satelit dalam epoch: G, R, E, C, J, I lalu PRN. */
         private val SAT_ORDER = compareBy<String>({ "GRECJI".indexOf(it[0]) }, { it })
 
+        /**
+         * Header untuk body `.part` yatim (app mati saat merekam): semua sistem
+         * didaftarkan dan TIME OF FIRST OBS diambil dari baris epoch pertama.
+         */
+        fun recoveryHeader(meta: Meta, firstEpochLine: String): String {
+            val w = RinexObsWriter(StringBuilder())
+            w.systemsSeen.addAll(SIGNALS.keys)
+            val p = firstEpochLine.removePrefix(">").trim().split(Regex("\\s+"))
+            if (p.size >= 6) {
+                w.firstTimeOverride = String.format(Locale.US, "%6d%6d%6d%6d%6d%13.7f     GPS",
+                    p[0].toInt(), p[1].toInt(), p[2].toInt(), p[3].toInt(), p[4].toInt(), p[5].toDouble())
+            }
+            return w.header(meta)
+        }
+
         fun line(content: String, label: String): String =
             content.take(60).padEnd(60) + label.take(20) + "\n"
     }
 
     private val systemsSeen = linkedSetOf<String>()
+
+    /** Sistem yang muncul di body (kode GPS/GLO/GAL/BDS/QZS/IRN). */
+    val systems: Set<String> get() = systemsSeen
+
+    /** TIME OF FIRST OBS hasil parse (pemulihan), menggantikan [first]. */
+    private var firstTimeOverride: String? = null
     private var first: Epoch? = null
     private var last: Epoch? = null
     var epochCount = 0
@@ -149,7 +170,7 @@ class RinexObsWriter(private val body: Appendable) {
                 sb.append(line(head + chunk.joinToString("") { " $it" }, "SYS / # / OBS TYPES"))
             }
         }
-        first?.let { sb.append(line(timeLine(it), "TIME OF FIRST OBS")) }
+        (firstTimeOverride ?: first?.let { timeLine(it) })?.let { sb.append(line(it, "TIME OF FIRST OBS")) }
         last?.let { sb.append(line(timeLine(it), "TIME OF LAST OBS")) }
         if ("GLO" in systemsSeen) {
             sb.append(line("  0", "GLONASS SLOT / FRQ #"))
