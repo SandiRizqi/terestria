@@ -9,6 +9,9 @@ import '../../models/geo_data_model.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/template_parts.dart';
 import 'dart:async';
+import 'dart:io' show Platform;
+
+import 'gnss_status_screen.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
@@ -697,6 +700,16 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                   title: 'RTK GPS',
                   subtitle: 'Connect via TCP/IP network',
                 ),
+                // Satelit, sinyal & kemampuan HP (Phone RTK, SPEC.md §3.1b)
+                if (Platform.isAndroid) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const GnssStatusScreen())),
+                    icon: const Icon(Icons.satellite_alt_outlined),
+                    label: const Text('GNSS Status'),
+                  ),
+                ],
 
                 // Emlid Connection Settings
                 if (_selectedProvider == LocationProvider.emlid) ...[
