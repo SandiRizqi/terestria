@@ -89,6 +89,10 @@ class RawGnssService {
     return check;
   }
 
+  /// Versi RTKLIB di mesin native (cek JNI termuat).
+  Future<String?> rtkVersion() async =>
+      (await invokeMap('rtkVersion'))?['version'] as String?;
+
   /// Panggil metode native; [PlatformException] → [RawGnssException].
   Future<Map<dynamic, dynamic>?> invokeMap(String method, [Object? args]) async {
     try {

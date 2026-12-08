@@ -1,0 +1,381 @@
+/*
+ * Mesin RTK Phone RTK (SPEC.md) di atas RTKLIB demo5 (rtklib/, tidak diubah).
+ *
+ * - Base: stream NTRIP client RTKLIB (stream.c) → input_rtcm3 → obs base,
+ *   ephemeris (1019/1020/1042/1046) dan posisi stasiun (1005/1006).
+ * - Rover: observasi HP per epoch dikirim dari Kotlin (RtkNative.processEpoch)
+ *   → obsd_t → rtkpos (kinematik) → solusi.
+ * - GGA rover dikirim ke caster tiap 10 s (mountpoint VRS/MAX/iMAX).
+ *
+ * Satu engine global; semua pemanggilan JNI dari satu thread Kotlin
+ * (RtkEngine.executor), dijaga mutex untuk aman.
+ */
+#include <jni.h>
+#include <pthread.h>
+#include <string.h>
+#include <math.h>
+#include "rtklib/rtklib.h"
+
+#define GGA_INTERVAL 10.0
+
+typedef struct {
+    int open;
+    rtk_t rtk;
+    rtcm_t rtcm;
+    stream_t base;
+    prcopt_t opt;
+    obsd_t baseobs[MAXOBS];
+    int nbase;
+    int sendgga;
+    gtime_t lastgga;
+    long long bytes;
+    long long bytesWindow;      /* byte sejak cek laju terakhir */
+    gtime_t rateTime;
+    double bps;
+    gtime_t msgtime[400];       /* waktu terakhir tiap jenis pesan (indeks nmsg3) */
+    uint32_t msgcount[400];
+    char err[256];
+} engine_t;
+
+static engine_t E;
+
+/* Callback UI yang wajib disediakan aplikasi RTKLIB (postpos/convrnx). */
+int showmsg(const char *format, ...) { return 0; }
+void settspan(gtime_t ts, gtime_t te) {}
+void settime(gtime_t time) {}
+static pthread_mutex_t LOCK = PTHREAD_MUTEX_INITIALIZER;
+
+static void set_phone_options(prcopt_t *o, double elmaskDeg) {
+    *o = prcopt_default;
+    o->mode = PMODE_KINEMA;
+    o->nf = 3;                       /* L1 + L2 + L5: L5/E5a/B2a = indeks 2 */
+    o->navsys = SYS_GPS | SYS_GAL | SYS_CMP | SYS_QZS; /* GLONASS: bias antar-frekuensi HP */
+    o->elmin = elmaskDeg * D2R;
+    o->sateph = EPHOPT_BRDC;
+    o->modear = ARMODE_CONT;
+    o->glomodear = 0;
+    o->bdsmodear = 1;
+    o->arfilter = 1;
+    o->minfix = 10;
+    o->maxout = 20;
+    o->ionoopt = IONOOPT_BRDC;
+    o->tropopt = TROPOPT_SAAS;
+    o->dynamics = 0;
+    o->refpos = POSOPT_RTCM;
+    o->maxtdiff = 30.0;
+    /* Pseudorange HP jauh lebih kasar dari receiver geodetik. */
+    o->eratio[0] = o->eratio[1] = o->eratio[2] = 300.0;
+    o->err[1] = 0.006;
+    o->err[2] = 0.006;
+    o->thresar[0] = 3.0;
+}
+
+static int rtcm_type(int index) {
+    if (index >= 1 && index <= 299) return index + 1000;
+    if (index >= 300 && index <= 329) return index - 300 + 4070;
+    return 0;
+}
+
+/* Baca semua byte NTRIP yang tersedia dan decode RTCM3. */
+static void poll_base(void) {
+    uint8_t buff[4096];
+    int n, i, ret;
+    gtime_t now = utc2gpst(timeget());
+
+    while ((n = strread(&E.base, buff, sizeof(buff))) > 0) {
+        E.bytes += n;
+        E.bytesWindow += n;
+        for (i = 0; i < n; i++) {
+            ret = input_rtcm3(&E.rtcm, buff[i]);
+            if (ret == 1 && E.rtcm.obsflag) {
+                int k, nb = E.rtcm.obs.n < MAXOBS ? E.rtcm.obs.n : MAXOBS;
+                for (k = 0; k < nb; k++) {
+                    E.baseobs[k] = E.rtcm.obs.data[k];
+                    E.baseobs[k].rcv = 2;
+                }
+                E.nbase = nb;
+                E.rtcm.obsflag = 0;
+            } else if (ret == 5) {
+                /* Posisi stasiun 1005/1006 = ARP (standar RTCM) → dipakai
+                 * langsung sebagai posisi base. */
+                if (norm(E.rtcm.sta.pos, 3) > 0.0) {
+                    int j;
+                    for (j = 0; j < 3; j++) E.rtk.rb[j] = E.rtcm.sta.pos[j];
+                    for (j = 3; j < 6; j++) E.rtk.rb[j] = 0.0;
+                }
+            }
+        }
+    }
+    for (i = 0; i < 400; i++) {
+        if (E.rtcm.nmsg3[i] != E.msgcount[i]) {
+            E.msgcount[i] = E.rtcm.nmsg3[i];
+            E.msgtime[i] = now;
+        }
+    }
+    if (E.rateTime.time == 0) E.rateTime = now;
+    {
+        double dt = timediff(now, E.rateTime);
+        if (dt >= 2.0) {
+            E.bps = E.bytesWindow / dt;
+            E.bytesWindow = 0;
+            E.rateTime = now;
+        }
+    }
+}
+
+static void send_gga(void) {
+    gtime_t now = utc2gpst(timeget());
+    if (!E.sendgga || E.rtk.sol.stat == SOLQ_NONE) return;
+    if (E.lastgga.time && timediff(now, E.lastgga) < GGA_INTERVAL) return;
+    strsendnmea(&E.base, &E.rtk.sol);
+    E.lastgga = now;
+}
+
+/* ---- JNI: io.github.sandirizqi.terestria.rawgnss.RtkNative ---------------- */
+
+#define JFN(name) Java_io_github_sandirizqi_terestria_rawgnss_RtkNative_##name
+
+JNIEXPORT jstring JNICALL JFN(version)(JNIEnv *env, jclass cls) {
+    char v[64];
+    snprintf(v, sizeof(v), "RTKLIB %s %s", VER_RTKLIB, PATCH_LEVEL);
+    return (*env)->NewStringUTF(env, v);
+}
+
+/** path NTRIP RTKLIB: "user:pass@host:port/mountpoint" (kosong = tanpa base). */
+JNIEXPORT jboolean JNICALL JFN(open)(JNIEnv *env, jclass cls, jstring jpath,
+                                     jdouble elmaskDeg, jboolean sendGga) {
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    int ok = 1;
+    pthread_mutex_lock(&LOCK);
+    if (E.open) {
+        strclose(&E.base);
+        rtkfree(&E.rtk);
+        free_rtcm(&E.rtcm);
+    }
+    memset(&E, 0, sizeof(E));
+    set_phone_options(&E.opt, elmaskDeg);
+    rtkinit(&E.rtk, &E.opt);
+    init_rtcm(&E.rtcm);
+    strinitcom();
+    strinit(&E.base);
+    E.sendgga = sendGga ? 1 : 0;
+    if (path[0]) {
+        strsettimeout(&E.base, 30000, 10000);
+        ok = stropen(&E.base, STR_NTRIPCLI, STR_MODE_RW, path);
+        if (!ok) snprintf(E.err, sizeof(E.err), "Could not open NTRIP stream");
+    }
+    E.open = 1;
+    pthread_mutex_unlock(&LOCK);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
+    return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL JFN(close)(JNIEnv *env, jclass cls) {
+    pthread_mutex_lock(&LOCK);
+    if (E.open) {
+        strclose(&E.base);
+        rtkfree(&E.rtk);
+        free_rtcm(&E.rtcm);
+        E.open = 0;
+    }
+    pthread_mutex_unlock(&LOCK);
+}
+
+/** Poll NTRIP tanpa epoch rover (menjaga koneksi saat belum ada data HP). */
+JNIEXPORT void JNICALL JFN(poll)(JNIEnv *env, jclass cls) {
+    pthread_mutex_lock(&LOCK);
+    if (E.open) {
+        poll_base();
+        send_gga();
+    }
+    pthread_mutex_unlock(&LOCK);
+}
+
+/*
+ * Satu epoch rover. Larik sejajar per sinyal:
+ *   sys (char 'G','R','E','C','J','I'), prn, code (RINEX "1C","5Q",…),
+ *   P (m, NaN=kosong), L (cycle, NaN), D (Hz), snr (dB-Hz), lli.
+ * Return double[16]:
+ *   0 stat(SOLQ) 1 lat 2 lon 3 h 4 sdn 5 sde 6 sdu 7 ns 8 age 9 ratio
+ *   10 gdop 11 pdop 12 hdop 13 vdop 14 baseline(m) 15 nbase
+ */
+JNIEXPORT jdoubleArray JNICALL JFN(processEpoch)(JNIEnv *env, jclass cls,
+        jint week, jdouble tow, jcharArray jsys, jintArray jprn, jobjectArray jcode,
+        jdoubleArray jP, jdoubleArray jL, jdoubleArray jD, jdoubleArray jsnr, jintArray jlli) {
+    double out[16];
+    obsd_t obs[MAXOBS * 2];
+    int n = (*env)->GetArrayLength(env, jprn), i, j, nobs = 0;
+    jchar *sys = (*env)->GetCharArrayElements(env, jsys, NULL);
+    jint *prn = (*env)->GetIntArrayElements(env, jprn, NULL);
+    jdouble *P = (*env)->GetDoubleArrayElements(env, jP, NULL);
+    jdouble *L = (*env)->GetDoubleArrayElements(env, jL, NULL);
+    jdouble *D = (*env)->GetDoubleArrayElements(env, jD, NULL);
+    jdouble *S = (*env)->GetDoubleArrayElements(env, jsnr, NULL);
+    jint *lli = (*env)->GetIntArrayElements(env, jlli, NULL);
+    gtime_t t = gpst2time(week, tow);
+
+    memset(out, 0, sizeof(out));
+    pthread_mutex_lock(&LOCK);
+    if (E.open) {
+        poll_base();
+        memset(obs, 0, sizeof(obs));
+        for (i = 0; i < n; i++) {
+            int s, sat, idx, k;
+            uint8_t code;
+            char cs[8] = {0};
+            jstring jc = (jstring)(*env)->GetObjectArrayElement(env, jcode, i);
+            const char *c = (*env)->GetStringUTFChars(env, jc, NULL);
+            strncpy(cs, c, 7);
+            (*env)->ReleaseStringUTFChars(env, jc, c);
+            (*env)->DeleteLocalRef(env, jc);
+            switch (sys[i]) {
+                case 'G': s = SYS_GPS; break;
+                case 'R': s = SYS_GLO; break;
+                case 'E': s = SYS_GAL; break;
+                case 'C': s = SYS_CMP; break;
+                case 'J': s = SYS_QZS; break;
+                case 'I': s = SYS_IRN; break;
+                default: continue;
+            }
+            if (!(sat = satno(s, prn[i]))) continue;
+            code = obs2code(cs);
+            if ((idx = code2idx(s, code)) < 0 || idx >= NFREQ) continue;
+            for (k = 0; k < nobs; k++) if (obs[k].sat == sat) break;
+            if (k == nobs) {
+                if (nobs >= MAXOBS) continue;
+                obs[nobs].time = t;
+                obs[nobs].sat = (uint8_t)sat;
+                obs[nobs].rcv = 1;
+                nobs++;
+            }
+            obs[k].code[idx] = code;
+            obs[k].P[idx] = isnan(P[i]) ? 0.0 : P[i];
+            obs[k].L[idx] = isnan(L[i]) ? 0.0 : L[i];
+            obs[k].D[idx] = (float)(isnan(D[i]) ? 0.0 : D[i]);
+            obs[k].SNR[idx] = (float)S[i];
+            obs[k].LLI[idx] = (uint8_t)lli[i];
+        }
+        /* base: epoch terbaru (umur dicek RTKLIB lewat maxtdiff) */
+        for (j = 0; j < E.nbase && nobs < MAXOBS * 2; j++) obs[nobs++] = E.baseobs[j];
+
+        if (nobs > 0) {
+            rtkpos(&E.rtk, obs, nobs, &E.rtcm.nav);
+            send_gga();
+        }
+        if (E.rtk.sol.stat != SOLQ_NONE) {
+            double pos[3], P3[9], Q[9], azel[MAXSAT * 2], dop[4];
+            int ns = 0;
+            ecef2pos(E.rtk.sol.rr, pos);
+            P3[0] = E.rtk.sol.qr[0]; P3[4] = E.rtk.sol.qr[1]; P3[8] = E.rtk.sol.qr[2];
+            P3[1] = P3[3] = E.rtk.sol.qr[3];
+            P3[5] = P3[7] = E.rtk.sol.qr[4];
+            P3[2] = P3[6] = E.rtk.sol.qr[5];
+            covenu(pos, P3, Q);
+            for (j = 0; j < MAXSAT; j++) {
+                if (!E.rtk.ssat[j].vs) continue;
+                azel[ns * 2] = E.rtk.ssat[j].azel[0];
+                azel[ns * 2 + 1] = E.rtk.ssat[j].azel[1];
+                ns++;
+            }
+            dops(ns, azel, E.opt.elmin, dop);
+            out[0] = E.rtk.sol.stat;
+            out[1] = pos[0] * R2D;
+            out[2] = pos[1] * R2D;
+            out[3] = pos[2];
+            out[4] = Q[4] > 0 ? sqrt(Q[4]) : 0; /* n */
+            out[5] = Q[0] > 0 ? sqrt(Q[0]) : 0; /* e */
+            out[6] = Q[8] > 0 ? sqrt(Q[8]) : 0; /* u */
+            out[7] = E.rtk.sol.ns;
+            out[8] = E.rtk.sol.age;
+            out[9] = E.rtk.sol.ratio;
+            out[10] = dop[0]; out[11] = dop[1]; out[12] = dop[2]; out[13] = dop[3];
+            if (norm(E.rtk.rb, 3) > 0) {
+                double d[3];
+                for (j = 0; j < 3; j++) d[j] = E.rtk.sol.rr[j] - E.rtk.rb[j];
+                out[14] = norm(d, 3);
+            }
+            out[15] = E.nbase;
+        }
+    }
+    pthread_mutex_unlock(&LOCK);
+
+    (*env)->ReleaseCharArrayElements(env, jsys, sys, JNI_ABORT);
+    (*env)->ReleaseIntArrayElements(env, jprn, prn, JNI_ABORT);
+    (*env)->ReleaseDoubleArrayElements(env, jP, P, JNI_ABORT);
+    (*env)->ReleaseDoubleArrayElements(env, jL, L, JNI_ABORT);
+    (*env)->ReleaseDoubleArrayElements(env, jD, D, JNI_ABORT);
+    (*env)->ReleaseDoubleArrayElements(env, jsnr, S, JNI_ABORT);
+    (*env)->ReleaseIntArrayElements(env, jlli, lli, JNI_ABORT);
+    {
+        jdoubleArray r = (*env)->NewDoubleArray(env, 16);
+        (*env)->SetDoubleArrayRegion(env, r, 0, 16, out);
+        return r;
+    }
+}
+
+/*
+ * Status stream & base. Return double[]:
+ *   0 ntripState(-1 error,0 close,1 wait,2 connect,3 active) 1 bytes 2 bps
+ *   3 baseLat 4 baseLon 5 baseH (0 = belum ada) 6 nbase 7 n pesan
+ *   lalu pasangan (type, umur detik) untuk tiap jenis pesan RTCM yang diterima.
+ * Pesan status teks lewat statusMessage().
+ */
+JNIEXPORT jdoubleArray JNICALL JFN(status)(JNIEnv *env, jclass cls) {
+    double out[8 + 2 * 64];
+    int n = 8, i, nm = 0;
+    char msg[MAXSTRMSG] = "";
+    gtime_t now = utc2gpst(timeget());
+    memset(out, 0, sizeof(out));
+    pthread_mutex_lock(&LOCK);
+    if (E.open) {
+        out[0] = strstat(&E.base, msg);
+        out[1] = (double)E.bytes;
+        out[2] = E.bps;
+        if (norm(E.rtk.rb, 3) > 0) {
+            double pos[3];
+            ecef2pos(E.rtk.rb, pos);
+            out[3] = pos[0] * R2D; out[4] = pos[1] * R2D; out[5] = pos[2];
+        }
+        out[6] = E.nbase;
+        for (i = 1; i < 400 && nm < 64; i++) {
+            if (!E.msgcount[i]) continue;
+            out[n++] = rtcm_type(i);
+            out[n++] = E.msgtime[i].time ? timediff(now, E.msgtime[i]) : -1;
+            nm++;
+        }
+        out[7] = nm;
+        if (msg[0]) strncpy(E.err, msg, sizeof(E.err) - 1);
+    }
+    pthread_mutex_unlock(&LOCK);
+    {
+        jdoubleArray r = (*env)->NewDoubleArray(env, n);
+        (*env)->SetDoubleArrayRegion(env, r, 0, n, out);
+        return r;
+    }
+}
+
+JNIEXPORT jstring JNICALL JFN(statusMessage)(JNIEnv *env, jclass cls) {
+    char m[256];
+    pthread_mutex_lock(&LOCK);
+    strncpy(m, E.err, sizeof(m) - 1);
+    m[sizeof(m) - 1] = '\0';
+    pthread_mutex_unlock(&LOCK);
+    return (*env)->NewStringUTF(env, m);
+}
+
+/** Satelit base pada epoch terakhir: larik nomor satelit RTKLIB → "G05" dst. */
+JNIEXPORT jobjectArray JNICALL JFN(baseSatellites)(JNIEnv *env, jclass cls) {
+    char ids[MAXOBS][8];
+    int n = 0, i;
+    jobjectArray arr;
+    pthread_mutex_lock(&LOCK);
+    for (i = 0; i < E.nbase && n < MAXOBS; i++) satno2id(E.baseobs[i].sat, ids[n++]);
+    pthread_mutex_unlock(&LOCK);
+    arr = (*env)->NewObjectArray(env, n, (*env)->FindClass(env, "java/lang/String"), NULL);
+    for (i = 0; i < n; i++) {
+        jstring s = (*env)->NewStringUTF(env, ids[i]);
+        (*env)->SetObjectArrayElement(env, arr, i, s);
+        (*env)->DeleteLocalRef(env, s);
+    }
+    return arr;
+}

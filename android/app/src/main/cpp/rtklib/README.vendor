@@ -1,0 +1,5 @@
+RTKLIB demo5 (rtklibexplorer/RTKLIB, branch demo5, commit 75a2e56, demo5 b34L)
+https://github.com/rtklibexplorer/RTKLIB
+Vendored unchanged: src/*.c, src/*.h, src/rcv/*.c. BSD 2-clause, see LICENSE.txt.
+Adjustments live in ../rtk_engine.c, never in these files.
+Not copied: src/rcv/comnav.c, src/rcv/tersus.c (not in RTKLIB's own src/CMakeLists.txt and do not compile against this rtklib.h).

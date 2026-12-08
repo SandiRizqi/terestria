@@ -79,4 +79,12 @@ void main() {
     expect(await RawGnssService(isAndroid: false).satellites().toList(),
         isEmpty);
   });
+
+  test('rtkVersion membaca versi RTKLIB dari native', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'rtkVersion');
+      return {'version': 'RTKLIB demo5 b34L'};
+    });
+    expect(await RawGnssService(isAndroid: true).rtkVersion(), 'RTKLIB demo5 b34L');
+  });
 }

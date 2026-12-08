@@ -1,0 +1,25 @@
+package io.github.sandirizqi.terestria.rawgnss
+
+/** JNI ke `librtkengine.so` (cpp/rtk_engine.c). Panggil dari satu thread. */
+object RtkNative {
+    init {
+        System.loadLibrary("rtkengine")
+    }
+
+    @JvmStatic external fun version(): String
+
+    /** [ntripPath] format RTKLIB `user:pass@host:port/mount`; kosong = tanpa base. */
+    @JvmStatic external fun open(ntripPath: String, elevationMaskDeg: Double, sendGga: Boolean): Boolean
+    @JvmStatic external fun close()
+    @JvmStatic external fun poll()
+
+    @JvmStatic external fun processEpoch(
+        week: Int, tow: Double,
+        sys: CharArray, prn: IntArray, code: Array<String>,
+        p: DoubleArray, l: DoubleArray, d: DoubleArray, snr: DoubleArray, lli: IntArray,
+    ): DoubleArray
+
+    @JvmStatic external fun status(): DoubleArray
+    @JvmStatic external fun statusMessage(): String
+    @JvmStatic external fun baseSatellites(): Array<String>
+}

@@ -13,7 +13,7 @@ Baseline (2026-12-08, `main` 12c9150): `flutter test` 1.270 lulus · `flutter an
 - [ ] **Checkpoint A** (User, HP nyata): kemampuan 2–3 HP; SNR terbuka vs kanopi; rekam 10 menit di titik diketahui → RTKLIB desktop + InaCORS → go/no-go Fase 2
 
 ## Fase 2 — RTK real-time (dirinci ulang setelah Checkpoint A)
-- [ ] T6: Vendor RTKLIB demo5 + CMake/JNI smoke + catat ukuran APK
+- [x] T6: Vendor RTKLIB demo5 + CMake/JNI smoke + catat ukuran APK — RTKLIB demo5 `75a2e56` (b34L) di `cpp/rtklib` tanpa perubahan (kecuali `rcv/comnav.c`, `rcv/tersus.c` tidak disalin: tidak ada di build resmi & tidak terkompilasi), `CMakeLists.txt` + `externalNativeBuild`, `rtk_engine.c` (JNI), `RtkNative.kt`, metode `rtkVersion` + test Dart; apk debug terbangun; `librtkengine.so` debug: arm64 1,2 MB · armv7 1,0 MB · x86 1,5 MB · x86_64 1,3 MB (APK debug 237 MB → dicek ulang di release)
 - [ ] T7: Mesin RTK (rtksvr: rover JNI + base NTRIP + GGA) → EventChannel solusi
 - [ ] T8: Profil caster + kredensial Keystore + sourcetable + mountpoint otomatis/manual + test
 - [ ] T9: `LocationProvider.rawGnss` + `TrackSource.rawGnss`, gating fix, rata-rata capture, 8 desimal, fallback + test

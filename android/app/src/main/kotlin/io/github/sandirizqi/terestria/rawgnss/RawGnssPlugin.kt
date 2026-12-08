@@ -76,6 +76,11 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 result.error("IO", t.message ?: "Could not finish recording", null)
             }
             "recordingStatus" -> result.success(recorder.status())
+            "rtkVersion" -> try {
+                result.success(mapOf("version" to RtkNative.version()))
+            } catch (t: Throwable) {
+                result.error("UNAVAILABLE", t.message ?: "RTK engine is not available", null)
+            }
             "finalizeOrphans" -> {
                 val dir = call.argument<String>("dir")
                 if (dir == null) {
