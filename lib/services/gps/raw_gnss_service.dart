@@ -1,0 +1,74 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/services.dart';
+
+import 'raw_gnss_capability.dart';
+
+/// Error dari plugin native raw GNSS. [code]: `PERMISSION`,
+/// `LOCATION_DISABLED`, `UNAVAILABLE`, atau kode lain dari RawGnssPlugin.kt.
+class RawGnssException implements Exception {
+  final String code;
+  final String message;
+  const RawGnssException(this.code, this.message);
+  @override
+  String toString() => 'RawGnssException($code): $message';
+}
+
+class RawGnssCheck {
+  final RawGnssCapabilities capabilities;
+  final RawGnssEligibility eligibility;
+  final DateTime checkedAt;
+  const RawGnssCheck(this.capabilities, this.eligibility, this.checkedAt);
+}
+
+/// Klien Dart untuk `RawGnssPlugin.kt` (Phone RTK, SPEC.md).
+class RawGnssService {
+  static const channelName = 'io.github.sandirizqi.terestria/raw_gnss';
+
+  final MethodChannel _channel;
+  final bool _isAndroid;
+
+  RawGnssService({MethodChannel? channel, bool? isAndroid})
+      : _channel = channel ?? const MethodChannel(channelName),
+        _isAndroid = isAndroid ?? Platform.isAndroid;
+
+  static final RawGnssService instance = RawGnssService();
+
+  bool get isSupportedPlatform => _isAndroid;
+
+  RawGnssCheck? _lastCheck;
+  RawGnssCheck? get lastCheck => _lastCheck;
+
+  /// Probe native [probeSeconds] detik lalu nilai kelayakan HP.
+  Future<RawGnssCheck> checkEligibility({int probeSeconds = 15}) async {
+    final RawGnssCapabilities caps;
+    if (!_isAndroid) {
+      caps = const RawGnssCapabilities(
+          api: 0,
+          hasRawMeasurements: false,
+          hasCarrierPhase: false,
+          adrValidRatio: 0,
+          hasL5: false,
+          constellations: [],
+          epochs: 0);
+    } else {
+      caps = RawGnssCapabilities.fromMap(
+          await _invoke('capabilities', {'seconds': probeSeconds}) ?? {});
+    }
+    final check = RawGnssCheck(
+        caps, evaluateRawGnss(caps, isAndroid: _isAndroid), DateTime.now());
+    _lastCheck = check;
+    return check;
+  }
+
+  Future<Map<dynamic, dynamic>?> _invoke(String method, [Object? args]) async {
+    try {
+      return await _channel.invokeMethod<Map<dynamic, dynamic>>(method, args);
+    } on PlatformException catch (e) {
+      throw RawGnssException(e.code, e.message ?? e.code);
+    } on MissingPluginException {
+      throw const RawGnssException(
+          'UNAVAILABLE', 'Raw GNSS is not available in this build.');
+    }
+  }
+}

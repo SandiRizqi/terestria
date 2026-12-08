@@ -5,7 +5,7 @@ Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil
 Baseline (2026-12-08, `main` 12c9150): `flutter test` 1.270 lulus · `flutter analyze` 0 error · 29 warning (398 issue total).
 
 ## Fase 1 — Diagnostik & perekam (tanpa RTK)
-- [ ] T1: Cek kemampuan HP (`capabilities()` + probe 15 detik, `RawGnssCapability.evaluate`) + test
+- [x] T1: Cek kemampuan HP (`capabilities()` + probe 15 detik, `RawGnssCapability.evaluate`) + test — `GnssHub` (satu pendaftaran GPS + measurement full tracking API 31+ + status), `RawGnssPlugin.capabilities` (probe ≤15 s, berhenti di 10 epoch / NOT_SUPPORTED), `evaluateRawGnss` 5 alasan + catatan L1; 14 test baru; suite 1.284 lulus; apk debug terbangun
 - [ ] T2: Stream satelit 1 Hz + `GnssStatusModel` (ringkasan konstelasi, ambang C/N0, skyplot) + test
 - [ ] T3: Layar GNSS Status — tab Skyplot, Sinyal, Satelit, Kemampuan (Android saja) + widget test 360 dp
 - [ ] T4: `GnssObsConverter` + `RinexObsWriter` (RINEX 3.04) + JUnit

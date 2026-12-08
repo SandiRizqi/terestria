@@ -83,6 +83,10 @@ class MainActivity: FlutterActivity() {
 
         // Basemap PDF per tile (tasks/spec-pdf-tiles.md)
         PdfTilesPlugin().register(flutterEngine.dartExecutor.binaryMessenger)
+
+        // Raw GNSS / Phone RTK (SPEC.md)
+        io.github.sandirizqi.terestria.rawgnss.RawGnssPlugin(applicationContext)
+            .register(flutterEngine.dartExecutor.binaryMessenger)
         
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {

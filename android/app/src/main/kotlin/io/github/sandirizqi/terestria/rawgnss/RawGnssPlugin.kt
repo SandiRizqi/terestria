@@ -1,0 +1,138 @@
+package io.github.sandirizqi.terestria.rawgnss
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.GnssMeasurement
+import android.location.GnssMeasurementsEvent
+import android.location.GnssStatus
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import io.flutter.plugin.common.MethodChannel.MethodCallHandler
+import io.flutter.plugin.common.MethodChannel.Result
+
+/**
+ * Raw GNSS untuk Phone RTK (SPEC.md).
+ *
+ * Channel: io.github.sandirizqi.terestria/raw_gnss
+ *   capabilities({seconds}) → {api, hasRawMeasurements, hasCarrierPhase,
+ *     adrValidRatio, hasL5, constellations[], epochs}
+ *
+ * Error code: PERMISSION (izin lokasi presisi belum ada), LOCATION_DISABLED.
+ */
+class RawGnssPlugin(private val context: Context) : MethodCallHandler {
+
+    companion object {
+        const val CHANNEL = "io.github.sandirizqi.terestria/raw_gnss"
+    }
+
+    private val hub = GnssHub(context)
+    private val main = Handler(Looper.getMainLooper())
+
+    fun register(messenger: BinaryMessenger) {
+        MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: Result) {
+        when (call.method) {
+            "capabilities" -> {
+                if (!guard(result)) return
+                val seconds = (call.argument<Int>("seconds") ?: 15).coerceIn(3, 60)
+                probe(seconds, result)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /** true bila izin & GPS siap; bila tidak, [result] sudah dijawab error. */
+    private fun guard(result: Result): Boolean {
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.error("PERMISSION", "Precise location permission is required", null)
+            return false
+        }
+        if (!hub.isGpsEnabled) {
+            result.error("LOCATION_DISABLED", "Turn on location (GPS) first", null)
+            return false
+        }
+        return true
+    }
+
+    /**
+     * Dengarkan measurement selama [seconds] detik (berhenti lebih awal bila
+     * sudah 10 epoch, atau langsung bila status NOT_SUPPORTED).
+     */
+    private fun probe(seconds: Int, result: Result) {
+        var epochs = 0
+        var total = 0
+        var adrValid = 0
+        var l5 = false
+        var notSupported = false
+        val cons = linkedSetOf<String>()
+        var done = false
+
+        lateinit var onEvent: (GnssMeasurementsEvent) -> Unit
+        lateinit var onStatus: (Int) -> Unit
+        lateinit var timeout: Runnable
+
+        fun finish() {
+            if (done) return
+            done = true
+            main.removeCallbacks(timeout)
+            hub.removeMeasurementListener(onEvent, onStatus)
+            result.success(
+                mapOf(
+                    "api" to Build.VERSION.SDK_INT,
+                    "hasRawMeasurements" to (!notSupported && epochs > 0),
+                    "hasCarrierPhase" to (adrValid > 0),
+                    "adrValidRatio" to (if (total == 0) 0.0 else adrValid.toDouble() / total),
+                    "hasL5" to l5,
+                    "constellations" to cons.toList(),
+                    "epochs" to epochs,
+                )
+            )
+        }
+
+        onEvent = { event ->
+            if (event.measurements.isNotEmpty()) epochs++
+            for (m in event.measurements) {
+                total++
+                if (m.accumulatedDeltaRangeState and GnssMeasurement.ADR_STATE_VALID != 0) adrValid++
+                if (m.hasCarrierFrequencyHz() && GnssCodes.isLowBand(m.carrierFrequencyHz.toDouble())) l5 = true
+                GnssCodes.constellation(m.constellationType)?.let { cons += it }
+            }
+            if (epochs >= 10) finish()
+        }
+        onStatus = { status ->
+            if (status == GnssMeasurementsEvent.Callback.STATUS_NOT_SUPPORTED) {
+                notSupported = true
+                finish()
+            }
+        }
+        timeout = Runnable { finish() }
+        hub.addMeasurementListener(onEvent, onStatus)
+        main.postDelayed(timeout, seconds * 1000L)
+    }
+}
+
+/** Pemetaan kode Android GNSS → kode teks yang dipakai Dart & RINEX. */
+object GnssCodes {
+    /** L5/E5a/B2a = 1176.45 MHz; L1/E1/B1C = 1575.42; B1I 1561.098; G1 ~1602. */
+    fun isLowBand(hz: Double): Boolean = hz < 1.3e9
+
+    fun constellation(type: Int): String? = when (type) {
+        GnssStatus.CONSTELLATION_GPS -> "GPS"
+        GnssStatus.CONSTELLATION_GLONASS -> "GLO"
+        GnssStatus.CONSTELLATION_GALILEO -> "GAL"
+        GnssStatus.CONSTELLATION_BEIDOU -> "BDS"
+        GnssStatus.CONSTELLATION_QZSS -> "QZS"
+        GnssStatus.CONSTELLATION_IRNSS -> "IRN"
+        GnssStatus.CONSTELLATION_SBAS -> "SBS"
+        else -> null
+    }
+}
