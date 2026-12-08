@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'gnss_status_model.dart';
 import 'raw_gnss_capability.dart';
+import 'rtk_solution.dart';
 
 /// Error dari plugin native raw GNSS. [code]: `PERMISSION`,
 /// `LOCATION_DISABLED`, `UNAVAILABLE`, atau kode lain dari RawGnssPlugin.kt.
@@ -30,14 +31,21 @@ class RawGnssService {
   final bool _isAndroid;
 
   static const satellitesChannelName = '$channelName/satellites';
+  static const solutionChannelName = '$channelName/solution';
 
   final EventChannel _satellitesChannel;
+  final EventChannel _solutionChannel;
 
   RawGnssService(
-      {MethodChannel? channel, EventChannel? satellitesChannel, bool? isAndroid})
+      {MethodChannel? channel,
+      EventChannel? satellitesChannel,
+      EventChannel? solutionChannel,
+      bool? isAndroid})
       : _channel = channel ?? const MethodChannel(channelName),
         _satellitesChannel =
             satellitesChannel ?? const EventChannel(satellitesChannelName),
+        _solutionChannel =
+            solutionChannel ?? const EventChannel(solutionChannelName),
         _isAndroid = isAndroid ?? Platform.isAndroid;
 
   Stream<GnssSnapshot>? _satellites;
@@ -88,6 +96,47 @@ class RawGnssService {
     _lastCheck = check;
     return check;
   }
+
+  Stream<RtkSolution>? _solutions;
+
+  /// Solusi RTK per epoch selama mesin berjalan (startRtk). Broadcast.
+  Stream<RtkSolution> solutions() {
+    if (!_isAndroid) return const Stream.empty();
+    return _solutions ??= _solutionChannel
+        .receiveBroadcastStream()
+        .map(RtkSolution.fromEvent)
+        .where((s) => s != null)
+        .cast<RtkSolution>()
+        .asBroadcastStream(onCancel: (sub) {
+      sub.cancel();
+      _solutions = null;
+    });
+  }
+
+  /// Mulai mesin RTK. Tanpa [host]/[mountpoint] = tanpa koreksi (single).
+  Future<void> startRtk({
+    String host = '',
+    int port = 2101,
+    String mountpoint = '',
+    String user = '',
+    String password = '',
+    bool sendGga = true,
+    double elevationMaskDeg = 15,
+  }) =>
+      invokeMap('startRtk', {
+        'host': host,
+        'port': port,
+        'mountpoint': mountpoint,
+        'user': user,
+        'password': password,
+        'sendGga': sendGga,
+        'elevationMaskDeg': elevationMaskDeg,
+      });
+
+  Future<void> stopRtk() => invokeMap('stopRtk');
+
+  Future<bool> rtkRunning() async =>
+      (await invokeMap('rtkRunning'))?['running'] == true;
 
   /// Versi RTKLIB di mesin native (cek JNI termuat).
   Future<String?> rtkVersion() async =>

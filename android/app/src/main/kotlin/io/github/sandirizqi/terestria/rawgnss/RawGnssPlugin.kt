@@ -24,6 +24,9 @@ import io.flutter.plugin.common.MethodChannel.Result
  *     adrValidRatio, hasL5, constellations[], epochs}
  *   startRecording({dir, sessionId}) / stopRecording() / recordingStatus()
  *     / finalizeOrphans({dir}) — sesi RINEX (RawGnssRecorder)
+ *   startRtk({host, port, mountpoint, user, password, sendGga,
+ *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
+ * EventChannel: .../raw_gnss/solution → solusi per epoch (RtkEngine)
  * EventChannel: .../raw_gnss/satellites → {t, sats: [...]} 1 Hz (SatelliteStream)
  *
  * Error code: PERMISSION (izin lokasi presisi belum ada), LOCATION_DISABLED.
@@ -37,11 +40,13 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
     private val hub = GnssHub(context)
     private val main = Handler(Looper.getMainLooper())
     private val recorder = RawGnssRecorder(hub)
+    private val rtk = RtkEngine(hub)
 
     fun register(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
         EventChannel(messenger, "$CHANNEL/satellites")
             .setStreamHandler(SatelliteStream(hub) { hasFineLocation() })
+        EventChannel(messenger, "$CHANNEL/solution").setStreamHandler(rtk)
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
@@ -76,6 +81,30 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 result.error("IO", t.message ?: "Could not finish recording", null)
             }
             "recordingStatus" -> result.success(recorder.status())
+            "startRtk" -> {
+                if (!guard(result)) return
+                try {
+                    rtk.start(
+                        RtkEngine.Config(
+                            host = call.argument<String>("host") ?: "",
+                            port = call.argument<Int>("port") ?: 2101,
+                            mountpoint = call.argument<String>("mountpoint") ?: "",
+                            user = call.argument<String>("user") ?: "",
+                            password = call.argument<String>("password") ?: "",
+                            sendGga = call.argument<Boolean>("sendGga") ?: true,
+                            elevationMaskDeg = call.argument<Double>("elevationMaskDeg") ?: 15.0,
+                        )
+                    )
+                    result.success(mapOf("running" to true))
+                } catch (t: Throwable) {
+                    result.error("RTK", t.message ?: "Could not start Phone RTK", null)
+                }
+            }
+            "stopRtk" -> {
+                rtk.stop()
+                result.success(mapOf("running" to false))
+            }
+            "rtkRunning" -> result.success(mapOf("running" to rtk.isRunning))
             "rtkVersion" -> try {
                 result.success(mapOf("version" to RtkNative.version()))
             } catch (t: Throwable) {

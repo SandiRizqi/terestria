@@ -14,7 +14,7 @@ Baseline (2026-12-08, `main` 12c9150): `flutter test` 1.270 lulus · `flutter an
 
 ## Fase 2 — RTK real-time (dirinci ulang setelah Checkpoint A)
 - [x] T6: Vendor RTKLIB demo5 + CMake/JNI smoke + catat ukuran APK — RTKLIB demo5 `75a2e56` (b34L) di `cpp/rtklib` tanpa perubahan (kecuali `rcv/comnav.c`, `rcv/tersus.c` tidak disalin: tidak ada di build resmi & tidak terkompilasi), `CMakeLists.txt` + `externalNativeBuild`, `rtk_engine.c` (JNI), `RtkNative.kt`, metode `rtkVersion` + test Dart; apk debug terbangun; `librtkengine.so` debug: arm64 1,2 MB · armv7 1,0 MB · x86 1,5 MB · x86_64 1,3 MB (APK debug 237 MB → dicek ulang di release)
-- [ ] T7: Mesin RTK (rtksvr: rover JNI + base NTRIP + GGA) → EventChannel solusi
+- [x] T7: Mesin RTK (rtksvr: rover JNI + base NTRIP + GGA) → EventChannel solusi — `RtkEngine.kt` (executor satu thread: open/poll 1 s/processEpoch; `roverArrays` buang GLONASS svid FCN, SBAS, obs kosong; `solutionEvent`), `rtk_engine.c` (opsi HP: kinematik, nf=3, GPS+GAL+BDS+QZS, eratio 300, AR kontinu; base dari 1005/1006 = ARP; GGA tiap 10 s; laju byte & umur pesan RTCM), metode `startRtk`/`stopRtk`/`rtkRunning` + EventChannel `solution`; Dart `RtkSolution` + `solutions()`/`startRtk()`; 3 JUnit + 5 test Dart baru; apk debug terbangun. Belum diuji dengan stream NTRIP nyata (butuh HP + akun)
 - [ ] T8: Profil caster + kredensial Keystore + sourcetable + mountpoint otomatis/manual + test
 - [ ] T9: `LocationProvider.rawGnss` + `TrackSource.rawGnss`, gating fix, rata-rata capture, 8 desimal, fallback + test
 - [ ] T10: Tab Solusi & Koreksi/Base + banner peta + widget test

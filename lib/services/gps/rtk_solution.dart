@@ -1,0 +1,140 @@
+import 'dart:math' as math;
+
+import 'emlid_parsers.dart' show rtklibQualityLabel;
+
+/// Satu solusi Phone RTK per epoch (event `raw_gnss/solution`, SPEC.md §3.1).
+class RtkSolution {
+  final DateTime time;
+
+  /// Kode RTKLIB: 0 none, 1 fix, 2 float, 4 dgps, 5 single.
+  final int q;
+  final double lat;
+  final double lon;
+
+  /// Tinggi elipsoid WGS84 (m).
+  final double h;
+  final double sdn;
+  final double sde;
+  final double sdu;
+  final int ns;
+  final double age;
+  final double ratio;
+  final double gdop;
+  final double pdop;
+  final double hdop;
+  final double vdop;
+  final double baselineKm;
+  final int nbase;
+  final RtkBase? base;
+  final NtripStatus ntrip;
+  final double rtcmBps;
+  final List<RtcmMessage> rtcmMsgs;
+  final Set<String> baseSats;
+
+  const RtkSolution({
+    required this.time,
+    required this.q,
+    required this.lat,
+    required this.lon,
+    required this.h,
+    this.sdn = 0,
+    this.sde = 0,
+    this.sdu = 0,
+    this.ns = 0,
+    this.age = 0,
+    this.ratio = 0,
+    this.gdop = 0,
+    this.pdop = 0,
+    this.hdop = 0,
+    this.vdop = 0,
+    this.baselineKm = 0,
+    this.nbase = 0,
+    this.base,
+    this.ntrip = const NtripStatus('off', 0, ''),
+    this.rtcmBps = 0,
+    this.rtcmMsgs = const [],
+    this.baseSats = const {},
+  });
+
+  bool get hasPosition => q != 0;
+
+  /// Label kualitas app: fix / float / dgps / autonomous (sama dengan Emlid).
+  String get qualityLabel => q == 0 ? 'none' : rtklibQualityLabel(q);
+
+  /// Akurasi horizontal (m) = √(σN² + σE²).
+  double get horizontalAccuracy => math.sqrt(sdn * sdn + sde * sde);
+
+  /// Ephemeris lewat RTCM (1019 GPS, 1020 GLO, 1042 BDS, 1044 QZS, 1046 GAL).
+  bool get hasRtcmEphemeris =>
+      rtcmMsgs.any((m) => const {1019, 1020, 1042, 1044, 1046}.contains(m.type));
+
+  static double _d(Object? v) => v is num ? v.toDouble() : 0;
+  static int _i(Object? v) => v is num ? v.toInt() : 0;
+
+  static RtkSolution? fromEvent(Object? e) {
+    if (e is! Map) return null;
+    final b = e['base'];
+    final n = e['ntrip'];
+    final msgs = e['rtcmMsgs'];
+    final sats = e['baseSats'];
+    return RtkSolution(
+      time: DateTime.fromMillisecondsSinceEpoch(_i(e['t'])),
+      q: _i(e['q']),
+      lat: _d(e['lat']),
+      lon: _d(e['lon']),
+      h: _d(e['h']),
+      sdn: _d(e['sdn']),
+      sde: _d(e['sde']),
+      sdu: _d(e['sdu']),
+      ns: _i(e['ns']),
+      age: _d(e['age']),
+      ratio: _d(e['ratio']),
+      gdop: _d(e['gdop']),
+      pdop: _d(e['pdop']),
+      hdop: _d(e['hdop']),
+      vdop: _d(e['vdop']),
+      baselineKm: _d(e['baselineKm']),
+      nbase: _i(e['nbase']),
+      base: b is Map
+          ? RtkBase(b['mountpoint'] as String?, _d(b['lat']), _d(b['lon']),
+              _d(b['h']))
+          : null,
+      ntrip: n is Map
+          ? NtripStatus('${n['state'] ?? 'off'}', _i(n['bytes']),
+              '${n['message'] ?? ''}')
+          : const NtripStatus('off', 0, ''),
+      rtcmBps: _d(e['rtcmBps']),
+      rtcmMsgs: msgs is List
+          ? [
+              for (final m in msgs)
+                if (m is Map) RtcmMessage(_i(m['type']), _d(m['age']))
+            ]
+          : const [],
+      baseSats: sats is List ? sats.map((s) => '$s').toSet() : const {},
+    );
+  }
+}
+
+class RtkBase {
+  final String? mountpoint;
+  final double lat;
+  final double lon;
+  final double h;
+  const RtkBase(this.mountpoint, this.lat, this.lon, this.h);
+}
+
+class NtripStatus {
+  /// off / waiting / connecting / streaming / error / closed
+  final String state;
+  final int bytes;
+  final String message;
+  const NtripStatus(this.state, this.bytes, this.message);
+}
+
+class RtcmMessage {
+  final int type;
+
+  /// Detik sejak terakhir diterima.
+  final double age;
+  const RtcmMessage(this.type, this.age);
+}

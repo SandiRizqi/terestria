@@ -1,0 +1,168 @@
+package io.github.sandirizqi.terestria.rawgnss
+
+import android.location.GnssMeasurementsEvent
+import android.os.Handler
+import android.os.Looper
+import io.flutter.plugin.common.EventChannel
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
+
+/**
+ * Phone RTK real-time (SPEC.md §1 butir 3): measurement HP → observasi
+ * (GnssObsConverter) → RTKLIB (RtkNative) bersama koreksi NTRIP → solusi ke
+ * EventChannel `.../raw_gnss/solution` (spec §3.1).
+ *
+ * Semua panggilan RtkNative di satu thread [exec]; event dikirim di main.
+ */
+class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
+
+    data class Config(
+        val host: String,
+        val port: Int,
+        val mountpoint: String,
+        val user: String,
+        val password: String,
+        val sendGga: Boolean,
+        val elevationMaskDeg: Double,
+    ) {
+        /** Path NTRIP RTKLIB; kosong bila tanpa caster (solusi single saja). */
+        fun ntripPath(): String =
+            if (host.isBlank() || mountpoint.isBlank()) ""
+            else "$user:$password@$host:$port/$mountpoint"
+    }
+
+    /** Larik sejajar per sinyal untuk RtkNative.processEpoch. */
+    class RoverArrays(
+        val week: Int,
+        val tow: Double,
+        val sys: CharArray,
+        val prn: IntArray,
+        val code: Array<String>,
+        val p: DoubleArray,
+        val l: DoubleArray,
+        val d: DoubleArray,
+        val snr: DoubleArray,
+        val lli: IntArray,
+    )
+
+    companion object {
+        /** Epoch converter → larik JNI. Murni, diuji JUnit. */
+        fun roverArrays(e: GnssObsConverter.Epoch): RoverArrays {
+            val rows = e.obs.mapNotNull { o ->
+                val ch = RinexObsWriter.SYS_CHAR[o.sys] ?: return@mapNotNull null
+                val code = RinexObsWriter.signalCode(o.sys, o.band) ?: return@mapNotNull null
+                if (o.sys == "GLO" && o.prn !in 1..27) return@mapNotNull null // svid FCN, bukan slot
+                if (o.pseudorange == null && o.carrierCycles == null) return@mapNotNull null
+                Triple(ch, code, o)
+            }
+            val week = Math.floorDiv(e.gpsTimeNanos, GnssObsConverter.NS_WEEK)
+            val tow = (Math.floorMod(e.gpsTimeNanos, GnssObsConverter.NS_WEEK) + e.gpsTimeFracNanos) / 1e9
+            return RoverArrays(
+                week = week.toInt(),
+                tow = tow,
+                sys = CharArray(rows.size) { rows[it].first },
+                prn = IntArray(rows.size) { rows[it].third.prn },
+                code = Array(rows.size) { rows[it].second },
+                p = DoubleArray(rows.size) { rows[it].third.pseudorange ?: Double.NaN },
+                l = DoubleArray(rows.size) { rows[it].third.carrierCycles ?: Double.NaN },
+                d = DoubleArray(rows.size) { rows[it].third.doppler ?: Double.NaN },
+                snr = DoubleArray(rows.size) { rows[it].third.cn0 },
+                lli = IntArray(rows.size) { if (rows[it].third.lossOfLock) 1 else 0 },
+            )
+        }
+
+        private val NTRIP_STATE = mapOf(-1 to "error", 0 to "closed", 1 to "waiting", 2 to "connecting", 3 to "streaming")
+
+        /** Hasil JNI (solusi + status) → map event untuk Dart. */
+        fun solutionEvent(
+            sol: DoubleArray, st: DoubleArray, message: String, baseSats: Array<String>,
+            config: Config?, timeMs: Long,
+        ): Map<String, Any?> {
+            val msgs = ArrayList<Map<String, Any>>()
+            val nm = st.getOrElse(7) { 0.0 }.toInt()
+            for (i in 0 until nm) {
+                val type = st.getOrNull(8 + i * 2) ?: break
+                val age = st.getOrNull(9 + i * 2) ?: break
+                msgs += mapOf("type" to type.toInt(), "age" to age)
+            }
+            val baseLat = st.getOrElse(3) { 0.0 }
+            val baseLon = st.getOrElse(4) { 0.0 }
+            return mapOf(
+                "t" to timeMs,
+                "q" to sol[0].toInt(),
+                "lat" to sol[1], "lon" to sol[2], "h" to sol[3],
+                "sdn" to sol[4], "sde" to sol[5], "sdu" to sol[6],
+                "ns" to sol[7].toInt(), "age" to sol[8], "ratio" to sol[9],
+                "gdop" to sol[10], "pdop" to sol[11], "hdop" to sol[12], "vdop" to sol[13],
+                "baselineKm" to sol[14] / 1000.0,
+                "nbase" to sol[15].toInt(),
+                "base" to if (baseLat == 0.0 && baseLon == 0.0) null else mapOf(
+                    "mountpoint" to config?.mountpoint,
+                    "lat" to baseLat, "lon" to baseLon, "h" to st.getOrElse(5) { 0.0 },
+                ),
+                "ntrip" to mapOf(
+                    "state" to (if (config?.ntripPath().isNullOrEmpty()) "off"
+                        else NTRIP_STATE[st.getOrElse(0) { 0.0 }.toInt()] ?: "closed"),
+                    "bytes" to st.getOrElse(1) { 0.0 }.toLong(),
+                    "message" to message,
+                ),
+                "rtcmBps" to st.getOrElse(2) { 0.0 },
+                "rtcmMsgs" to msgs,
+                "baseSats" to baseSats.toList(),
+            )
+        }
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private var exec: ScheduledExecutorService? = null
+    private var sink: EventChannel.EventSink? = null
+    private var config: Config? = null
+
+    val isRunning get() = exec != null
+
+    private val onEvent: (GnssMeasurementsEvent) -> Unit = { ev ->
+        val clock = RawGnssAdapter.clock(ev.clock)
+        val meas = ev.measurements.mapNotNull(RawGnssAdapter::meas)
+        exec?.execute { process(clock, meas) }
+    }
+
+    fun start(c: Config) {
+        stop()
+        val ex = Executors.newSingleThreadScheduledExecutor()
+        exec = ex
+        config = c
+        ex.execute { RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga) }
+        // Jaga koneksi NTRIP walau epoch HP belum mengalir.
+        ex.scheduleWithFixedDelay({ runCatching { RtkNative.poll() } }, 1, 1, TimeUnit.SECONDS)
+        hub.addMeasurementListener(onEvent)
+    }
+
+    fun stop() {
+        val ex = exec ?: return
+        hub.removeMeasurementListener(onEvent)
+        exec = null
+        ex.execute { RtkNative.close() }
+        ex.shutdown()
+        config = null
+    }
+
+    private fun process(clock: GnssObsConverter.Clock, meas: List<GnssObsConverter.Meas>) {
+        val epoch = GnssObsConverter.convert(clock, meas) ?: return
+        val a = roverArrays(epoch)
+        val sol = RtkNative.processEpoch(a.week, a.tow, a.sys, a.prn, a.code, a.p, a.l, a.d, a.snr, a.lli)
+        val ev = solutionEvent(
+            sol, RtkNative.status(), RtkNative.statusMessage(), RtkNative.baseSatellites(),
+            config, System.currentTimeMillis(),
+        )
+        main.post { sink?.success(ev) }
+    }
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+        sink = events
+    }
+
+    override fun onCancel(arguments: Any?) {
+        sink = null
+    }
+}
