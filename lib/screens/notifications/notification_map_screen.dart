@@ -1766,7 +1766,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                       height: 60,
                       child:  UserLocationMarker(
                         bearing:    _gpsBearing,
-                        isEmlidGPS: _locationService.currentProvider == LocationProvider.emlid,
+                        isEmlidGPS: _locationService.isRtkProvider,
                       ),
                     ),
                   ],

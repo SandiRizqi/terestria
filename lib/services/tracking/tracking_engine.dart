@@ -27,6 +27,7 @@ class TrackingEngine {
     DateTime Function()? now,
     Stream<GeoPoint>? phoneFeed,
     Stream<GeoPoint>? emlidFeed,
+    Stream<GeoPoint>? phoneRtkFeed,
     void Function(String text)? setNotificationText,
     Future<void> Function()? onFeedStart,
     Future<void> Function()? onFeedStop,
@@ -34,6 +35,7 @@ class TrackingEngine {
     this.restartBackoff = const Duration(seconds: 30),
   })  : _phoneFeed = phoneFeed,
         _emlidFeed = emlidFeed,
+        _phoneRtkFeed = phoneRtkFeed,
         _setNotificationText = setNotificationText,
         _onFeedStart = onFeedStart,
         _onFeedStop = onFeedStop,
@@ -53,6 +55,7 @@ class TrackingEngine {
     isServiceRunning: () => LocationServiceV2().isBackgroundServiceRunning,
     phoneFeed: LocationServiceV2().backgroundLocationStream,
     emlidFeed: LocationServiceV2().emlidLocationStream,
+    phoneRtkFeed: LocationServiceV2().phoneRtk.points,
     setNotificationText: (t) => LocationServiceV2().setTrackingNotificationText(t),
     onFeedStart: () => LocationServiceV2().startGpsLog(),
     onFeedStop: () => LocationServiceV2().stopGpsLog(),
@@ -69,6 +72,7 @@ class TrackingEngine {
   final DateTime Function() _now;
   final Stream<GeoPoint>? _phoneFeed;
   final Stream<GeoPoint>? _emlidFeed;
+  final Stream<GeoPoint>? _phoneRtkFeed;
   final void Function(String text)? _setNotificationText;
   final Future<void> Function()? _onFeedStart;
   final Future<void> Function()? _onFeedStop;
@@ -169,6 +173,10 @@ class TrackingEngine {
     final emlid = _emlidFeed;
     if (emlid != null) {
       _feedSubs.add(emlid.listen((p) => _onFix(p, TrackSource.emlid)));
+    }
+    final rtk = _phoneRtkFeed;
+    if (rtk != null) {
+      _feedSubs.add(rtk.listen((p) => _onFix(p, TrackSource.rawGnss)));
     }
   }
 

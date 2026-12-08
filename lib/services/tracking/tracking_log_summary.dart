@@ -55,7 +55,11 @@ class TrackingLogSummary {
   }
 
   static String _feedText(TrackSource src, _FeedStats? s) {
-    final label = src == TrackSource.emlid ? 'RTK' : 'HP';
+    final label = switch (src) {
+      TrackSource.emlid => 'RTK',
+      TrackSource.rawGnss => 'RTK HP',
+      TrackSource.phone => 'HP',
+    };
     if (s == null || s.count == 0) return '$label 0 fix';
     final details = [
       if (s.rejected > 0) '${s.rejected} ditolak',

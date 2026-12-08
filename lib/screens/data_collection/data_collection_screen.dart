@@ -23,6 +23,7 @@ import '../../models/basemap_model.dart';
 import '../../utils/map_center.dart';
 import '../../models/form_field_model.dart';
 import '../../services/location_service_v2.dart';
+import '../../services/gps/phone_rtk_controller.dart' show PhoneRtkState;
 import '../../services/storage_service.dart';
 import '../../services/tracking/tracking_engine.dart';
 import '../../services/tracking/tracking_session.dart';
@@ -259,6 +260,21 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // Emlid tersambung ulang otomatis → pasang ulang stream marker.
     _emlidWasConnected = _locationService.isEmlidConnected;
     _locationService.emlidStatus.addListener(_onEmlidStatusChanged);
+    _locationService.phoneRtk.status.addListener(_onPhoneRtkStatusChanged);
+  }
+
+  PhoneRtkState? _phoneRtkState;
+
+  /// Phone RTK baru jalan / berhenti → ganti stream marker.
+  void _onPhoneRtkStatusChanged() {
+    if (!mounted) return;
+    final state = _locationService.phoneRtk.status.value.state;
+    if (state == _phoneRtkState) return;
+    _phoneRtkState = state;
+    if (_locationService.currentProvider == LocationProvider.rawGnss) {
+      _startUnifiedLocationStream();
+    }
+    setState(() {});
   }
 
   void _onEmlidStatusChanged() {
@@ -1288,6 +1304,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // Hapus settings listener
     _settingsService.removeListener(_onSettingsChanged);
     _locationService.emlidStatus.removeListener(_onEmlidStatusChanged);
+    _locationService.phoneRtk.status.removeListener(_onPhoneRtkStatusChanged);
 
     // Draft yang tertunda disimpan sekarang (keluar layar sebelum debounce).
     if (_draftDebounce?.isActive ?? false) {
@@ -1444,7 +1461,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
     Stream<GeoPoint> locationStream;
 
-    if (_locationService.currentProvider == LocationProvider.emlid) {
+    if (_locationService.currentProvider == LocationProvider.rawGnss &&
+        _locationService.isRtkConnected) {
+      // Phone RTK + GPS HP digabung: marker tetap bergerak saat koreksi
+      // putus (fallback), titik RTK menang selama masih segar.
+      locationStream = _phoneRtkWithFallback();
+      logDebug('📡 ✅ Using Phone RTK location stream', tag: 'COLLECT');
+    } else if (_locationService.currentProvider == LocationProvider.emlid) {
       if (_locationService.isEmlidConnected) {
         locationStream = _locationService.trackEmlidLocation();
         logDebug('📡 ✅ Using Emlid location stream', tag: 'COLLECT');
@@ -1548,6 +1571,30 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
   }
 
+  /// Titik Phone RTK; titik GPS HP hanya diteruskan bila RTK sedang stale.
+  Stream<GeoPoint> _phoneRtkWithFallback() {
+    final rtk = _locationService.phoneRtk;
+    final phone = TrackingSessionManager.instance.recordingCount > 0
+        ? _locationService.backgroundLocationStream
+        : _locationService.trackLocation();
+    late final StreamController<GeoPoint> out;
+    final subs = <StreamSubscription<GeoPoint>>[];
+    out = StreamController<GeoPoint>(
+      onListen: () {
+        subs.add(rtk.points.listen(out.add));
+        subs.add(phone.listen((p) {
+          if (!rtk.isStreaming) out.add(p);
+        }));
+      },
+      onCancel: () async {
+        for (final s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return out.stream;
+  }
+
   void _startTracking() async {
     // 1. Check Emlid connection first
     if (_locationService.currentProvider == LocationProvider.emlid) {
@@ -1557,6 +1604,16 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         }
         return;
       }
+    }
+    if (_locationService.currentProvider == LocationProvider.rawGnss &&
+        !_locationService.isRtkConnected) {
+      showInfoFeedback(
+          context,
+          'Phone RTK is not running. Open Location Provider to start it, or '
+          'switch to Phone GPS.',
+          warning: true,
+          duration: const Duration(seconds: 5));
+      return;
     }
 
     // 1b. Penyimpanan hampir penuh → titik bisa gagal tersimpan.
@@ -1590,9 +1647,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
     // 2b. Daftarkan sesi ke manajer multi-project (guard cap + no-dup), terikat
     //     ke sumber GPS aktif agar jalur RTK tak tercampur GPS HP.
-    final source = _locationService.currentProvider == LocationProvider.emlid
-        ? TrackSource.emlid
-        : TrackSource.phone;
+    final source = switch (_locationService.currentProvider) {
+      LocationProvider.emlid => TrackSource.emlid,
+      LocationProvider.rawGnss => TrackSource.rawGnss,
+      LocationProvider.phone => TrackSource.phone,
+    };
     final startRes =
         TrackingSessionManager.instance.start(widget.project, source: source);
     if (startRes.status == StartStatus.capReached) {
@@ -1614,11 +1673,17 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         mounted) {
       showInfoFeedback(
           context,
-          existing.source == TrackSource.emlid
-              ? 'This session was recorded with RTK GPS — connect the Emlid '
-                  'receiver so new points are added.'
-              : 'This session was recorded with phone GPS — switch the '
+          switch (existing.source) {
+            TrackSource.emlid =>
+              'This session was recorded with RTK GPS — connect the Emlid '
+                  'receiver so new points are added.',
+            TrackSource.rawGnss =>
+              'This session was recorded with Phone RTK — switch the '
+                  'provider to Phone RTK so new points are added.',
+            TrackSource.phone =>
+              'This session was recorded with phone GPS — switch the '
                   'provider to Phone so new points are added.',
+          },
           warning: true,
           duration: const Duration(seconds: 5));
     }
@@ -1678,10 +1743,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     logInfo('Tracking started for "${widget.project.name}" '
         '(${_locationService.currentProvider.name})', tag: 'COLLECT');
     if (mounted) {
-      final providerName =
-          _locationService.currentProvider == LocationProvider.emlid
-              ? 'RTK GPS'
-              : 'phone GPS';
+      final providerName = switch (_locationService.currentProvider) {
+        LocationProvider.emlid => 'RTK GPS',
+        LocationProvider.rawGnss => 'Phone RTK',
+        LocationProvider.phone => 'phone GPS',
+      };
       showInfoFeedback(
           context,
           'Tracking started with $providerName. It continues with the screen '
@@ -1984,7 +2050,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     logInfo('Undo clear: ${points.length} point(s) restored', tag: 'COLLECT');
   }
 
+  bool _averaging = false;
+
   void _addCurrentPoint() async {
+    if (_averaging) return;
     // Untuk point geometry, hanya bisa add 1 point
     if (widget.project.geometryType == GeometryType.point &&
         _collectedPoints.isNotEmpty) {
@@ -1997,13 +2066,44 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // Asal titik (SPEC §3.6): mode ikuti GPS → titik dari fix GPS (dengan
     // akurasi, dicek terhadap batas project point); crosshair digeser manual
     // → titik manual berakurasi 0.
-    final capture = decidePointCapture(
+    var capture = decidePointCapture(
       followGps: _followMe,
       fix: _currentLocation,
       geometryType: widget.project.geometryType,
       minAccuracy: widget.project.minAccuracy,
       now: DateTime.now(),
     );
+    // Phone RTK: rata-rata 10 dtk dari epoch yang memenuhi syarat kualitas;
+    // mountpoint tidak diganti selama itu.
+    final rtk = _locationService.phoneRtk;
+    if (capture is GpsPointCapture &&
+        _locationService.currentProvider == LocationProvider.rawGnss &&
+        rtk.isStreaming) {
+      setState(() => _averaging = true);
+      showInfoFeedback(context, 'Averaging Phone RTK for 10 s — hold still…',
+          duration: const Duration(seconds: 10));
+      final averaged = await rtk.captureAveraged();
+      if (!mounted) return;
+      setState(() => _averaging = false);
+      if (averaged == null) {
+        HapticFeedback.heavyImpact();
+        showInfoFeedback(
+            context,
+            'No Phone RTK position met the '
+            '"${_locationService.currentFixQuality.name}" requirement in 10 s. '
+            'Point not added.',
+            warning: true,
+            duration: const Duration(seconds: 4));
+        return;
+      }
+      capture = decidePointCapture(
+        followGps: true,
+        fix: averaged,
+        geometryType: widget.project.geometryType,
+        minAccuracy: widget.project.minAccuracy,
+        now: DateTime.now(),
+      );
+    }
     switch (capture) {
       case RejectedPointCapture(:final message):
         HapticFeedback.heavyImpact();
@@ -3287,17 +3387,16 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             ),
             child: IconButton(
               icon: Icon(
-                _locationService.currentProvider == LocationProvider.emlid
+                _locationService.isRtkProvider
                     ? Icons.satellite_alt
                     : Icons.gps_fixed,
                 size: 20,
-                color:
-                    _locationService.currentProvider == LocationProvider.emlid
-                        ? (_locationService.isEmlidConnected &&
-                                _locationService.isEmlidStreaming
-                            ? Colors.blue
-                            : Colors.orange)
-                        : Colors.black87,
+                color: _locationService.isRtkProvider
+                    ? (_locationService.isRtkConnected &&
+                            _locationService.isRtkStreaming
+                        ? Colors.blue
+                        : Colors.orange)
+                    : Colors.black87,
               ),
               padding: EdgeInsets.zero,
               tooltip: 'Location Provider Settings',
@@ -3672,8 +3771,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                               height: 60,
                               child: UserLocationMarker(
                                 bearing: _bearingNotifier.value,
-                                isEmlidGPS: _locationService.currentProvider ==
-                                    LocationProvider.emlid,
+                                isEmlidGPS: _locationService.isRtkProvider,
                               ),
                             ),
                           ],
@@ -3917,7 +4015,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
 
     final loc = _currentLocation;
-    final isEmlid = _locationService.currentProvider == LocationProvider.emlid;
+    final isEmlid = _locationService.isRtkProvider;
     final acc = loc?.accuracy;
     final meetsReq =
         loc != null && _locationService.pointMeetsCurrentRequirement(loc);
@@ -3950,7 +4048,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             : Colors.grey.shade700;
 
     final quality = isEmlid
-        ? 'RTK ${(loc?.fixQuality ?? (_locationService.isEmlidConnected ? '…' : 'OFF')).toUpperCase()}'
+        ? '${_locationService.currentProvider == LocationProvider.rawGnss ? 'Phone RTK' : 'RTK'} '
+            '${(loc?.fixQuality ?? (_locationService.isRtkConnected ? '…' : 'OFF')).toUpperCase()}'
         : 'Phone GPS';
     final qualityColor = isEmlid
         ? (loc?.fixQuality != null

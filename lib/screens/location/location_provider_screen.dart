@@ -12,6 +12,9 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'gnss_status_screen.dart';
+import '../../services/gps/ntrip_caster.dart';
+import '../../services/gps/raw_gnss_service.dart';
+import '../../widgets/gnss/phone_rtk_settings_card.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
@@ -45,6 +48,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
   String? _satelliteCount;
   StreamSubscription<GeoPoint>? _locationSubscription;
   StreamSubscription<String>? _consoleSubscription;
+  final _phoneRtkKey = GlobalKey<PhoneRtkSettingsCardState>();
+  final _casterStore = NtripCasterStore();
+  ({double lat, double lon})? _roughPosition;
 
   @override
   void initState() {
@@ -67,9 +73,22 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     });
   }
 
+  /// Posisi kasar untuk jarak mountpoint Phone RTK (tanpa menunggu).
+  void _loadRoughPosition() {
+    if (_roughPosition != null || !Platform.isAndroid) return;
+    _locationService.getCurrentLocation().then((p) {
+      if (p != null && mounted) {
+        setState(() => _roughPosition = (lat: p.latitude, lon: p.longitude));
+      }
+    }).catchError((_) {});
+  }
+
   Future<void> _loadSavedSettings() async {
     // Load saved location settings
     await _locationService.loadLocationSettings();
+    if (_locationService.currentProvider == LocationProvider.rawGnss) {
+      _loadRoughPosition();
+    }
 
     // Load Emlid connection settings
     final savedEmlidSettings =
@@ -326,9 +345,50 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
 
     // Sesi multi-project terikat sumber GPS saat Start. Ganti provider saat
     // ada sesi merekam dari sumber lama → sesi itu berhenti menerima titik.
-    final newSource = _selectedProvider == LocationProvider.emlid
-        ? TrackSource.emlid
-        : TrackSource.phone;
+    // Phone RTK: HP tanpa raw GNSS / carrier phase ditolak dengan alasan.
+    if (_selectedProvider == LocationProvider.rawGnss) {
+      final card = _phoneRtkKey.currentState;
+      var check = card?.check ?? RawGnssService.instance.lastCheck;
+      if (check == null) {
+        _showSuccess('Checking this phone for Phone RTK (about 15 s)…');
+        try {
+          check = await RawGnssService.instance.checkEligibility();
+        } on RawGnssException catch (e) {
+          _showError(e.message);
+          return;
+        }
+        if (!mounted) return;
+      }
+      if (!check.eligibility.eligible) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Phone RTK is not available'),
+            content: Text(check!.eligibility.message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+      try {
+        await card?.save();
+      } catch (e) {
+        _showError(loggedErrorMessage('Could not save the caster', e, tag: 'GPS'));
+        return;
+      }
+      if (!mounted) return;
+    }
+
+    final newSource = switch (_selectedProvider) {
+      LocationProvider.emlid => TrackSource.emlid,
+      LocationProvider.rawGnss => TrackSource.rawGnss,
+      LocationProvider.phone => TrackSource.phone,
+    };
     final warning = providerSwitchWarningText(
         TrackingSessionManager.instance.recordingOnOtherSource(newSource));
     if (warning != null) {
@@ -700,6 +760,25 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                   title: 'RTK GPS',
                   subtitle: 'Connect via TCP/IP network',
                 ),
+                if (Platform.isAndroid) ...[
+                  const SizedBox(height: 12),
+                  _buildProviderCard(
+                    provider: LocationProvider.rawGnss,
+                    icon: Icons.settings_input_antenna,
+                    title: 'Phone RTK',
+                    subtitle: 'Phone raw GNSS + NTRIP corrections (InaCORS)',
+                  ),
+                ],
+                if (_selectedProvider == LocationProvider.rawGnss) ...[
+                  const SizedBox(height: 16),
+                  PhoneRtkSettingsCard(
+                    key: _phoneRtkKey,
+                    store: _casterStore,
+                    onCheck: () => RawGnssService.instance.checkEligibility(),
+                    initialCheck: RawGnssService.instance.lastCheck,
+                    position: _roughPosition,
+                  ),
+                ],
                 // Satelit, sinyal & kemampuan HP (Phone RTK, SPEC.md §3.1b)
                 if (Platform.isAndroid) ...[
                   const SizedBox(height: 12),
@@ -1266,8 +1345,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
         setState(() {
           _selectedProvider = provider;
         });
-        // Reset connection if switching FROM emlid TO phone
-        if (provider == LocationProvider.phone && _isConnected) {
+        if (provider == LocationProvider.rawGnss) _loadRoughPosition();
+        // Reset connection if switching away from Emlid
+        if (provider != LocationProvider.emlid && _isConnected) {
           await _disconnectFromEmlid();
         }
       },

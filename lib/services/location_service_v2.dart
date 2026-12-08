@@ -13,6 +13,7 @@ import 'background/permission_service.dart';
 import 'background/background_tracking_service.dart';
 import 'background/phone_gps_service.dart';
 import 'gps/emlid_parsers.dart';
+import 'gps/phone_rtk_controller.dart';
 import 'gps_logger_service.dart';
 import 'gps_settings_service.dart';
 import 'crashlytics_service.dart';
@@ -20,7 +21,9 @@ import '../utils/app_logger.dart';
 import '../config/location_config.dart';
 
 // Enums untuk Location Provider
-enum LocationProvider { phone, emlid }
+/// Urutan nilai disimpan sebagai index di prefs — tambah di akhir saja.
+/// rawGnss = Phone RTK (RTKLIB di HP + koreksi NTRIP).
+enum LocationProvider { phone, emlid, rawGnss }
 enum CoordinateFormat { nmea, llh, xyz }
 enum FixQuality { any, autonomous, float, fix }
 
@@ -148,6 +151,30 @@ class LocationServiceV2 {
   bool get isEmlidConnected => _isEmlidConnected;
   DateTime? get lastEmlidDataTime => _lastEmlidDataTime;
   
+  final PhoneRtkController phoneRtk = PhoneRtkController.instance;
+
+  /// Provider sumber RTK (Emlid atau Phone RTK), bukan GPS HP biasa.
+  bool get isRtkProvider => _currentProvider != LocationProvider.phone;
+
+  /// Sumber RTK aktif tersambung (Emlid: socket; Phone RTK: mesin jalan).
+  bool get isRtkConnected => switch (_currentProvider) {
+        LocationProvider.emlid => _isEmlidConnected,
+        LocationProvider.rawGnss => phoneRtk.isRunning,
+        LocationProvider.phone => false,
+      };
+
+  bool get isRtkStreaming => switch (_currentProvider) {
+        LocationProvider.emlid => isEmlidStreaming,
+        LocationProvider.rawGnss => phoneRtk.isStreaming,
+        LocationProvider.phone => false,
+      };
+
+  /// Stream titik dari sumber RTK aktif (Emlid atau Phone RTK).
+  Stream<GeoPoint> trackRtkLocation() =>
+      _currentProvider == LocationProvider.rawGnss
+          ? phoneRtk.points
+          : trackEmlidLocation();
+
   bool get isEmlidStreaming {
     if (!_isEmlidConnected || _lastEmlidDataTime == null) return false;
     return DateTime.now().difference(_lastEmlidDataTime!).inSeconds <
@@ -157,8 +184,7 @@ class LocationServiceV2 {
   /// True bila provider Emlid dipilih TAPI datanya tidak streaming (stale /
   /// belum konek). Saat ini sistem otomatis fallback ke GPS phone.
   bool get _shouldFallbackToPhone =>
-      _currentProvider == LocationProvider.emlid &&
-      (!_isEmlidConnected || !isEmlidStreaming);
+      isRtkProvider && (!isRtkConnected || !isRtkStreaming);
   
   // ============================================================================
   // INITIALIZATION
@@ -235,9 +261,14 @@ Future<bool> initialize({bool requestBackground = true}) async {
     logDebug('✅ Settings loaded');
     logDebug('✅ LocationService initialized successfully');
 
-    if (_currentProvider == LocationProvider.phone) {
+    // GPS HP juga jalan untuk Phone RTK: posisi awal pemilihan mountpoint
+    // dan fallback saat koreksi putus.
+    if (_currentProvider != LocationProvider.emlid) {
       await _phoneGps.startTracking();
       logDebug('✅ Started foreground GPS tracking');
+    }
+    if (_currentProvider == LocationProvider.rawGnss) {
+      unawaited(_startPhoneRtk());
     }
 
 
@@ -307,8 +338,12 @@ Future<bool> initialize({bool requestBackground = true}) async {
     }
 
     // Provider Emlid tapi stale/terputus → fallback otomatis ke GPS phone.
+    if (_currentProvider == LocationProvider.rawGnss) {
+      final p = phoneRtk.lastRecordablePoint;
+      if (p != null) return p;
+    }
     if (_shouldFallbackToPhone) {
-      logDebug('⚠️ Emlid stale/terputus — fallback getCurrentLocation ke phone GPS');
+      logDebug('⚠️ RTK stale/terputus — fallback getCurrentLocation ke phone GPS');
     }
 
     // Use phone GPS — lampirkan tier kualitas berbasis akurasi supaya gating
@@ -340,10 +375,8 @@ Future<bool> initialize({bool requestBackground = true}) async {
 
   /// Get continuous location stream based on active provider
   Stream<GeoPoint> getActiveLocationStream() {
-    if (_currentProvider == LocationProvider.emlid &&
-        _isEmlidConnected &&
-        isEmlidStreaming) {
-      return trackEmlidLocation();
+    if (isRtkProvider && isRtkConnected && isRtkStreaming) {
+      return trackRtkLocation();
     }
     // Provider Emlid tapi stale/terputus → fallback otomatis ke GPS phone
     // supaya posisi tidak beku saat Emlid berhenti mengirim data.
@@ -371,7 +404,7 @@ Future<bool> initialize({bool requestBackground = true}) async {
   /// Restart tracking aktif agar setelan GPS baru (pipeline & interval) langsung
   /// dipakai — foreground selalu, background hanya bila sedang berjalan.
   Future<void> restartTracking() async {
-    if (_currentProvider == LocationProvider.phone) {
+    if (_currentProvider != LocationProvider.emlid) {
       await _phoneGps.stopTracking();
       await _phoneGps.startTracking();
     }
@@ -501,10 +534,20 @@ Future<bool> initialize({bool requestBackground = true}) async {
     required LocationProvider provider,
     required FixQuality requiredFixQuality,
   }) async {
+    final wasRtk = _currentProvider == LocationProvider.rawGnss;
     _currentProvider = provider;
     _requiredFixQuality = requiredFixQuality;
+    phoneRtk.required = requiredFixQuality;
     _publishEmlidStatus();
     await _saveLocationSettings();
+    if (provider == LocationProvider.rawGnss) {
+      if (!wasRtk) {
+        await _phoneGps.startTracking();
+        await _startPhoneRtk();
+      }
+    } else if (wasRtk) {
+      await phoneRtk.stop();
+    }
     logDebug('📍 Provider set to: ${provider.name}, Quality: ${requiredFixQuality.name}');
   }
   
@@ -513,7 +556,12 @@ Future<bool> initialize({bool requestBackground = true}) async {
       final prefs = await SharedPreferences.getInstance();
       
       final providerIndex = prefs.getInt('location_provider') ?? 0;
-      _currentProvider = LocationProvider.values[providerIndex];
+      _currentProvider = providerIndex < LocationProvider.values.length
+          ? LocationProvider.values[providerIndex]
+          : LocationProvider.phone;
+      if (_currentProvider == LocationProvider.rawGnss && !Platform.isAndroid) {
+        _currentProvider = LocationProvider.phone;
+      }
       
       final fixQualityIndex = prefs.getInt('fix_quality') ?? 0;
       _requiredFixQuality = FixQuality.values[fixQualityIndex];
@@ -527,6 +575,22 @@ Future<bool> initialize({bool requestBackground = true}) async {
     }
   }
   
+  /// Mulai Phone RTK dengan posisi GPS HP terakhir sebagai acuan mountpoint.
+  /// Gagal (tidak layak / caster menolak) → tetap jalan dengan GPS HP.
+  Future<void> _startPhoneRtk() async {
+    try {
+      GeoPoint? seed;
+      try {
+        seed = await _phoneGps
+            .getCurrentLocation()
+            .timeout(const Duration(seconds: 10));
+      } catch (_) {}
+      await phoneRtk.start(requiredQuality: _requiredFixQuality, seed: seed);
+    } catch (e) {
+      logWarn('Phone RTK could not start: $e — using phone GPS', tag: 'RTK');
+    }
+  }
+
   Future<void> _saveLocationSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();

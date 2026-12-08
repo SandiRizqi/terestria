@@ -18,7 +18,8 @@ enum SessionState {
 
 /// Sumber GPS yang merekam sebuah sesi. Diikat saat Start agar jalur RTK tak
 /// tercampur titik GPS HP (dan sebaliknya).
-enum TrackSource { phone, emlid }
+/// rawGnss = Phone RTK. Disimpan per nama — tambah di akhir saja.
+enum TrackSource { phone, emlid, rawGnss }
 
 /// Satu sesi tracking untuk sebuah project. Menyimpan titik yang direkam
 /// SEJAK [startedAt] dari sumber [source].

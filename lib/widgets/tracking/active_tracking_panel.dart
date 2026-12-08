@@ -566,10 +566,14 @@ class _SessionCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 _Metric(
-                  icon: s.source == TrackSource.emlid
-                      ? Icons.satellite_alt_outlined
-                      : Icons.smartphone,
-                  text: s.source == TrackSource.emlid ? 'RTK' : 'Phone GPS',
+                  icon: s.source == TrackSource.phone
+                      ? Icons.smartphone
+                      : Icons.satellite_alt_outlined,
+                  text: switch (s.source) {
+                    TrackSource.emlid => 'RTK',
+                    TrackSource.rawGnss => 'Phone RTK',
+                    TrackSource.phone => 'Phone GPS',
+                  },
                 ),
                 _Metric(icon: Icons.scatter_plot_outlined, text: '${s.pointCount} point${s.pointCount == 1 ? '' : 's'}'),
                 _Metric(
