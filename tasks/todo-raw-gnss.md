@@ -1,0 +1,24 @@
+# Todo: Location Provider "Phone RTK" (Raw GNSS + InaCORS)
+
+Plan: [plan-raw-gnss.md](plan-raw-gnss.md) · Spec: [../SPEC.md](../SPEC.md).
+Satu task = satu commit. Setelah selesai: tandai `[x]` dan tulis ringkasan hasil + jumlah test.
+Baseline (2026-12-08, `main` 12c9150): `flutter test` 1.270 lulus · `flutter analyze` 0 error · 29 warning (398 issue total).
+
+## Fase 1 — Diagnostik & perekam (tanpa RTK)
+- [ ] T1: Cek kemampuan HP (`capabilities()` + probe 15 detik, `RawGnssCapability.evaluate`) + test
+- [ ] T2: Stream satelit 1 Hz + `GnssStatusModel` (ringkasan konstelasi, ambang C/N0, skyplot) + test
+- [ ] T3: Layar GNSS Status — tab Skyplot, Sinyal, Satelit, Kemampuan (Android saja) + widget test 360 dp
+- [ ] T4: `GnssObsConverter` + `RinexObsWriter` (RINEX 3.04) + JUnit
+- [ ] T5: Sesi rekam: start/stop, daftar, Share/Delete, pembersihan 30 hari + test
+- [ ] **Checkpoint A** (User, HP nyata): kemampuan 2–3 HP; SNR terbuka vs kanopi; rekam 10 menit di titik diketahui → RTKLIB desktop + InaCORS → go/no-go Fase 2
+
+## Fase 2 — RTK real-time (dirinci ulang setelah Checkpoint A)
+- [ ] T6: Vendor RTKLIB demo5 + CMake/JNI smoke + catat ukuran APK
+- [ ] T7: Mesin RTK (rtksvr: rover JNI + base NTRIP + GGA) → EventChannel solusi
+- [ ] T8: Profil caster + kredensial Keystore + sourcetable + mountpoint otomatis/manual + test
+- [ ] T9: `LocationProvider.rawGnss` + `TrackSource.rawGnss`, gating fix, rata-rata capture, 8 desimal, fallback + test
+- [ ] T10: Tab Solusi & Koreksi/Base + banner peta + widget test
+- [ ] **Checkpoint B** (User, lapangan): Fix/Float terbuka vs kanopi vs Emlid; tracking; offline → online
+
+## Fase 3 — PPK server
+- [ ] Plan terpisah; persetujuan Sandi & Popo sebelum mulai

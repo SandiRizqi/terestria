@@ -1,373 +1,200 @@
-# SPEC — Form & Aturan Project: Tipe Field Baru, Builder Web Interaktif, Akurasi Minimum, Kombinasi Unik
+# SPEC — Location Provider "Phone RTK" (Raw GNSS + InaCORS)
 
-> Status: **disetujui user (2026-10-01)**; diperinci saat menyusun plan (builder web, cara ambil titik GPS) · Tanggal: 2026-10-01
-> Repo: **terestria** (Flutter, package `geoform_app`) + **gis-backend** (Django, app `mobile`) + **gis-dashboard** (Next.js 13, `components/mobilesurveyproject`).
-> Spec sebelumnya (Style per Feature + Tap Langsung, beserta revisi 2026-10-01) diarsip di `tasks/spec-feature-style.md`.
+> Status: **draft, menunggu persetujuan user** · Tanggal: 2026-12-08
+> Repo: **terestria** (Flutter, package `geoform_app`, Android) + **gis-backend** (Django, untuk Fase 3).
+> Spec sebelumnya (Form & Aturan Project) diarsip di `tasks/spec-form-rules.md`.
 
 ## 1. Objective
 
-**Siapa:**
-- pembuat project, di HP atau web dashboard;
-- surveyor yang mengisi data di HP;
-- pemeriksa yang melihat dan mengoreksi data di web.
+**Siapa:** surveyor yang mengambil data di HP Android tanpa receiver RTK eksternal.
 
 **Masalah sekarang:**
-1. Hanya ada 7 tipe field: teks satu baris, angka, desimal, tanggal, dropdown (pilih satu), checkbox, dan foto. Belum ada pilihan lebih dari satu jawaban, catatan panjang, jam, atau penilaian.
-2. Angka tidak punya batas, jadi salah ketik (mis. diameter 1500 cm) tetap tersimpan. `defaultValue` ada di model, tetapi tidak bisa diatur dan tidak dipakai form.
-3. Web dashboard belum punya builder project:
-   - dialog project (`MobileSurveyDashboard.tsx`) hanya bisa mengubah nama, deskripsi, dan collector;
-   - daftar field hanya pratinjau baca-saja;
-   - project baru tidak bisa dibuat dari web;
-   - builder lama `CreateEditDialog.tsx` (tanpa urutan, tanpa `decimal`/`checkbox`) tidak terpasang di mana pun.
-4. Akurasi GPS hanya diatur global per HP (Settings, 5–200 m). Project yang butuh data presisi tidak bisa menuntut batas sendiri.
-5. Tidak ada pencegahan data ganda, mis. TPH yang sama tercatat dua kali.
-6. Celah yang ditemukan saat survei kode:
-   - field `decimal` berubah menjadi `text` saat project diambil dari cloud (`cloud_project_dialog.dart`) atau dari template (`project_template_service.dart`);
-   - "Edit Attributes" dan popup peta di web mengedit semua isian sebagai teks, sehingga angka dan centang tersimpan ulang sebagai string;
-   - app yang tidak mengenal sebuah tipe membacanya sebagai `text`; bila form project disimpan ulang dari app itu, tipe aslinya hilang.
+- Provider **Phone** memakai posisi jadi dari Android (`geolocator`). Akurasinya 1–5 m di area terbuka, dan lebih buruk lagi di bawah kanopi.
+- Provider **Emlid** akurat, tetapi butuh receiver eksternal.
+- Developer option *Force full GNSS measurements* tidak berpengaruh ke app, karena app tidak membaca data mentah GNSS.
 
-**Yang dibangun:**
-- **A. Tipe field & aturan isian.**
-  - 5 tipe baru: teks panjang, pilihan ganda, waktu, tanggal & waktu, skala 1–5.
-  - Batas min/maks + satuan untuk angka dan desimal.
-  - Nilai default.
-  - Didukung penuh di HP, server, dan web.
-- **B. Builder project web interaktif.**
-  - Project baru bisa dibuat dari web, dan form project yang ada bisa diedit.
-  - Kartu field bisa diseret untuk mengurutkan, dibuka-tutup, dan disalin.
-  - Kesalahan langsung tampil.
-  - Ada pratinjau form seperti di HP.
-- **C. Akurasi minimum per project** (`min_accuracy`).
-- **D. Kombinasi unik per project** (`unique_fields`), mis. WERKS + BLOCK_NAME + NO_TPH.
-- **Perbaikan celah** di poin 6.
+**Yang dibangun:** provider ketiga, **Phone RTK** (`LocationProvider.rawGnss`).
+1. **Cek kemampuan HP.** Provider bisa dipilih hanya bila HP mengirim *carrier phase* (ADR). Bila tidak, app menolak dan menjelaskan alasannya: HP tidak mendukung, Android terlalu lama, atau L1 saja.
+2. **Rekam data mentah GNSS.** Selama provider aktif, `GnssMeasurement` dan navigation message direkam per sesi ke file RINEX di HP, lengkap dengan full tracking (Android 12+).
+3. **RTK real-time saat online.**
+   - NTRIP client mengambil koreksi RTCM3 dari caster (InaCORS, atau caster lain yang dikonfigurasi).
+   - RTKLIB (C, lewat NDK) menghitung posisi.
+   - Hasilnya menjadi `GeoPoint` dengan `fixQuality` fix/float/dgps/autonomous, seperti Emlid. Filter **Required fix quality** ikut berlaku.
+4. **Saat offline:** posisi memakai solusi single/SPP dari RTKLIB, dengan fallback ke GPS HP. Data mentah tetap direkam.
+5. **PPK di server setelah sync (Fase 3).**
+   - File data mentah sesi di-upload.
+   - Server mengunduh RINEX InaCORS terdekat dan menjalankan RTKLIB.
+   - Server menghitung koordinat terkoreksi untuk tiap titik berdasarkan timestamp.
+   - Hasil disimpan **terpisah**; koordinat asli tidak ditimpa (lihat Boundaries).
 
-### Keputusan user (2026-10-01)
+### Keputusan user (2026-12-08)
 | Aspek | Keputusan |
 |---|---|
-| Tipe baru | Pilihan ganda, teks panjang, waktu & tanggal-waktu, skala 1–5. Tanpa tipe lanjutan (tanda tangan, beberapa field foto, teks petunjuk). |
-| Aturan isian | Min/maks + satuan (angka/desimal) dan nilai default. |
-| Web dashboard | Didukung penuh: builder menawarkan semua tipe, dan edit atribut memakai input sesuai tipe. |
-| Builder web | Drag & drop urutan, pratinjau form langsung, kartu lipat + duplikat, validasi langsung. |
-| Akurasi — project point | Titik GPS di luar batas ditolak saat diambil, dengan peringatan. Server juga menolak push. |
-| Akurasi — tracking line/polygon | Dinilai dari rata-rata akurasi setelah tracking selesai. Boleh disimpan di HP dengan peringatan; server menolak push sampai titik yang buruk dihapus dan rata-ratanya memenuhi batas. |
-| Titik gambar manual | Akurasi disimpan 0, jadi otomatis lolos. |
-| Kombinasi unik | Abaikan huruf besar/kecil dan spasi. HP menolak simpan bila record lokal dengan kombinasi sama sudah ada; server menolak push duplikat. |
+| Pendekatan | Cara B: RTKLIB di dalam Terestria sebagai provider baru (bukan app eksternal + mock location). |
+| Koreksi data offline | PPK **di server setelah sync**. |
+| HP tanpa carrier phase | Provider tetap tampil, tapi menolak saat dipilih + menjelaskan alasannya. |
+| Akun InaCORS | **Sudah ada** (2026-12-08). Caster default `nrtk.big.go.id:2001`. Kredensial diisi user langsung di HP, tidak pernah lewat chat/repo. Pengaturan caster tetap generik (bisa base estate / caster lain). |
 
 ### Asumsi (koreksi sebelum disetujui)
-1. **Satu spec, dikerjakan bertahap:** A → C/D → B. Tiap fase bisa dipakai sendiri.
-2. **Pilihan ganda disimpan sebagai teks** `"A; B"` (urut sesuai daftar opsi), bukan array.
-   - Alasannya: banyak bagian web menganggap array = foto, dan app versi lama tetap bisa menampilkan teks.
-   - Konsekuensinya: opsi pilihan ganda tidak boleh mengandung `;`.
-3. **Skala tetap 1–5**, tidak bisa diatur.
-4. **Nilai default hanya untuk record baru.** Urutan prioritas: draft → nilai yang di-pin → default → kosong. Tanggal, waktu, dan tanggal-waktu punya pilihan "saat form dibuka".
-5. **Min/maks hanya untuk angka dan desimal**, tidak untuk tanggal. Satuan hanya untuk tampilan: nilainya tidak berubah, dan nama kolom ekspor tidak ikut berubah.
-6. **Rata-rata akurasi line/polygon hanya dari titik GPS** (akurasi > 0). Titik manual (akurasi 0) tidak ikut dirata-rata, supaya menambah titik manual tidak bisa "menurunkan" rata-rata. Feature yang seluruhnya manual otomatis lolos.
-7. **Memindah vertex di editor geometri tetap menyimpan akurasi asalnya;** vertex baru yang ditambahkan manual = 0. Rata-rata hanya bisa diperbaiki dengan menghapus titik yang buruk atau mengambil ulang.
-8. **Batas project tidak mengubah Settings HP.** Pipeline GPS global (`maxAccuracyMeters`) tetap seperti sekarang. Batas project dicek saat titik dimasukkan ke project dan saat simpan/push.
-9. **Kombinasi unik berlaku per project.**
-   - Record terhapus diabaikan, dan record itu sendiri tidak dihitung.
-   - Field yang masuk kombinasi unik otomatis wajib diisi.
-   - Semua tipe boleh dipakai kecuali foto dan teks panjang.
-10. **Data lama yang sudah duplikat** saat aturan dipasang dibiarkan. Record lama tetap bisa diedit selama kombinasinya tidak diubah. Yang ditolak: record baru, atau perubahan yang membuat kombinasinya sama dengan record lain.
-11. **Aturan akurasi dan unik berlaku untuk semua penulisan ke server:** push dari HP, `bulk_sync`, dan edit dari web. Pengecualian:
-    - edit web yang tidak mengubah titik tidak dicek akurasinya;
-    - edit yang tidak mengubah field kunci tidak dicek uniknya.
-12. **Pratinjau form di web** meniru tampilan dan perilaku dasar form HP, bukan render yang identik per piksel. Pratinjau memakai komponen input yang sama dengan edit atribut di web.
-13. **Tanpa dependency baru.** Drag & drop memakai `framer-motion` yang sudah terpasang; app memakai widget Flutter bawaan.
-14. **Builder web untuk project yang sudah punya data:**
-    - tipe geometri tidak bisa diubah, seperti sekarang;
-    - mengganti label, mengganti tipe, atau menghapus field memunculkan peringatan di kartu, karena nilai di record lama tidak ikut dipindahkan;
-    - peringatan ini tidak memblokir simpan.
+1. **Hanya Android.** iOS tidak membuka data mentah GNSS, jadi provider disembunyikan di iOS.
+2. **Minimum Android 7 (API 24)** untuk raw measurement. Full tracking otomatis hanya di Android 12+ (API 31). Di Android 9–11, layar meminta user menyalakan *Force full GNSS measurements* di Developer options.
+3. **RTKLIB demo5** (fork rtklibexplorer, lisensi BSD-2) di-vendor sebagai source C di `android/app/src/main/cpp/rtklib/`. Ini satu-satunya dependency baru, dan disetujui lewat pilihan cara B. Tidak ada package Dart baru.
+4. **NTRIP client memakai modul stream RTKLIB** (NTRIP v1, dengan GGA dikirim ke caster untuk mountpoint VRS/MAX). Tidak ada implementasi NTRIP terpisah di Dart.
+5. **Ephemeris** diambil dari navigation message HP (`GnssNavigationMessage`) dan dari RTCM ephemeris (1019/1020/1042/1046) bila mountpoint mengirimnya.
+6. **Konstelasi:** GPS, Galileo, BeiDou, GLONASS (float saja untuk GLONASS), dual-frequency bila HP mendukung (L1/E1/B1 + L5/E5a).
+7. **Mode RTK kinematik**, untuk point dan tracking. Point diambil dari rata-rata solusi selama jendela capture (default 10 detik, hanya epoch dengan kualitas ≥ syarat).
+8. **Koordinat RTK disimpan 8 desimal.** Pembulatan 6 desimal (~11 cm) di `LocationConfig.coordinateDecimals` tidak berlaku untuk provider ini maupun Emlid.
+9. **Tinggi** = tinggi elipsoid WGS84, sama seperti Emlid.
+10. **Background:** RTK berjalan selama foreground service tracking yang sudah ada aktif. Bila Android mematikan raw measurement di background, ini dicatat di diagnostik, bukan diakali.
+11. **Data mentah disimpan per sesi** di storage app (`rawgnss/<session>.obs` + `.nav`, RINEX 3.04). Sesi lebih dari 30 hari yang sudah ter-upload dihapus otomatis.
+12. **Kredensial NTRIP** disimpan di secure storage per HP, bukan di project dan bukan dikirim ke server.
+13. **Mountpoint otomatis (default) atau manual.**
+    - App mengambil *sourcetable* caster (daftar `STR` berisi lat/lon tiap mountpoint), lalu menyimpannya di cache untuk dipakai saat offline.
+    - Posisi awal diambil dari GPS HP. Aturan pemilihan:
+      1. Bila ada mountpoint **jaringan** (VRS/MAX/iMAX, ditandai `nmea=1` / nama jaringan) yang mencakup lokasi, mountpoint itu yang dipakai. Server membuat base virtual dari GGA yang dikirim app.
+      2. Bila tidak ada, dipilih stasiun tunggal **terdekat**, dengan jarak dan nama stasiun ditampilkan.
+    - **Pindah mountpoint** hanya bila ada stasiun lain yang lebih dekat ≥ 5 km dan selisihnya ≥ 20 %. Pindah tidak dilakukan selama jendela capture point berlangsung, karena pindah base membuat fix hilang beberapa detik.
+    - Peringatan muncul bila jarak ke base > 20 km, karena akurasi turun.
+    - User tetap bisa mengunci mountpoint secara manual.
+    - Base yang dipakai di tiap epoch dicatat di sesi, untuk PPK Fase 3.
+14. **Fase 3 (server) tidak menimpa `geoform_geodata`.**
+    - Hasil PPK masuk tabel baru `geodata_correction`, yang menyimpan koordinat terkoreksi, kualitas, sigma, dan stasiun yang dipakai.
+    - Kapan atau apakah koordinat terkoreksi menggantikan geometri asli diputuskan Sandi & Popo setelah plan Fase 3 disetujui.
 
 ## 2. Tech Stack
-- **Mobile:** Flutter `^3.5.1`, `sqflite` (DB lokal v7 → v8), `flutter_map ^7.0.2`. Tanpa dependency baru.
-- **Backend:** Django 4.2 + DRF, PostgreSQL, Python 3.9 (conda `django-env`).
-- **Web:** Next.js 13 + React + MapLibre, TypeScript 4.9, `framer-motion ^10` (komponen `Reorder` untuk drag & drop). Test helper murni dengan `node --test`.
+- **Mobile:** Flutter `^3.5.1`, Kotlin (plugin native baru `RawGnssPlugin`), C/NDK `27.0.12077973` lewat CMake (`externalNativeBuild`), RTKLIB demo5. `geolocator` tetap dipakai untuk provider Phone dan fallback.
+- **Backend (Fase 3):** Django 4.2 + Celery, RTKLIB `rnx2rtkp` (binary di image Docker), PostgreSQL/PostGIS, OSS untuk file RINEX.
 
 ## 3. Kontrak Data
 
-### 3.1 Tipe field & format nilai di `form_data`
-| `type` | Nama di UI | Nilai tersimpan | Status |
-|---|---|---|---|
-| `text` | Text | string satu baris | ada (scan QR, pin, huruf besar/kecil) |
-| `textarea` | Long text | string, boleh berisi baris baru | **baru** |
-| `number` | Number | angka | ada |
-| `decimal` | Decimal | angka | ada |
-| `date` | Date | string `YYYY-MM-DDT00:00:00.000` (ISO lokal) | ada |
-| `time` | Time | string `HH:mm` (24 jam) | **baru** |
-| `datetime` | Date & time | string `YYYY-MM-DDTHH:mm:00.000` (ISO lokal, sama dengan format tanggal) | **baru** |
-| `dropdown` | Dropdown | string (satu opsi) | ada |
-| `multiselect` | Multiple choice | string: opsi terpilih digabung `"; "` sesuai urutan opsi, mis. `"Ulat api; Tikus"` | **baru** |
-| `checkbox` | Checkbox | boolean | ada |
-| `rating` | Rating (1–5) | bilangan bulat 1–5 | **baru** |
-| `photo` | Photo | daftar objek foto | ada; tetap satu field per form |
+### 3.1 Channel native ↔ Dart
+- `MethodChannel('terestria/raw_gnss')`:
+  - `capabilities()` → `{api, hasRawMeasurements, hasCarrierPhase, hasL5, constellations[], fullTrackingSupported, forceFullTrackingRequired}`
+  - `start({ntrip?: {host, port, mountpoint, user, password, sendGga}, elevationMaskDeg, sessionId})`
+  - `stop()`
+  - `sessionFiles(sessionId)` → `[path]`
+- `EventChannel('terestria/raw_gnss/solution')`: tiap epoch mengirim
+  `{t, lat, lon, h, q, ns, sdn, sde, sdu, age, ratio, ntrip: {state, bytes}}`
+  - `q` memakai kode RTKLIB (1 fix, 2 float, 4 dgps, 5 single), lalu dipetakan dengan `rtklibQualityLabel` yang sudah ada.
+  - Field tambahan per epoch: `pdop, hdop, vdop, gdop`, `baselineKm`, `base: {mountpoint, lat, lon}`, `rtcmBps`, `rtcmMsgs` (tipe pesan RTCM yang diterima + umur).
+- `EventChannel('terestria/raw_gnss/satellites')`, 1 Hz: daftar satelit, tiap item berisi
+  `{sys, prn, az, el, signals: [{band: 'L1'|'L5'|'E1'|'E5a'|'B1'|'B2a'|'G1', cn0, adrValid, cycleSlip, lockSec}], used, hasEph, inBase}`.
+  - Sumber: `GnssStatus` + `GnssMeasurement` (HP) dan status satelit RTKLIB (`used`, `inBase` = satelit yang juga diterima dari base).
 
-### 3.2 Definisi field (`form_fields`)
-Key baru bersifat opsional; app dan web versi lama mengabaikannya.
-```json
-{ "id": "f-dia", "label": "Diameter", "type": "decimal", "required": true,
-  "min": 0, "max": 200, "unit": "cm", "defaultValue": null }
-{ "id": "f-hama", "label": "Jenis hama", "type": "multiselect", "required": false,
-  "options": ["Ulat api", "Kumbang tanduk", "Tikus"] }
-```
-- `min`, `max`: angka, inklusif, boleh salah satu saja. `unit`: teks ≤ 10 karakter. Ketiganya hanya untuk `number`/`decimal`.
-- `options`: untuk `dropdown` dan `multiselect`; minimal 1, unik, tidak kosong. Opsi `multiselect` tidak boleh mengandung `;`.
-- `defaultValue`: string, lihat §3.4.
-- **Tipe tak dikenal** dibaca seperti `text`, tetapi nama tipe aslinya dipertahankan saat form disimpan ulang (HP dan web).
-- Di HP, nama tipe hanya dibaca lewat satu fungsi (`fieldTypeFromName`), termasuk saat mengambil project dari cloud dan dari template.
+### 3.1b Layar status GNSS (setara controller GPS geodetik)
+Layar **GNSS Status** dibuka dari banner status di peta koleksi data dan dari Location Provider. Ada 5 tab:
+1. **Solusi**
+   - Status besar berwarna: FIX (hijau), FLOAT (kuning), DGPS/SINGLE (oranye), NO FIX (merah).
+   - Posisi lat/lon (8 desimal), tinggi elipsoid, dan UTM (zona + E/N).
+   - σN/σE/σU (cm), akurasi horizontal dan vertikal.
+   - PDOP/HDOP/VDOP.
+   - Umur koreksi (age), AR ratio, waktu GPST dan UTC.
+   - Lama sejak fix terakhir, dan persentase epoch FIX selama sesi.
+2. **Skyplot**
+   - Polar plot azimut/elevasi. Warna per konstelasi (GPS, GLONASS, Galileo, BeiDou, QZSS); satelit yang dipakai berisi, yang tidak dipakai kosong.
+   - Garis elevation mask.
+   - Filter per konstelasi.
+3. **Sinyal (SNR)**
+   - Bar C/N0 per satelit per frekuensi (L1 dan L5 berdampingan), dengan warna ambang <25 / 25–35 / >35 dB-Hz.
+   - Rover dan base ditampilkan berdampingan bila RTCM MSM membawa C/N0 base.
+   - Rata-rata C/N0 per konstelasi.
+4. **Satelit (tabel)**
+   - Kolom: sistem, PRN, elevasi, azimut, C/N0 per band, used, ephemeris, lock time, ADR valid / cycle slip.
+   - Ringkasan per konstelasi: *tracked / used*.
+5. **Koreksi & Base**
+   - Status NTRIP (connecting/streaming/error + pesan).
+   - Caster, mountpoint, nama stasiun, jarak ke base (baseline).
+   - Throughput (B/s), daftar pesan RTCM yang diterima beserta umurnya.
+   - Satelit yang sama-sama terlihat rover dan base.
+   - Kemampuan HP: API, carrier phase, L5, full tracking.
 
-### 3.3 Validasi isian
-- **HP** memblokir simpan bila ada isian yang melanggar, seperti sekarang.
-- **Server** tetap **lenient**: record diterima dan ditandai INVALID dengan `validation_errors`, mengikuti perilaku `validate_form_data` sekarang.
-- Aturannya sama di kedua sisi:
+Ringkasan kecil (status, jumlah satelit used/tracked, σH, age) juga tampil di banner peta. Semua tab diperbarui 1 Hz dan nyaman dibaca di layar 360 dp.
 
-| Tipe | Aturan |
-|---|---|
-| semua | `required` → tidak kosong. `multiselect` minimal 1 opsi; `checkbox` harus dicentang (aturan lama). |
-| `number`, `decimal` | Angka valid, dan dalam `min`/`max` bila diatur. Server kini juga memeriksa `decimal`. |
-| `time` | `HH:mm` atau `HH:mm:ss`, jam 00–23, menit 00–59. |
-| `datetime` | Tanggal dan jam ISO yang valid. |
-| `multiselect` | Setiap bagian ada di `options`. |
-| `rating` | Bilangan bulat 1–5, berupa angka atau teks angka (mis. dari app lama). |
-| `dropdown`, `date` | Aturan lama. |
-| `text`, `textarea` | Tanpa cek tipe. |
+### 3.2 `GeoPoint`
+Tidak ada field baru. Field `fixQuality`, `accuracy` (= √(sdn²+sde²)), dan `satelliteCount` diisi dari solusi. Semua titik punya `timestamp` GPS, yang menjadi kunci pencocokan PPK di Fase 3.
 
-### 3.4 Nilai default
-| Tipe | `defaultValue` |
-|---|---|
-| `text`, `textarea` | teks apa adanya |
-| `number`, `decimal` | angka (harus dalam min/maks) |
-| `date`, `time`, `datetime` | nilai tetap dengan format §3.1, atau `now` = saat form dibuka |
-| `dropdown` | salah satu opsi |
-| `multiselect` | opsi digabung `"; "` |
-| `checkbox` | `true` / `false` |
-| `rating` | `1`–`5` |
-| `photo` | tidak ada |
+### 3.3 Sesi (DB lokal, tabel baru `raw_gnss_sessions`)
+`id, started_at, ended_at, obs_path, nav_path, device_model, uploaded_at, ppk_status`.
+- Record `GeoData` tidak berubah.
+- Pencocokan titik ↔ sesi memakai rentang waktu, ditambah penanda `source = 'rawGnss'` di sesi tracking (`TrackSource.rawGnss`).
 
-Default diterapkan hanya saat form record **baru** dibuka (termasuk setelah "Save & next"), dan hanya bila field masih kosong. Prioritas: draft → nilai yang di-pin → default.
-
-### 3.5 Pengaturan project
-| Server (`Project`) | Mobile / JSON respons | Isi |
-|---|---|---|
-| `min_accuracy` (float, null) | `minAccuracy` | Batas akurasi GPS dalam meter; null = tanpa aturan. Rentang 0,01–500. |
-| `unique_fields` (list JSON, default `[]`) | `uniqueFields` | Label field yang membentuk kombinasi unik, berurutan; kosong = tanpa aturan. Maksimal 5 field. |
-
-- **Backend:** migrasi `0023`. `ProjectSerializer` menerima snake_case dan camelCase, dan mengirim camelCase (seperti `formFields`). Validasi:
-  - `unique_fields` harus label field yang ada, bukan foto dan bukan teks panjang;
-  - `min_accuracy` dalam rentang.
-- **Mobile:** DB v8 menambah kolom `minAccuracy REAL` dan `uniqueFields TEXT DEFAULT '[]'` di tabel `projects`. Keduanya ikut push/pull project.
-- **Builder** (HP dan web) menjaga `unique_fields` tetap konsisten: field kunci yang diganti labelnya ikut diperbarui, dan field kunci yang dihapus keluar dari kombinasi.
-
-### 3.6 Aturan akurasi (`min_accuracy`)
-- Akurasi tiap titik diambil dari `accuracy` (meter) di `points`.
-- **Asal titik di layar koleksi.** Tombol tambah titik sekarang menaruh titik di crosshair tanpa akurasi. Aturannya menjadi:
-  - mode **ikuti GPS** aktif → titik diambil dari fix GPS saat itu (koordinat + akurasi + metadata fix), lalu dicek terhadap batas project;
-  - crosshair digeser manual, atau tap di mode gambar → **titik manual**, disimpan dengan `accuracy: 0`;
-  - titik tracking membawa akurasi dari GPS, seperti sekarang.
-- Vertex baru yang disisipkan di editor geometri juga manual (`accuracy: 0`). Vertex yang dipindah mempertahankan akurasi asalnya (Asumsi 7).
-- Titik tanpa nilai akurasi (data lama, edit dari web) diperlakukan seperti titik manual.
-
-| Geometri | Yang dinilai | HP | Server |
-|---|---|---|---|
-| Point | Akurasi titik | Ambil titik GPS dengan akurasi > batas **ditolak** dengan peringatan, mis. "Accuracy 7.4 m — this project needs 5 m or better". Simpan record point yang titiknya > batas juga diblokir. | Push ditolak |
-| Line / polygon | Rata-rata akurasi titik GPS (akurasi > 0); tanpa titik GPS → lolos | Tracking dan tambah titik tidak ditolak. Form simpan, sheet Tracking Aktif, dan layar edit menampilkan rata-rata dibanding batas; bila melebihi, muncul **peringatan** tetapi tetap boleh disimpan. Editor geometri menandai vertex yang akurasinya di atas batas. | Push ditolak bila rata-rata > batas |
-
-- **Penolakan server:** HTTP **422**, record tidak disimpan:
-  ```json
-  {"success": false, "error_code": "low_accuracy",
-   "message": "Average GPS accuracy 8.4 m is above this project's limit (5 m). Remove the inaccurate points and sync again.",
-   "details": {"limit": 5, "value": 8.4, "measure": "average"}}
-  ```
-  Untuk point, `"measure": "point"`.
-- **Di HP:** record tetap "belum sync" dengan pesan itu. Setelah titik buruk dihapus, sync berikutnya diterima.
-- **`bulk_sync`:** item yang ditolak masuk `errors[]` dengan `error_code` yang sama; item lain tetap diproses.
-- **Edit dari web** yang tidak mengubah `points` tidak dicek akurasinya.
-
-### 3.7 Aturan kombinasi unik (`unique_fields`)
-- **Kunci** = nilai field-field `unique_fields` setelah dinormalisasi:
-  - teks, dropdown, tanggal, waktu: spasi di tepi dibuang, spasi berulang jadi satu, tidak peka huruf besar/kecil;
-  - angka, desimal, skala: dibandingkan sebagai angka (`10`, `10.0`, dan `"10"` sama);
-  - `checkbox`: true/false.
-- Dicek hanya bila semua field kunci terisi.
-- **Server** mengecek sebelum menyimpan: pada create/upsert dan `bulk_sync`, serta pada edit dari web yang mengubah field kunci.
-  - Dicari record lain di project yang sama (tidak terhapus, `mobile_id` berbeda) dengan kunci yang sama.
-  - Bila ada, push ditolak dengan HTTP **422**:
-    ```json
-    {"success": false, "error_code": "duplicate",
-     "message": "WERKS=A1, BLOCK_NAME=B07, NO_TPH=12 already exists in this project.",
-     "details": {"fields": {"WERKS": "A1", "BLOCK_NAME": "B07", "NO_TPH": "12"}, "existing_id": "..."}}
-    ```
-  - Update yang tidak mengubah kunci tidak dicek, jadi data duplikat lama tetap bisa diedit.
-  - Aman dari push bersamaan: bila project punya aturan unik, cek dan simpan berjalan dalam satu transaksi dengan mengunci baris project (`select_for_update`).
-- **HP:**
-  - Saat simpan record baru, atau edit yang mengubah field kunci, simpan diblokir bila ada record lokal lain di project dengan kunci yang sama. Pesannya sama dengan pesan server.
-  - Penolakan server (`duplicate`) tampil sebagai pesan error record, dan record tetap belum sync.
-
-### 3.8 Kompatibilitas
-| Situasi | Perilaku |
-|---|---|
-| App lama + tipe baru | Field tampil sebagai teks; isian divalidasi server (lenient, INVALID bila salah). Edit form project dari app lama mengubah tipe baru menjadi `text`, jadi **app pembuat project perlu diperbarui sebelum memakai tipe baru**. |
-| App lama + `min_accuracy` / `unique_fields` | App lama tidak mengecek, tetapi server tetap menolak push (`low_accuracy` / `duplicate`). Pesan server tampil sebagai error sync. |
-| App baru + backend lama | Tipe baru tidak divalidasi server, dan pengaturan project baru diabaikan (tidak ada penolakan). Urutan deploy: backend dulu. |
-| Web lama + data baru | Nilai pilihan ganda, waktu, dan skala tampil sebagai teks atau angka biasa. |
-| Data yang sudah ada | Tidak diubah. Aturan baru hanya berlaku untuk penulisan berikutnya. |
+### 3.4 Server (Fase 3, detail di plan Fase 3)
+- `POST /mobile/raw-gnss/sessions/` (multipart RINEX) → simpan ke OSS.
+- Celery job PPK → `geodata_correction(geodata_id, point_index, lat, lon, h, q, sdn, sde, base_station, processed_at)`.
 
 ## 4. Commands
-
 **Mobile** (`D:\Developments\terestria`):
 ```
-flutter test                # baseline: 735 lulus
-flutter analyze             # baseline: 0 error, 29 warning — tidak boleh bertambah
+flutter test                 # baseline diukur ulang di T1
+flutter analyze              # 0 error; warning tidak boleh bertambah
+flutter build apk --debug    # memastikan CMake/NDK RTKLIB ikut terbangun
 ```
-
-**Backend** (`D:\Developments\gis-backend`, Git Bash):
-```
-PY="/c/Users/User/.conda/envs/django-env/python.exe"
-export PATH="/c/Users/User/.conda/envs/django-env/Library/bin:$PATH"
-"$PY" -m unittest mobile.tests_feature_style mobile.tests_photo_download mobile.tests_push_rules \
-  mobile.tests_pull_filter mobile.tests_verification_keep mobile.tests_tile_style \
-  mobile.tests_validation   # baseline: 99 lulus (+ modul test baru)
-"$PY" manage.py check
-```
-- Test yang butuh DB (`*_db.py`, `tests_verification`) hanya jalan di CI, karena DB test lokal dilarang.
-- Migrasi ditulis manual, lalu dicek offline (autodetector, tanpa DB).
-
-**Web** (`D:\Developments\gis-dashboard`):
-```
-npm test                    # baseline: 29 lulus (node --test)
-npx tsc --noEmit            # baseline: 1 error lama (pages/api/auth/[...nextauth].tsx:13)
-npx next lint --file <file> # dibandingkan per file dengan HEAD
-npx next build
-```
+**Backend (Fase 3):** perintah test mengikuti `tasks/spec-form-rules.md` §4.
 
 ## 5. Project Structure (file baru / disentuh)
-
 **Mobile**
-| File | Isi |
-|---|---|
-| `lib/models/form_field_model.dart` | 5 tipe baru, `min`/`max`/`unit`, nama tipe asli dipertahankan |
-| `lib/models/field_type_info.dart` | **baru**: nama UI, ikon, dan deskripsi per tipe (satu sumber untuk builder dan layar project) |
-| `lib/utils/field_values.dart` | **baru**, murni: format/parse nilai per tipe, default (`now`), aturan validasi bersama, teks tampilan nilai |
-| `lib/widgets/dynamic_form.dart` + `lib/widgets/form_inputs/` | Input tipe baru. Input baru ditaruh di folder terpisah karena `dynamic_form.dart` sudah ±1.400 baris. |
-| `lib/widgets/form_field_builder.dart` | Pemilihan tipe baru, opsi, min/maks/satuan, default |
-| `lib/screens/project/create_project_screen.dart` | Bagian "Project rules" (akurasi minimum, kombinasi unik) dan ikon tipe |
-| `lib/models/project_model.dart`, `lib/services/database_service.dart` | `minAccuracy`, `uniqueFields`, DB v8 |
-| `lib/services/project_rules.dart` | **baru**, murni: rata-rata akurasi, cek titik, kunci unik ternormalisasi |
-| `lib/services/sync_service.dart` | Payload project (pengaturan baru + key field baru) dan pesan `low_accuracy` / `duplicate` |
-| `lib/screens/data_collection/data_collection_screen.dart` | Tolak titik GPS (point), titik manual = 0, cek akurasi dan unik saat simpan, info batas di banner GPS |
-| `lib/screens/project/edit_geo_data_screen.dart`, `geometry_editor_screen.dart` | Rata-rata dibanding batas, tandai vertex buruk, cek unik |
-| `lib/widgets/tracking/attribute_form_sheet.dart` | Peringatan akurasi dan cek unik di stop & save |
-| `lib/screens/project/project_detail_screen.dart` | Filter dan tampilan tipe baru |
-| `lib/services/export/geo_export.dart`, `lib/widgets/sync/conflict_sheet.dart`, `lib/utils/record_title.dart` | Tipe baru di ekspor, lembar konflik, dan judul record |
-| `lib/widgets/project/cloud_project_dialog.dart`, `lib/services/project_template_service.dart` | Memakai `fieldTypeFromName` (perbaikan `decimal`) |
+- `android/app/src/main/cpp/rtklib/` (vendor), `android/app/src/main/cpp/rawgnss_jni.c`, `CMakeLists.txt`
+- `android/app/src/main/kotlin/.../RawGnssPlugin.kt` (GnssMeasurement → RTKLIB `obsd_t`, RINEX writer, JNI)
+- `android/app/build.gradle` (`externalNativeBuild`)
+- `lib/services/gps/raw_gnss_service.dart` (channel, status, capability)
+- `lib/services/gps/raw_gnss_capability.dart` (logika murni: layak/tidak + alasan)
+- `lib/services/location_service_v2.dart` (enum `LocationProvider.rawGnss`, routing stream)
+- `lib/services/tracking/*` (`TrackSource.rawGnss`)
+- `lib/screens/location/location_provider_screen.dart` (kartu Phone RTK, pengaturan NTRIP, status)
+- `lib/widgets/collection/gps_status_banners.dart`, `lib/services/readiness/*`
+- `lib/screens/location/gnss_status_screen.dart` + `lib/widgets/gnss/` (skyplot, bar SNR, tabel satelit, panel koreksi) dengan `CustomPainter`, tanpa package chart baru
+- `lib/services/gps/gnss_status_model.dart` (logika murni: ringkasan per konstelasi, warna ambang, UTM, % fix)
 
-**Backend**
-| File | Isi |
-|---|---|
-| `mobile/validation.py` | Aturan tipe baru, min/maks, `decimal`; helper akurasi dan kunci unik |
-| `mobile/models.py`, `mobile/migrations/0023_project_rules.py` | `min_accuracy`, `unique_fields` |
-| `mobile/serializers.py` | `ProjectSerializer`: pengaturan baru + validasi |
-| `mobile/views.py` | `create`, `bulk_sync`, `partial_update`: penolakan 422 (`low_accuracy` / `duplicate`), transaksi + kunci project |
-| `mobile/tests_field_types.py`, `mobile/tests_project_rules.py` | Test lokal (mock) |
-| `mobile/tests_project_rules_db.py` | Test DB (CI) |
-
-**Web**
-| File | Isi |
-|---|---|
-| `components/mobilesurveyproject/types.ts` | `FormField` (12 tipe + pengaturan), `Project` (`minAccuracy`, `uniqueFields`) |
-| `components/mobilesurveyproject/fieldTypes.ts` (+ `.test.mjs`) | **baru**, murni: daftar tipe & label, format/parse/validasi nilai, default, kunci unik |
-| `components/mobilesurveyproject/components/FieldValueInput.tsx` | **baru**: input per tipe, dipakai edit atribut, popup peta, dan pratinjau |
-| `components/mobilesurveyproject/builder/` | **baru**: `ProjectBuilder.tsx` (daftar kartu + Reorder), `FieldCard.tsx` (kartu lipat, pegangan drag, duplikat), `FormPreview.tsx`, `ProjectRulesSection.tsx`, `builderValidation.ts` (+ test) |
-| `components/mobilesurveyproject/MobileSurveyDashboard.tsx` | Tombol "New project" (UUID dibuat di browser), dialog project memakai builder baru, payload menyertakan pengaturan baru |
-| `components/mobilesurveyproject/CreateEditDialog.tsx`, `index.ts` | Builder lama yang tidak terpasang — dihapus, termasuk ekspornya |
-| `ProjectDataTab.tsx`, `ProjectMapView.tsx`, `components/DataDetailModal.tsx` | Edit atribut dan popup memakai input sesuai tipe; tampilan nilai terformat |
-
-Semua file `*.md` di terestria di-gitignore, jadi dokumen ini di-commit dengan `git add -f`.
+**Backend (Fase 3):** app `mobile` (model, view upload, task PPK).
 
 ## 6. Code Style
-- Ikuti pola yang ada:
-  - model immutable dengan `copyWith`/`toJson`/`fromJson`;
-  - logika murni dipisah dari widget/komponen agar bisa diuji.
-- Komentar dan nama test dalam bahasa Indonesia.
-- Teks UI di HP dalam bahasa Inggris. Teks UI di web mengikuti komponen sekitarnya (form dan modal dalam bahasa Inggris).
-- Backend mengikuti pola `mobile/tests_push_rules.py`: ORM di-mock untuk test lokal, test DB di CI.
-- Satu tempat untuk tiap pengetahuan tipe:
-  - **HP:** `fieldTypeFromName` + `field_type_info.dart` + `field_values.dart`;
-  - **web:** `fieldTypes.ts`;
-  - **server:** `validation.py`.
+- Ikuti pola yang ada: logika murni dipisah dari plugin/widget (contoh: `emlid_parsers.dart`), dan plugin Kotlin mengikuti pola `PdfTilesPlugin.kt`.
+- Komentar dan nama test dalam bahasa Indonesia; teks UI dalam bahasa Inggris.
+- Kode RTKLIB vendor tidak diubah. Penyesuaian dilakukan di file JNI sendiri.
 
 ## 7. Testing Strategy
 TDD: test merah dulu, satu commit per task.
-- **Unit (Dart):**
-  - `field_values` per tipe: format, parse, validasi, default `now`;
-  - `formFieldIssues` untuk tipe baru dan min/maks;
-  - `project_rules`: rata-rata tanpa titik manual, cek titik point, normalisasi kunci unik;
-  - JSON `FormFieldModel` (key baru, tipe tak dikenal dipertahankan);
-  - JSON `Project` dan pemetaan DB v8.
-- **Widget (Dart, lebar 360 dp):**
-  - builder dialog untuk tipe dan pengaturan baru;
-  - input `textarea`, `multiselect`, `time`, `datetime`, `rating`, dan satuan;
-  - default terisi hanya di record baru;
-  - peringatan akurasi;
-  - pesan duplikat yang memblokir simpan.
-- **Backend:**
-  - lokal (mock): aturan validasi, helper akurasi dan kunci unik, `ProjectSerializer`;
-  - CI (DB): penolakan 422 `low_accuracy` / `duplicate` di push dan `bulk_sync` (per item), update tanpa mengubah kunci tetap diterima, edit web.
-- **Web (`node --test`):** `fieldTypes.ts` dan `builderValidation.ts`. Komponen dicek dengan `tsc`, lint, dan `next build`.
-- **Manual:**
-  - di HP: ambil point dengan akurasi buruk, tracking dengan rata-rata buruk → hapus titik → sync, duplikat;
-  - di browser: drag & drop, pratinjau, edit atribut per tipe.
+- **Unit (Dart):** pemetaan capability → alasan penolakan; parser event solusi → `GeoPoint`; rata-rata capture point (hanya epoch yang lolos syarat); routing provider; pemetaan `TrackSource`.
+- **Native:** konversi GnssMeasurement → pseudorange/carrier diuji dengan JUnit memakai sampel log GnssLogger yang disimpan di `android/app/src/test/resources/`. RTKLIB sendiri tidak diuji ulang.
+- **Widget (360 dp):** kartu provider (layak / tidak layak / butuh Developer option), form NTRIP, banner status RTK, kelima tab GNSS Status dengan data contoh (tanpa overflow).
+- **Unit (Dart):** ringkasan konstelasi, ambang warna C/N0, konversi UTM, penghitung % FIX, posisi titik skyplot dari az/el.
+- **Manual (user, di HP):**
+  - cek kemampuan di 2–3 tipe HP lapangan;
+  - RTK di area terbuka dan di bawah kanopi, dibandingkan dengan titik Emlid atau BM;
+  - mode offline → data mentah terekam;
+  - file RINEX bisa diolah di RTKLIB desktop.
 
 ## 8. Boundaries
 - **Always**
-  - TDD per task; `flutter analyze`, `tsc`, dan lint tidak boleh memburuk.
-  - Kompatibel dua arah: app lama ↔ backend baru, app baru ↔ backend lama.
-  - Validasi isian di server tetap lenient (INVALID, bukan ditolak).
-  - Hanya aturan akurasi dan unik yang menolak penulisan.
+  - TDD per task; `flutter analyze` tidak memburuk.
+  - Provider Phone dan Emlid tetap berperilaku sama.
+  - Kredensial NTRIP tidak pernah di-log atau dikirim ke server.
 - **Ask first**
-  - Menambah dependency.
-  - Mengubah format simpan tipe yang sudah ada.
-  - Menjalankan validasi ulang (backfill) pada data produksi.
-  - Mengubah kode/status error yang sudah ada (403 `project_inactive`, 409 `conflict`).
+  - Dependency selain RTKLIB.
+  - Semua perubahan backend Fase 3, terutama yang menyentuh `geoform_geodata`: plan harus disetujui **Sandi & Popo** dulu.
+  - Mengubah kolom foto, menghapus data, atau menulis ke master Snowflake: tetap dilarang tanpa izin.
 - **Never**
-  - Menyentuh `lib/config/api_config.dart`, perubahan lokal `pubspec.yaml`, atau git stash "temporary api_config changes".
-  - Men-stage `*.pyc`.
+  - Menyentuh `lib/config/api_config.dart`, perubahan lokal `pubspec.yaml`, atau stash "temporary api_config changes".
+  - Menimpa koordinat asli record dengan hasil PPK tanpa persetujuan.
   - Push atau deploy tanpa diminta.
-  - Mengubah atau menghapus nilai record yang sudah ada.
-  - Menolak push karena aturan isian field.
 
 ## 9. Success Criteria
-1. Builder di HP dan web menawarkan 12 tipe dengan nama yang jelas, dan pengaturan yang sesuai tipe: opsi, min/maks/satuan, default, jumlah foto. Tipe yang tidak dikenal dipertahankan saat disimpan ulang.
-2. Form di HP menampilkan 5 tipe baru dan menyimpan nilainya sesuai §3.1; satuan tampil di input angka.
-3. Aturan §3.3 identik di HP (memblokir simpan) dan server (INVALID); server kini juga memeriksa `decimal`.
-4. Default §3.4 hanya terisi di record baru, dengan prioritas draft → pin → default.
-5. Project dengan `min_accuracy`:
-   - **point:** ambil titik GPS di luar batas ditolak dengan peringatan; server menolak push (422 `low_accuracy`);
-   - **line/polygon:** form dan layar edit menampilkan rata-rata dibanding batas, dengan peringatan; push ditolak sampai rata-rata ≤ batas, lalu diterima setelah titik buruk dihapus;
-   - titik manual (akurasi 0) lolos.
-6. Project dengan `unique_fields`:
-   - HP memblokir simpan duplikat lokal (tidak peka huruf besar/kecil dan spasi);
-   - server menolak push duplikat (422 `duplicate`), termasuk dari user lain dan push bersamaan;
-   - edit record lama yang tidak mengubah kunci tetap diterima.
-7. Edit atribut dan popup peta di web memakai input sesuai tipe: angka tetap angka, checkbox tetap boolean, pilihan ganda lewat centang. Foto tetap tidak bisa diedit di sana.
-8. Web menampilkan nilai terformat: Yes/No, `4 / 5`, `35.5 cm`, tanggal-waktu ringkas, dan baris baru di teks panjang.
-9. Builder web:
-   - project baru bisa dibuat dari web, dan form project yang ada bisa diedit;
-   - drag & drop dan tombol naik/turun mengubah urutan field, dan urutannya tersimpan;
-   - kartu field bisa dilipat dan disalin;
-   - kesalahan tampil langsung di kartu;
-   - pratinjau form ikut berubah langsung;
-   - akurasi minimum dan kombinasi unik bisa diatur.
-10. Di HP, filter daftar data, ekspor (GeoJSON/KML/SHP/CSV), tampilan detail, dan lembar konflik menangani tipe baru.
-11. Celah §1.6 tertutup: `decimal` tetap `decimal` lewat cloud dan template, dan tipe tak dikenal tidak hilang saat disimpan ulang.
-12. Semua test lokal hijau:
-    - `flutter analyze` tanpa warning baru;
-    - `tsc` tanpa error baru, lint tanpa masalah baru, `next build` berhasil;
-    - test DB backend lulus di CI.
+1. Di HP yang tidak layak, memilih Phone RTK memunculkan alasan yang jelas, dan provider tidak aktif.
+2. Di HP yang layak, provider aktif dan file RINEX sesi terekam. File itu bisa diolah RTKLIB desktop dengan RINEX InaCORS (dicek manual).
+3. Dengan mode otomatis, app memilih mountpoint jaringan/terdekat dari sourcetable, menampilkan nama dan jaraknya, dan pindah sesuai aturan asumsi 13. Dengan akun NTRIP, status NTRIP (connecting/streaming/error + byte) dan kualitas solusi tampil. Titik dengan Required fix quality = Fix hanya tersimpan saat `q = fix`.
+4. Point dan tracking dengan provider ini tersimpan dengan `fixQuality`, akurasi, dan 8 desimal. Tracking tercatat sebagai sumber "Phone RTK".
+5. Layar GNSS Status menampilkan solusi, DOP, σ, skyplot, bar SNR per frekuensi, tabel satelit, dan status koreksi/base sesuai §3.1b, diperbarui 1 Hz.
+6. Saat offline, posisi tetap jalan (single atau fallback GPS HP) dan data mentah tetap direkam.
+7. (Fase 3) Setelah sync, sesi ter-upload dan koreksi PPK muncul di tabel terpisah tanpa mengubah record asli.
 
-## 10. Open Questions (tidak menghalangi; default dipakai bila tidak dijawab)
-1. **Pemisah pilihan ganda** `"; "`. Default: ya.
-2. **Maksimal field dalam kombinasi unik.** Default: 5.
-3. **Rentang `min_accuracy`.** Default: 0,01–500 m.
-4. **Rata-rata akurasi ditampilkan di detail record web?** Default: tidak, di tahap ini.
-5. **Validasi ulang data lama dengan aturan baru** (perintah backfill)? Default: tidak dijalankan otomatis; user yang memutuskan.
+## 10. Open Questions
+1. ~~Akun InaCORS~~ — sudah ada. Sisa: mountpoint mana yang dipakai per estate (dipilih user di HP dari sourcetable).
+2. **Unduhan RINEX InaCORS dari server.** Apakah boleh diotomatisasi, dan apakah ada API? Default: dicek saat plan Fase 3. Bila tidak ada API, Fase 3 memakai unggah RINEX base manual oleh admin.
+3. **Hasil PPK menggantikan geometri asli?** Keputusan Sandi & Popo. Default: tidak, hasil disimpan terpisah.
+4. **Jendela capture point 10 detik.** Default 10 detik; bisa diatur di Settings bila perlu.
+
+## Fase pengerjaan (rinci di plan)
+- **Fase 1:** cek kemampuan + rekam RINEX (tanpa RTK). Hasilnya sudah bisa dipakai untuk uji kelayakan dengan RTKLIB desktop.
+  Tab Skyplot, Sinyal, dan Satelit sudah dikerjakan di fase ini (datanya dari HP, tanpa RTK), supaya kualitas sinyal tiap tipe HP bisa langsung dinilai. Tab Solusi dan Koreksi & Base lengkap di Fase 2.
+- **Fase 2:** RTKLIB NDK + NTRIP → provider Phone RTK real-time terintegrasi ke koleksi data dan tracking.
+- **Fase 3:** upload sesi + PPK di server (butuh persetujuan Sandi & Popo).
