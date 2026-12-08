@@ -100,6 +100,9 @@ dependencies {
         exclude group: 'org.locationtech.jts'
     }
     implementation 'org.locationtech.jts:jts-core:1.19.0'
+
+    // Unit test JVM untuk logika murni raw GNSS (rawgnss/*, SPEC.md)
+    testImplementation 'junit:junit:4.13.2'
 }
 
 flutter {

@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
@@ -21,6 +22,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  * Channel: io.github.sandirizqi.terestria/raw_gnss
  *   capabilities({seconds}) → {api, hasRawMeasurements, hasCarrierPhase,
  *     adrValidRatio, hasL5, constellations[], epochs}
+ * EventChannel: .../raw_gnss/satellites → {t, sats: [...]} 1 Hz (SatelliteStream)
  *
  * Error code: PERMISSION (izin lokasi presisi belum ada), LOCATION_DISABLED.
  */
@@ -35,6 +37,8 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
 
     fun register(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
+        EventChannel(messenger, "$CHANNEL/satellites")
+            .setStreamHandler(SatelliteStream(hub) { hasFineLocation() })
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
@@ -48,11 +52,13 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
         }
     }
 
+    private fun hasFineLocation() =
+        context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
     /** true bila izin & GPS siap; bila tidak, [result] sudah dijawab error. */
     private fun guard(result: Result): Boolean {
-        if (context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!hasFineLocation()) {
             result.error("PERMISSION", "Precise location permission is required", null)
             return false
         }
@@ -124,6 +130,27 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
 object GnssCodes {
     /** L5/E5a/B2a = 1176.45 MHz; L1/E1/B1C = 1575.42; B1I 1561.098; G1 ~1602. */
     fun isLowBand(hz: Double): Boolean = hz < 1.3e9
+
+    /**
+     * Nama band dari frekuensi pembawa. Tanpa frekuensi (HP lama) dianggap
+     * band L1-an konstelasi tersebut.
+     */
+    fun band(sys: String, hz: Double?): String {
+        val f = hz ?: 1575.42e6
+        val low = isLowBand(f)
+        return when (sys) {
+            "GPS", "QZS", "SBS" -> if (low) "L5" else "L1"
+            "GAL" -> if (low) "E5a" else "E1"
+            "BDS" -> when {
+                low -> "B2a"
+                f < 1570e6 -> "B1I"
+                else -> "B1C"
+            }
+            "GLO" -> "G1"
+            "IRN" -> "L5"
+            else -> if (low) "L5" else "L1"
+        }
+    }
 
     fun constellation(type: Int): String? = when (type) {
         GnssStatus.CONSTELLATION_GPS -> "GPS"

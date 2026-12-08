@@ -56,4 +56,27 @@ void main() {
           .having((e) => e.code, 'code', 'PERMISSION')),
     );
   });
+
+  test('satellites() memetakan event ke GnssSnapshot', () async {
+    const events = EventChannel(RawGnssService.satellitesChannelName);
+    messenger.setMockStreamHandler(
+        events,
+        MockStreamHandler.inline(onListen: (args, sink) {
+          sink.success({
+            't': 1000,
+            'sats': [
+              {'sys': 'GPS', 'prn': 7, 'az': 10, 'el': 20, 'used': true}
+            ]
+          });
+          sink.endOfStream();
+        }));
+    final snaps = await RawGnssService(isAndroid: true).satellites().toList();
+    expect(snaps.single.satellites.single.key, 'GPS7');
+    messenger.setMockStreamHandler(events, null);
+  });
+
+  test('satellites() kosong di non-Android', () async {
+    expect(await RawGnssService(isAndroid: false).satellites().toList(),
+        isEmpty);
+  });
 }

@@ -6,7 +6,7 @@ Baseline (2026-12-08, `main` 12c9150): `flutter test` 1.270 lulus · `flutter an
 
 ## Fase 1 — Diagnostik & perekam (tanpa RTK)
 - [x] T1: Cek kemampuan HP (`capabilities()` + probe 15 detik, `RawGnssCapability.evaluate`) + test — `GnssHub` (satu pendaftaran GPS + measurement full tracking API 31+ + status), `RawGnssPlugin.capabilities` (probe ≤15 s, berhenti di 10 epoch / NOT_SUPPORTED), `evaluateRawGnss` 5 alasan + catatan L1; 14 test baru; suite 1.284 lulus; apk debug terbangun
-- [ ] T2: Stream satelit 1 Hz + `GnssStatusModel` (ringkasan konstelasi, ambang C/N0, skyplot) + test
+- [x] T2: Stream satelit 1 Hz + `GnssStatusModel` (ringkasan konstelasi, ambang C/N0, skyplot) + test — `SatelliteStream.kt` (GnssStatus + GnssMeasurement digabung, lock time sendiri, tick 1 s, berhenti saat batal), `GnssCodes.band`; `GnssSnapshot` (ringkasan, filter, dual-freq), `cn0Level`, `skyplotOffset`; JUnit dipasang (2 test JVM); 11 test Dart baru; suite 1.295 lulus
 - [ ] T3: Layar GNSS Status — tab Skyplot, Sinyal, Satelit, Kemampuan (Android saja) + widget test 360 dp
 - [ ] T4: `GnssObsConverter` + `RinexObsWriter` (RINEX 3.04) + JUnit
 - [ ] T5: Sesi rekam: start/stop, daftar, Share/Delete, pembersihan 30 hari + test

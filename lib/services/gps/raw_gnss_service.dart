@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 
+import 'gnss_status_model.dart';
 import 'raw_gnss_capability.dart';
 
 /// Error dari plugin native raw GNSS. [code]: `PERMISSION`,
@@ -28,9 +29,36 @@ class RawGnssService {
   final MethodChannel _channel;
   final bool _isAndroid;
 
-  RawGnssService({MethodChannel? channel, bool? isAndroid})
+  static const satellitesChannelName = '$channelName/satellites';
+
+  final EventChannel _satellitesChannel;
+
+  RawGnssService(
+      {MethodChannel? channel, EventChannel? satellitesChannel, bool? isAndroid})
       : _channel = channel ?? const MethodChannel(channelName),
+        _satellitesChannel =
+            satellitesChannel ?? const EventChannel(satellitesChannelName),
         _isAndroid = isAndroid ?? Platform.isAndroid;
+
+  Stream<GnssSnapshot>? _satellites;
+
+  /// Snapshot satelit 1 Hz. Native mulai mendengar GNSS saat ada listener dan
+  /// berhenti saat semua listener batal (hemat baterai). Kosong di non-Android.
+  Stream<GnssSnapshot> satellites() {
+    if (!_isAndroid) return const Stream.empty();
+    return _satellites ??= _satellitesChannel
+        .receiveBroadcastStream()
+        .map(GnssSnapshot.fromEvent)
+        .handleError((Object e) {
+      if (e is PlatformException) {
+        throw RawGnssException(e.code, e.message ?? e.code);
+      }
+      throw e;
+    }).asBroadcastStream(onCancel: (sub) {
+      sub.cancel();
+      _satellites = null;
+    });
+  }
 
   static final RawGnssService instance = RawGnssService();
 
