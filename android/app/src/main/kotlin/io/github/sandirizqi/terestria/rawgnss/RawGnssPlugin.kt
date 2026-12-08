@@ -26,6 +26,8 @@ import io.flutter.plugin.common.MethodChannel.Result
  *     / finalizeOrphans({dir}) — sesi RINEX (RawGnssRecorder)
  *   startRtk({host, port, mountpoint, user, password, sendGga,
  *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
+ *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
+ *     — rahasia kecil terenkripsi Keystore (SecureStore)
  * EventChannel: .../raw_gnss/solution → solusi per epoch (RtkEngine)
  * EventChannel: .../raw_gnss/satellites → {t, sats: [...]} 1 Hz (SatelliteStream)
  *
@@ -41,6 +43,7 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
     private val main = Handler(Looper.getMainLooper())
     private val recorder = RawGnssRecorder(hub)
     private val rtk = RtkEngine(hub)
+    private val secure = SecureStore(context)
 
     fun register(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
@@ -105,6 +108,28 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 result.success(mapOf("running" to false))
             }
             "rtkRunning" -> result.success(mapOf("running" to rtk.isRunning))
+            "secureWrite", "secureRead", "secureDelete" -> {
+                val name = call.argument<String>("name")
+                if (name == null || !name.matches(Regex("[A-Za-z0-9_.-]{1,64}"))) {
+                    result.error("BAD_ARGS", "a safe name is required", null)
+                    return
+                }
+                try {
+                    when (call.method) {
+                        "secureWrite" -> {
+                            secure.write(name, call.argument<String>("value") ?: "")
+                            result.success(mapOf("ok" to true))
+                        }
+                        "secureRead" -> result.success(mapOf("value" to secure.read(name)))
+                        else -> {
+                            secure.delete(name)
+                            result.success(mapOf("ok" to true))
+                        }
+                    }
+                } catch (t: Throwable) {
+                    result.error("SECURE", "Secure storage is not available", null)
+                }
+            }
             "rtkVersion" -> try {
                 result.success(mapOf("version" to RtkNative.version()))
             } catch (t: Throwable) {
