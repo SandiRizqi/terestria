@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/geo_data_model.dart';
+import '../../services/gps/phone_rtk_controller.dart';
 import '../../services/location_service_v2.dart';
 
 /// Satu banner status (warna, ikon, teks).
@@ -88,6 +89,70 @@ List<GpsBanner> gpsBannersFor({
   return banners;
 }
 
+/// Banner Phone RTK (SPEC.md §3.1b): mesin mati/gagal, posisi basi,
+/// koreksi NTRIP tidak masuk, base jauh, atau kualitas di bawah syarat.
+List<GpsBanner> phoneRtkBannersFor(
+  PhoneRtkStatus st, {
+  required FixQuality required,
+  required DateTime now,
+  int staleSeconds = 5,
+}) {
+  const red = Color(0xFFC62828);
+  const orange = Color(0xFFEF6C00);
+  const blue = Color(0xFF1565C0);
+  switch (st.state) {
+    case PhoneRtkState.off:
+      return const [
+        GpsBanner(orange, Icons.power_settings_new,
+            'Phone RTK is off — using phone GPS. Open Location Provider.')
+      ];
+    case PhoneRtkState.error:
+      return [
+        GpsBanner(orange, Icons.error_outline,
+            'Phone RTK stopped: ${st.message ?? 'unknown error'} — using phone GPS')
+      ];
+    case PhoneRtkState.starting:
+      return const [GpsBanner(blue, Icons.sync, 'Starting Phone RTK…')];
+    case PhoneRtkState.running:
+      break;
+  }
+  final last = st.last;
+  final age = last == null ? null : now.difference(last.time).inSeconds;
+  if (last == null || !last.hasPosition || age! > staleSeconds) {
+    return [
+      GpsBanner(
+          orange,
+          Icons.hourglass_bottom,
+          age == null || age > 3600
+              ? 'Phone RTK: waiting for satellites — move to open sky'
+              : 'No Phone RTK position for $age s — using phone GPS')
+    ];
+  }
+  final banners = <GpsBanner>[];
+  if (st.noCorrections) {
+    banners.add(const GpsBanner(orange, Icons.cloud_off,
+        'Phone RTK without corrections — add your InaCORS account'));
+  } else if (last.ntrip.state != 'streaming') {
+    banners.add(GpsBanner(orange, Icons.cloud_off,
+        'NTRIP ${last.ntrip.state} — corrections are not arriving'));
+  }
+  final q = last.qualityLabel;
+  if (!meetsFixRequirement(required, q)) {
+    banners.add(GpsBanner(
+        red,
+        Icons.gps_not_fixed,
+        'Phone RTK ${q.toUpperCase()} — below the required '
+        '${required.name.toUpperCase()}; points are not recorded'));
+  }
+  final mp = st.mountpoint;
+  if (mp != null && mp.tooFar) {
+    banners.add(GpsBanner(orange, Icons.social_distance,
+        'Base ${mp.mountpoint.name} is ${mp.distanceKm.toStringAsFixed(0)} km '
+        'away — expect Float'));
+  }
+  return banners;
+}
+
 /// Banner status GPS di layar pengambilan data. Memperbarui diri tiap detik
 /// (umur data RTK) tanpa me-rebuild layar peta.
 class GpsStatusBanners extends StatefulWidget {
@@ -99,7 +164,13 @@ class GpsStatusBanners extends StatefulWidget {
   final DateTime? Function() lastEmlidDataTime;
   final int emlidStaleSeconds;
 
+  /// Diisi bila provider Phone RTK aktif; menggantikan banner Emlid/HP.
+  final ValueListenable<PhoneRtkStatus>? phoneRtk;
+  final FixQuality requiredQuality;
+
   const GpsStatusBanners({
+    this.phoneRtk,
+    this.requiredQuality = FixQuality.any,
     super.key,
     required this.location,
     required this.emlidStatus,
@@ -124,6 +195,7 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
     super.initState();
     widget.location.addListener(_recompute);
     widget.emlidStatus.addListener(_recompute);
+    widget.phoneRtk?.addListener(_recompute);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _recompute());
     _banners = _compute();
   }
@@ -139,6 +211,10 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
       oldWidget.emlidStatus.removeListener(_recompute);
       widget.emlidStatus.addListener(_recompute);
     }
+    if (oldWidget.phoneRtk != widget.phoneRtk) {
+      oldWidget.phoneRtk?.removeListener(_recompute);
+      widget.phoneRtk?.addListener(_recompute);
+    }
     _banners = _compute();
   }
 
@@ -147,11 +223,22 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
     _ticker?.cancel();
     widget.location.removeListener(_recompute);
     widget.emlidStatus.removeListener(_recompute);
+    widget.phoneRtk?.removeListener(_recompute);
     super.dispose();
   }
 
   List<GpsBanner> _compute() {
     final now = DateTime.now();
+    final rtk = widget.phoneRtk;
+    if (rtk != null) {
+      return [
+        if (widget.isTracking && widget.isPaused)
+          const GpsBanner(Color(0xFF1565C0), Icons.pause_circle,
+              'Tracking paused — points are not recorded'),
+        ...phoneRtkBannersFor(rtk.value,
+            required: widget.requiredQuality, now: now),
+      ];
+    }
     final last = widget.lastEmlidDataTime();
     return gpsBannersFor(
       usingEmlid: widget.usingEmlid,

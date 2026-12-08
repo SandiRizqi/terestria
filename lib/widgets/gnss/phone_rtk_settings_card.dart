@@ -315,7 +315,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
         DropdownButtonFormField<String?>(
           key: const Key('ntripMountpoint'),
           isExpanded: true,
-          value: _locked == null || names.contains(_locked) ? _locked : null,
+          initialValue: _locked,
           decoration: const InputDecoration(border: OutlineInputBorder()),
           items: [
             DropdownMenuItem<String?>(
@@ -326,6 +326,9 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
                       '${auto.isNetwork ? ' (network)' : ''}'
                       ' · ${auto.distanceKm.toStringAsFixed(0)} km'),
             ),
+            // Kunci manual yang tidak (lagi) ada di daftar tetap ditampilkan.
+            if (_locked != null && !names.contains(_locked))
+              DropdownMenuItem<String?>(value: _locked, child: Text(_locked!)),
             for (final m in rtcm)
               DropdownMenuItem<String?>(
                 value: m.name,

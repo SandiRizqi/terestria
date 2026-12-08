@@ -19,7 +19,8 @@ Baseline (2026-12-08, `main` 12c9150): `flutter test` 1.270 lulus · `flutter an
   - Hasil: `ntrip_sourcetable.dart` (parser STR + pilih otomatis asumsi 13), `ntrip_caster.dart` (profil, cache sourcetable 7 hari, fetch NTRIP v1 lewat Socket, kunci manual), `SecureStore.kt` (AES-GCM Keystore; channel secureWrite/Read/Delete). Password tidak pernah di SharedPreferences. 20 test baru.
 - [x] T9: `LocationProvider.rawGnss` + `TrackSource.rawGnss`, gating fix, rata-rata capture, 8 desimal, fallback + test
   - Hasil: `phone_rtk_controller.dart` (start/stop, mountpoint otomatis + cek ulang 5 menit, tidak ganti saat capture, `captureAveraged` 10 dtk, 8 desimal), `LocationProvider.rawGnss` + `TrackSource.rawGnss` (enum ditambah di akhir; index prefs aman), helper generik `isRtkProvider/isRtkConnected/isRtkStreaming/trackRtkLocation`, fallback GPS HP saat RTK stale, kartu Phone RTK di Location Provider (cek kelayakan, tolak + alasan, form caster, daftar mountpoint). Readiness check belum membedakan Phone RTK (dianggap GPS HP).
-- [ ] T10: Tab Solusi & Koreksi/Base + banner peta + widget test
+- [x] T10: Tab Solusi & Koreksi/Base + banner peta + widget test
+  - Hasil: `rtk_panels.dart` (RtkSolutionPanel: status warna, % FIX, lat/lon 8 desimal, tinggi elipsoid, UTM, σ N/E/U, ratio, DOP, umur koreksi, UTC/GPST; RtkCorrectionsPanel: status NTRIP, mountpoint, bps, base, baseline, satelit bersama, pesan RTCM + umur, peringatan tanpa ephemeris), `phoneRtkBannersFor` di banner peta, tab GNSS Status tersambung ke PhoneRtkController. 11 test baru; suite 1.356 hijau; analyze 0 error · 29 warning (baseline).
 - [ ] **Checkpoint B** (User, lapangan): Fix/Float terbuka vs kanopi vs Emlid; tracking; offline → online
 
 ## Fase 3 — PPK server

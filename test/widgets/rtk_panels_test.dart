@@ -1,0 +1,156 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geoform_app/screens/location/gnss_status_screen.dart';
+import 'package:geoform_app/services/gps/gnss_status_model.dart';
+import 'package:geoform_app/services/gps/ntrip_sourcetable.dart';
+import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
+import 'package:geoform_app/services/gps/raw_gnss_service.dart';
+import 'package:geoform_app/services/gps/rtk_solution.dart';
+import 'package:geoform_app/services/location_service_v2.dart';
+import 'package:geoform_app/widgets/collection/gps_status_banners.dart';
+import 'package:geoform_app/widgets/gnss/rtk_panels.dart';
+
+final now = DateTime.utc(2026, 12, 8, 3, 0, 0);
+
+RtkSolution sol({int q = 1, String ntrip = 'streaming', List<RtcmMessage>? msgs, DateTime? t}) =>
+    RtkSolution(
+      time: t ?? now,
+      q: q,
+      lat: -6.123456789,
+      lon: 106.987654321,
+      h: 42.123,
+      sdn: 0.01,
+      sde: 0.012,
+      sdu: 0.03,
+      ns: 21,
+      age: 1.2,
+      ratio: 8.5,
+      pdop: 1.4,
+      hdop: 0.8,
+      vdop: 1.1,
+      gdop: 1.7,
+      baselineKm: 12.3,
+      nbase: 14,
+      base: const RtkBase('CJKT', -6.2, 106.85, 30),
+      ntrip: NtripStatus(ntrip, 20480, ''),
+      rtcmBps: 2400,
+      rtcmMsgs: msgs ?? const [RtcmMessage(1077, 0.4), RtcmMessage(1019, 12), RtcmMessage(1005, 3)],
+      baseSats: const {'G01', 'G02'},
+    );
+
+Widget host(Widget w) => MaterialApp(home: Scaffold(body: ListView(children: [w])));
+
+void main() {
+  test('utmFor: Jakarta di zona 48S', () {
+    final u = utmFor(-6.2, 106.8);
+    expect(u.label, '48S');
+    expect(u.easting, closeTo(700000, 30000));
+    expect(u.northing, closeTo(9314000, 20000));
+  });
+
+  test('FixRatio menghitung persentase FIX', () {
+    final r = FixRatio()
+      ..add(sol(q: 1))
+      ..add(sol(q: 2))
+      ..add(sol(q: 1))
+      ..add(sol(q: 0)); // tanpa posisi: diabaikan
+    expect(r.total, 3);
+    expect(r.percent, closeTo(66.7, 0.1));
+  });
+
+  testWidgets('Solution panel: status, 8 desimal, UTM, σ, DOP, GPST', (t) async {
+    await t.pumpWidget(host(RtkSolutionPanel(solution: sol(), fixPercent: 90)));
+    expect(find.text('FIX'), findsOneWidget);
+    expect(find.text('90 % FIX'), findsOneWidget);
+    expect(find.text('-6.12345679'), findsOneWidget);
+    expect(find.text('106.98765432'), findsOneWidget);
+    expect(find.text('42.123 m'), findsOneWidget);
+    expect(find.text('48S'), findsOneWidget);
+    expect(find.text('1.7 / 1.4'), findsOneWidget);
+    expect(find.text('03:00:00'), findsOneWidget); // UTC
+    expect(find.text('03:00:18'), findsOneWidget); // GPST
+  });
+
+  testWidgets('Corrections panel: NTRIP, base, RTCM, tanpa peringatan eph', (t) async {
+    await t.pumpWidget(host(RtkCorrectionsPanel(solution: sol())));
+    expect(find.text('STREAMING'), findsOneWidget);
+    expect(find.text('CJKT'), findsOneWidget);
+    expect(find.text('12.30 km'), findsOneWidget);
+    expect(find.text('1077'), findsOneWidget);
+    expect(find.textContaining('sends no ephemeris'), findsNothing);
+  });
+
+  testWidgets('Corrections panel: peringatan bila tanpa ephemeris RTCM', (t) async {
+    await t.pumpWidget(host(RtkCorrectionsPanel(
+        solution: sol(msgs: const [RtcmMessage(1077, 0.4)]))));
+    expect(find.textContaining('sends no ephemeris'), findsOneWidget);
+  });
+
+  group('phoneRtkBannersFor', () {
+    PhoneRtkStatus running(RtkSolution s, {bool noCorr = false, MountpointChoice? mp}) =>
+        PhoneRtkStatus(
+            state: PhoneRtkState.running, last: s, noCorrections: noCorr, mountpoint: mp);
+
+    test('FIX + streaming → tanpa banner', () {
+      expect(phoneRtkBannersFor(running(sol()), required: FixQuality.fix, now: now),
+          isEmpty);
+    });
+    test('FLOAT saat syarat FIX → banner merah', () {
+      final b = phoneRtkBannersFor(running(sol(q: 2)), required: FixQuality.fix, now: now);
+      expect(b.single.text, contains('FLOAT'));
+      expect(b.single.text, contains('not recorded'));
+    });
+    test('NTRIP putus dan base jauh', () {
+      final b = phoneRtkBannersFor(
+          running(sol(ntrip: 'connecting'),
+              mp: const MountpointChoice(
+                  NtripMountpoint(name: 'CPKU', lat: 0, lon: 0), 75, false, true)),
+          required: FixQuality.any,
+          now: now);
+      expect(b.map((x) => x.text).join('|'), contains('NTRIP connecting'));
+      expect(b.map((x) => x.text).join('|'), contains('75 km'));
+    });
+    test('posisi basi → fallback GPS HP', () {
+      final b = phoneRtkBannersFor(running(sol(t: now.subtract(const Duration(seconds: 9)))),
+          required: FixQuality.any, now: now);
+      expect(b.single.text, contains('9 s'));
+    });
+    test('error / off', () {
+      expect(
+          phoneRtkBannersFor(const PhoneRtkStatus(state: PhoneRtkState.error, message: 'boom'),
+                  required: FixQuality.any, now: now)
+              .single
+              .text,
+          contains('boom'));
+      expect(phoneRtkBannersFor(const PhoneRtkStatus(), required: FixQuality.any, now: now),
+          hasLength(1));
+    });
+  });
+
+  testWidgets('GNSS Status: tab Solution memakai status Phone RTK', (t) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final status = ValueNotifier(const PhoneRtkStatus());
+    final snaps = StreamController<GnssSnapshot>();
+    addTearDown(snaps.close);
+    await t.pumpWidget(MaterialApp(
+      home: GnssStatusScreen(
+        snapshots: snaps.stream,
+        rtkStatus: status,
+        onCheck: () async => throw const RawGnssException('X', 'x'),
+      ),
+    ));
+    await t.tap(find.text('Solution'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No Phone RTK solution yet'), findsOneWidget);
+
+    status.value = PhoneRtkStatus(state: PhoneRtkState.running, last: sol());
+    await t.pump();
+    expect(find.text('FIX'), findsOneWidget);
+    expect(find.text('100 % FIX'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}

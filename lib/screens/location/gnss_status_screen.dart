@@ -1,30 +1,37 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/gps/gnss_status_model.dart';
 import '../../services/gps/raw_gnss_recordings.dart';
+import '../../services/gps/phone_rtk_controller.dart';
 import '../../services/gps/raw_gnss_service.dart';
+import '../../services/gps/rtk_solution.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/gnss/capability_panel.dart';
 import '../../widgets/gnss/gnss_style.dart';
+import '../../widgets/gnss/rtk_panels.dart';
 import '../../widgets/gnss/satellite_table.dart';
 import '../../widgets/gnss/skyplot.dart';
 import '../../widgets/gnss/snr_bars.dart';
 import 'raw_gnss_recordings_screen.dart';
 
 /// Layar GNSS Status (SPEC.md §3.1b), setara layar status controller GPS
-/// geodetik. Fase 1: Sky, Signal, Satellites, dan kemampuan HP di tab Base;
-/// tab Solution dan koreksi lengkap di Fase 2.
+/// geodetik: Solution, Sky, Signal, Satellites, dan Base (koreksi NTRIP +
+/// kemampuan HP).
 class GnssStatusScreen extends StatefulWidget {
   /// Sumber snapshot (default: [RawGnssService.instance]). Untuk test.
   final Stream<GnssSnapshot>? snapshots;
   final Future<RawGnssCheck> Function()? onCheck;
   final RawGnssRecordings? recordings;
 
+  /// Status Phone RTK (default: [PhoneRtkController.instance]). Untuk test.
+  final ValueListenable<PhoneRtkStatus>? rtkStatus;
+
   const GnssStatusScreen(
-      {super.key, this.snapshots, this.onCheck, this.recordings});
+      {super.key, this.snapshots, this.onCheck, this.recordings, this.rtkStatus});
 
   @override
   State<GnssStatusScreen> createState() => _GnssStatusScreenState();
@@ -39,6 +46,20 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
   RawGnssRecordingStatus _rec = RawGnssRecordingStatus.idle;
   Timer? _recPoll;
   bool _recBusy = false;
+
+  late final ValueListenable<PhoneRtkStatus> _rtk =
+      widget.rtkStatus ?? PhoneRtkController.instance.status;
+  final FixRatio _fixRatio = FixRatio();
+  RtkSolution? _countedSol;
+
+  void _onRtk() {
+    final s = _rtk.value.last;
+    if (s != null && !identical(s, _countedSol)) {
+      _countedSol = s;
+      _fixRatio.add(s);
+    }
+    if (mounted) setState(() {});
+  }
 
   RawGnssService get _svc => RawGnssService.instance;
   RawGnssRecordings get _recordings =>
@@ -57,10 +78,12 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           _error = e is RawGnssException ? e.message : 'GNSS data is unavailable.'),
     );
     _refreshRecording();
+    _rtk.addListener(_onRtk);
   }
 
   @override
   void dispose() {
+    _rtk.removeListener(_onRtk);
     _sub?.cancel();
     _recPoll?.cancel();
     super.dispose();
@@ -150,7 +173,11 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
               ),
               Expanded(
                 child: TabBarView(children: [
-                  _scroll([_solutionPlaceholder()]),
+                  _scroll([
+                    RtkSolutionPanel(
+                        solution: _rtk.value.last,
+                        fixPercent: _fixRatio.percent),
+                  ]),
                   _scroll([Skyplot(satellites: _shown), const SizedBox(height: 8), _skyLegend()]),
                   _scroll([SnrBars(satellites: _shown)]),
                   _scroll([
@@ -159,13 +186,17 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
                     SatelliteTable(satellites: _shown),
                   ]),
                   _scroll([
+                    RtkCorrectionsPanel(
+                      solution: _rtk.value.last,
+                      mountpoint: _rtk.value.mountpoint?.mountpoint.name,
+                      noCorrections: _rtk.value.state == PhoneRtkState.running &&
+                          _rtk.value.noCorrections,
+                    ),
+                    const SizedBox(height: 12),
                     CapabilityPanel(
                       onCheck: widget.onCheck ?? () => _svc.checkEligibility(),
                       initial: widget.onCheck == null ? _svc.lastCheck : null,
                     ),
-                    const SizedBox(height: 12),
-                    _note('Correction stream (NTRIP) and base details appear here '
-                        'when Phone RTK runs.'),
                   ]),
                 ]),
               ),
@@ -269,15 +300,5 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           Text('— elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',
               style: const TextStyle(fontSize: 11, color: AppTheme.warningColor)),
         ],
-      );
-
-  Widget _solutionPlaceholder() => _note(
-      'Position, fix status, DOP and accuracy appear here when the '
-      'Phone RTK provider is running.');
-
-  Widget _note(String text) => TemplateGroupCard(
-        padding: const EdgeInsets.all(16),
-        child: Text(text,
-            style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
       );
 }

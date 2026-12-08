@@ -3833,6 +3833,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               builder: (context, _, __) => _buildInfoCard(),
             ),
             GpsStatusBanners(
+              phoneRtk: _locationService.currentProvider ==
+                      LocationProvider.rawGnss
+                  ? _locationService.phoneRtk.status
+                  : null,
+              requiredQuality: _locationService.currentFixQuality,
               location: _locationNotifier,
               emlidStatus: _locationService.emlidStatus,
               usingEmlid:
