@@ -66,3 +66,6 @@
 # ── Umum: jaga anotasi, inner class, enum ───────────────────────────────────
 -keepattributes EnclosingMethod,InnerClasses,Signature
 -keepclassmembers enum * { *; }
+
+# ── Phone RTK (RTKLIB JNI): nama kelas & metode native harus tetap ─────────
+-keep class io.github.sandirizqi.terestria.rawgnss.RtkNative { *; }
