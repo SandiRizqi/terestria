@@ -12,6 +12,7 @@ import '../models/notification_model.dart';
 import '../models/sync_conflict.dart';
 import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
+import '../utils/geometry_stats.dart';
 import 'geo_data_store.dart';
 import 'large_column_reader.dart';
 import '../utils/unreadable_records.dart';
@@ -558,6 +559,33 @@ class DatabaseService {
     final (records, skipped) =
         _mapRowsCounted(maps, geoDataFromRow, 'geo data');
     return GeoDataLoad(records, unreadable: skipped);
+  }
+
+  /// Record project untuk daftar: tanpa koordinat, dengan statistik geometri
+  /// (tasks/spec-locimap-port.md P4). Record ini tidak bisa disimpan; ambil
+  /// record penuh dengan [getGeoDataById] sebelum membuka, mengedit, atau
+  /// mengekspornya.
+  Future<GeoDataLoad> loadGeoDataListChecked(String projectId) async {
+    final rows = await GeoDataStore(await database).listRows(
+      where: 'g.projectId = ?',
+      whereArgs: [projectId],
+      orderBy: 'g.createdAt DESC',
+    );
+    final (records, skipped) =
+        _mapRowsCounted(rows, geoDataListFromRow, 'geo data');
+    return GeoDataLoad(records, unreadable: skipped);
+  }
+
+  /// Baris [GeoDataStore.listRows] → [GeoData] tanpa titik. Koordinat yang tak
+  /// terbaca atau tidak ada melempar, jadi baris itu dihitung "tidak terbaca"
+  /// seperti pada record penuh.
+  static GeoData geoDataListFromRow(Map<String, dynamic> row) {
+    final count = row['pointCount'];
+    if (count is! int || count < 0) {
+      throw FormatException('record ${row['id']} has no readable points');
+    }
+    return geoDataFromRow({...row, 'points': '[]'})
+        .withoutPoints(GeometryStats.fromColumns(row));
   }
 
   Future<GeoData?> getGeoDataById(String id) async {

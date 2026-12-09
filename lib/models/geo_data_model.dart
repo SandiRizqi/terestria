@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../utils/geometry_stats.dart';
+
 import 'feature_style.dart';
 import 'json_parse.dart';
 import 'layer_model.dart';
@@ -132,7 +134,27 @@ class GeoData {
   final String id;
   final String projectId;
   final Map<String, dynamic> formData;
-  final List<GeoPoint> points; // untuk point, line, atau polygon
+
+  /// Titik geometri (point, line, atau polygon). Record dari daftar ([pointsOmitted]) tidak
+  /// membawanya: membacanya adalah bug (assert di debug, daftar kosong di rilis). Ambil record
+  /// penuh lebih dulu (`getGeoDataById`).
+  List<GeoPoint> get points {
+    assert(!pointsOmitted, 'GeoData $id was loaded without its points');
+    return _points;
+  }
+
+  final List<GeoPoint> _points;
+
+  /// Dimuat untuk daftar tanpa koordinat (tasks/spec-locimap-port.md P4). Record seperti ini
+  /// tidak bisa disimpan (`GeoDataStore.put` menolaknya) dan tidak boleh dikirim ke server.
+  final bool pointsOmitted;
+
+  final GeometryStats? _stats;
+
+  /// Jumlah titik, kotak batas, panjang, dan luas. Untuk record daftar diambil dari DB; untuk
+  /// record penuh dihitung dari [points].
+  GeometryStats get geometryStats => _stats ?? GeometryStats.of(_points);
+
   final DateTime createdAt;
   final DateTime updatedAt;
   final bool isSynced;
@@ -157,7 +179,7 @@ class GeoData {
     required this.id,
     required this.projectId,
     required this.formData,
-    required this.points,
+    required List<GeoPoint> points,
     required this.createdAt,
     required this.updatedAt,
     this.isSynced = false,
@@ -166,7 +188,10 @@ class GeoData {
     this.serverUpdatedAt,
     this.lastSyncError,
     this.style,
-  });
+    this.pointsOmitted = false,
+    GeometryStats? geometryStats,
+  })  : _points = points,
+        _stats = geometryStats;
 
   Map<String, dynamic> toJson() {
     return {
@@ -222,6 +247,24 @@ class GeoData {
     );
   }
 
+  /// Salinan tanpa titik untuk daftar ([pointsOmitted]), dengan statistik geometri dari DB.
+  GeoData withoutPoints(GeometryStats stats) => GeoData(
+        id: id,
+        projectId: projectId,
+        formData: formData,
+        points: const [],
+        pointsOmitted: true,
+        geometryStats: stats,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        isSynced: isSynced,
+        syncedAt: syncedAt,
+        collectedBy: collectedBy,
+        serverUpdatedAt: serverUpdatedAt,
+        lastSyncError: lastSyncError,
+        style: style,
+      );
+
   // Method untuk membuat copy dengan update sync status
   GeoData copyWith({
     String? id,
@@ -243,7 +286,9 @@ class GeoData {
       id: id ?? this.id,
       projectId: projectId ?? this.projectId,
       formData: formData ?? this.formData,
-      points: points ?? this.points,
+      points: points ?? _points,
+      pointsOmitted: points == null && pointsOmitted,
+      geometryStats: points == null ? _stats : null,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       isSynced: isSynced ?? this.isSynced,

@@ -1,10 +1,8 @@
 import 'package:intl/intl.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../models/geo_data_model.dart';
 import '../models/project_model.dart';
 import '../models/settings/app_settings.dart';
-import '../widgets/map/tools/measure_math.dart';
 import 'record_title.dart';
 
 /// Ringkasan satu record untuk baris tampilan list data project (template
@@ -35,20 +33,20 @@ String? collectorLabel(String? collectedBy, String? currentUsername) {
 }
 
 /// Luas polygon / panjang line dengan unit dari [settings]; null untuk point
-/// atau geometri yang titiknya belum cukup.
+/// atau geometri yang titiknya belum cukup. Memakai [GeoData.geometryStats],
+/// jadi record daftar tanpa titik ikut terukur.
 String? recordMeasureText(
     GeoData data, GeometryType type, AppSettings settings) {
-  final points =
-      data.points.map((p) => LatLng(p.latitude, p.longitude)).toList();
+  final stats = data.geometryStats;
   switch (type) {
     case GeometryType.point:
       return null;
     case GeometryType.line:
-      if (points.length < 2) return null;
-      return settings.formatDistance(polylineLengthMeters(points));
+      final length = stats.lengthMeters;
+      return length == null ? null : settings.formatDistance(length);
     case GeometryType.polygon:
-      if (points.length < 3) return null;
-      return settings.formatArea(polygonAreaSqMeters(points));
+      final area = stats.areaSqMeters;
+      return area == null ? null : settings.formatArea(area);
   }
 }
 

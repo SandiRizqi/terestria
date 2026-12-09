@@ -125,8 +125,11 @@ CREATE VIEW $_full AS
   static Future<int> _countRows(DatabaseExecutor db, String table) async =>
       Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM $table')) ?? 0;
 
+  /// `pointCount` untuk koordinat yang tidak terbaca: daftar melewatinya seperti baris rusak.
+  static const unreadablePoints = -1;
+
   /// Isi [GeometryStats] semua baris geometri, 200 baris per putaran. Koordinat rusak dibiarkan
-  /// apa adanya dengan statistik kosong; record itu tetap tercatat "tidak terbaca" seperti dulu.
+  /// apa adanya dengan `pointCount` [unreadablePoints]; record itu tetap tercatat "tidak terbaca".
   static Future<void> _fillStats(DatabaseExecutor db) async {
     final reader = LargeColumnReader(db.rawQuery,
         table: _geometry, column: 'points', keyColumn: 'geoDataId');
@@ -138,9 +141,8 @@ CREATE VIEW $_full AS
       for (final row in rows) {
         final id = row['geoDataId'] as String;
         final stats = _statsOf(id, row['points']);
-        if (stats != null) {
-          await db.update(_geometry, stats.toColumns(), where: 'geoDataId = ?', whereArgs: [id]);
-        }
+        await db.update(_geometry, stats?.toColumns() ?? {'pointCount': unreadablePoints},
+            where: 'geoDataId = ?', whereArgs: [id]);
       }
       after = rows.last['geoDataId'] as String;
     }
@@ -162,7 +164,7 @@ CREATE VIEW $_full AS
   Future<int> unreadableCount() async {
     final rows = await db.rawQuery('''
       SELECT COUNT(*) FROM $_table g LEFT JOIN $_geometry m ON m.geoDataId = g.id
-      WHERE m.geoDataId IS NULL OR (m.pointCount = 0 AND m.points != '[]')''');
+      WHERE m.geoDataId IS NULL OR m.pointCount < 0''');
     return Sqflite.firstIntValue(rows) ?? 0;
   }
 
@@ -178,6 +180,13 @@ CREATE VIEW $_full AS
     return action(this);
   }
 
+  /// Record daftar tanpa titik: menyimpannya akan menimpa koordinat dengan kosong.
+  static void _refuseOmitted(GeoData record) {
+    if (record.pointsOmitted) {
+      throw StateError('GeoData ${record.id} was loaded without its points and cannot be saved');
+    }
+  }
+
   static Map<String, Object?> _geometryRow(GeoData record, Map<String, Object?> row) => {
         'geoDataId': record.id,
         'points': row['points'],
@@ -186,6 +195,7 @@ CREATE VIEW $_full AS
 
   /// Simpan [record] (baru atau ganti seluruhnya) ke kedua tabel.
   Future<void> put(GeoData record) => _atomic((s) async {
+        _refuseOmitted(record);
         final row = DatabaseService.geoDataToRow(record);
         final geometry = _geometryRow(record, row);
         row.remove('points');
@@ -197,6 +207,7 @@ CREATE VIEW $_full AS
   /// record sudah berubah atau terhapus.
   Future<bool> putIfUnchanged(GeoData record, {required DateTime expectedUpdatedAt}) =>
       _atomic((s) async {
+        _refuseOmitted(record);
         final row = DatabaseService.geoDataToRow(record);
         final geometry = _geometryRow(record, row);
         row
@@ -285,6 +296,21 @@ CREATE VIEW $_full AS
     return LargeColumnReader(executor.rawQuery, table: _full, column: 'points')
         .query(where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
   }
+
+  /// Baris record untuk daftar: kolom atribut dan statistik geometri, tanpa `points`.
+  /// Record tanpa baris geometri (seharusnya tidak ada) mendapat `pointCount` NULL.
+  Future<List<Map<String, Object?>>> listRows({
+    String? where,
+    List<Object?>? whereArgs,
+    String? orderBy,
+  }) =>
+      db.rawQuery(
+          'SELECT g.*, m.pointCount, m.minLat, m.minLng, m.maxLat, m.maxLng, '
+          'm.lengthMeters, m.areaSqMeters '
+          'FROM $_table g LEFT JOIN $_geometry m ON m.geoDataId = g.id'
+          '${where == null ? '' : ' WHERE $where'}'
+          '${orderBy == null ? '' : ' ORDER BY $orderBy'}',
+          whereArgs);
 
   /// Ringkasan per project: jumlah, belum ter-upload, gagal push, terbaru.
   Future<List<Map<String, Object?>>> projectStats() => db.rawQuery('''

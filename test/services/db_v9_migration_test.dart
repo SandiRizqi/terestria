@@ -96,7 +96,7 @@ void main() {
     expect(byId['point']!['lengthMeters'], isNull);
     expect(byId['point']!['minLat'], byId['point']!['maxLat']);
     expect(byId['broken']!['points'], '{rusak');
-    expect(byId['broken']!['pointCount'], 0);
+    expect(byId['broken']!['pointCount'], -1);
   });
 
   test('an upgraded database has the same schema as a fresh install', () async {

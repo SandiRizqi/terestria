@@ -132,7 +132,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
 
 ### Checkpoint P4-A — user uji upgrade dari APK lama berisi data (WAJIB)
 
-- [ ] **G3 Daftar record & hitungan tanpa koordinat**
+- [x] **G3 Daftar record & hitungan tanpa koordinat** — ✅ `loadGeoDataListChecked` membaca atribut + statistik (tanpa `points`); record daftar `pointsOmitted` tidak bisa disimpan (`StateError`) dan membaca titiknya gagal assert. Buka detail, edit, ekspor, dan konflik mengambil record penuh dulu. Koordinat rusak ditandai `pointCount = -1` → tetap dihitung "could not be opened". 6 test daftar + 1 widget test.
   - Acceptance: detail project memuat record ringkas (jumlah titik, panjang, luas tanpa `points`);
     "N record could not be opened" tetap bekerja.
   - Depends: G2

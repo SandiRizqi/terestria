@@ -100,6 +100,11 @@ class StorageService {
   Future<GeoDataLoad> loadGeoDataChecked(String projectId) =>
       _db.loadGeoDataChecked(projectId);
 
+  /// Record project untuk daftar, tanpa koordinat (lihat
+  /// [DatabaseService.loadGeoDataListChecked]).
+  Future<GeoDataLoad> loadGeoDataListChecked(String projectId) =>
+      _db.loadGeoDataListChecked(projectId);
+
   /// Get a single geo data by ID
   Future<GeoData?> getGeoDataById(String geoDataId) async {
     return await _db.getGeoDataById(geoDataId);

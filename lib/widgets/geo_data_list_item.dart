@@ -181,7 +181,7 @@ class GeoDataListItem extends StatelessWidget {
                       children: [
                         _buildInfoChip(
                           Icons.my_location,
-                          '${geoData.points.length}',
+                          '${geoData.geometryStats.pointCount}',
                           color,
                         ),
                         if (geoData.formData.isNotEmpty)

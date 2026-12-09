@@ -153,12 +153,35 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   /// Ketuk record: di mode pilih mencentang/melepas, selain itu buka detail.
-  void _onRecordTap(GeoData data) {
+  Future<void> _onRecordTap(GeoData data) async {
     if (_selectionMode) {
       setState(() => _selection = _selection.toggle(data.id));
-    } else {
-      _showDataDetail(data);
+      return;
     }
+    final full = await _fullRecord(data);
+    if (full != null && mounted) _showDataDetail(full);
+  }
+
+  /// Record penuh (dengan titik) untuk record daftar [data]. Null bila sudah
+  /// terhapus atau tidak terbaca (daftar dimuat ulang).
+  Future<GeoData?> _fullRecord(GeoData data) async {
+    if (!data.pointsOmitted) return data;
+    final full = await _storageService.getGeoDataById(data.id);
+    if (full == null) await _loadGeoData();
+    return full;
+  }
+
+  /// Record penuh dari [listed], urutan tetap seperti daftar. Satu kali baca
+  /// per project, bukan per record.
+  Future<List<GeoData>> _fullRecords(List<GeoData> listed) async {
+    final full = {
+      for (final g in await _storageService.loadGeoData(_currentProject.id))
+        g.id: g,
+    };
+    return [
+      for (final d in listed)
+        if (full[d.id] != null) full[d.id]!,
+    ];
   }
 
   PreferredSizeWidget _buildSelectionAppBar() {
@@ -369,7 +392,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     try {
       // Record yang tak bisa dibaca dilewati (lihat log DB); beri tahu user
       // agar tidak dikira hilang.
-      final load = await _storageService.loadGeoDataChecked(_currentProject.id);
+      // Daftar tanpa koordinat (tasks/spec-locimap-port.md P4): record dibuka,
+      // diedit, dan diekspor setelah diambil penuh lewat [_fullRecord].
+      final load =
+          await _storageService.loadGeoDataListChecked(_currentProject.id);
       final data = load.records;
       final unreadable = load.unreadable;
       var conflicts = const <SyncConflict>[];
@@ -415,9 +441,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       for (final c in _conflicts)
         ConflictEntry(
           conflict: c,
-          local: _geoDataList.where((g) => g.id == c.geoDataId).firstOrNull,
+          local: await _storageService.getGeoDataById(c.geoDataId),
         ),
     ];
+    if (!mounted) return;
     await showConflictResolutionSheet(
       context,
       project: _currentProject,
@@ -826,7 +853,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   /// Export GeoJSON (ikut filter aktif). Record tanpa geometri valid
   /// dilewati & dilaporkan — dulu diekspor ke [0,0] ("Null Island").
   Future<void> _doExportGeoJSON() async {
-    final records = List<GeoData>.of(_filteredGeoDataList);
+    final records = await _fullRecords(_filteredGeoDataList);
     final project = _currentProject;
     try {
       // Encode di isolate: ribuan titik track bisa membekukan UI.
@@ -873,7 +900,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   /// Export CSV (ikut filter aktif).
   Future<void> _doExportCSV() async {
-    final records = List<GeoData>.of(_filteredGeoDataList);
+    final records = await _fullRecords(_filteredGeoDataList);
     final project = _currentProject;
     try {
       final csv = await compute(
@@ -1125,7 +1152,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
   }
 
-  Future<void> _editGeoData(GeoData data) async {
+  Future<void> _editGeoData(GeoData listed) async {
+    final data = await _fullRecord(listed);
+    if (data == null || !mounted) return;
     // Validasi akses edit
     if (!_canEditGeoData(data)) {
       ScaffoldMessenger.of(context).showSnackBar(

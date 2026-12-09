@@ -10,6 +10,8 @@ import 'package:geoform_app/services/storage_service.dart';
 import 'package:geoform_app/utils/unreadable_records.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/geo_fixtures.dart';
+
 /// Record yang tersimpan tetapi tidak bisa dibaca dilewati satu per satu;
 /// layar project memberi tahu jumlahnya (bukan daftar kosong). Jumlahnya dari
 /// baris yang benar-benar dilewati — bukan selisih COUNT, yang salah lapor
@@ -27,12 +29,13 @@ final _project = Project(
 );
 
 class _Storage implements StorageService {
-  _Storage(this.unreadable);
+  _Storage(this.unreadable, {this.records = const []});
   final int unreadable;
+  final List<GeoData> records;
 
   @override
-  Future<GeoDataLoad> loadGeoDataChecked(String projectId) async =>
-      GeoDataLoad(const [], unreadable: unreadable);
+  Future<GeoDataLoad> loadGeoDataListChecked(String projectId) async =>
+      GeoDataLoad(records, unreadable: unreadable);
 
   @override
   Future<List<SyncConflict>> getSyncConflicts({String? projectId}) async => const [];
@@ -50,13 +53,14 @@ class _Storage implements StorageService {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  Future<void> open(WidgetTester tester, int unreadable) async {
+  Future<void> open(WidgetTester tester, int unreadable,
+      {List<GeoData> records = const []}) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
         home: ProjectDetailScreen(
-            project: _project, storageService: _Storage(unreadable))));
+            project: _project, storageService: _Storage(unreadable, records: records))));
     await tester.pump();
     await tester.pump();
   }
@@ -83,5 +87,16 @@ void main() {
     final load = GeoDataLoad(<GeoData>[], unreadable: 3);
     expect(load.records, isEmpty);
     expect(load.unreadable, 3);
+  });
+
+  // tasks/spec-locimap-port.md P4 (G3): daftar memakai record tanpa titik; membaca titiknya
+  // melempar assert, jadi test ini gagal bila layar menyentuh koordinat saat menggambar daftar.
+  testWidgets('daftar record tanpa titik tampil dengan jumlah titiknya', (tester) async {
+    final line = testRecord('g1', points: 12);
+    await open(tester, 0, records: [line.withoutPoints(line.geometryStats)]);
+    expect(tester.takeException(), isNull);
+    // Kartu grid menampilkan jumlah titik dari statistik yang tersimpan.
+    expect(find.text('12'), findsOneWidget);
+    await close(tester);
   });
 }
