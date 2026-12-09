@@ -61,7 +61,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Verify: test migrasi token (prefs lama → secure, prefs bersih), test logout/reset, test gagal baca.
   - Files: `lib/services/auth_service.dart`, `lib/services/auth_token_store.dart`, `lib/services/app_reset/app_reset_service.dart`, `pubspec.yaml`, `test/flutter_test_config.dart`, tests
 
-- [ ] **S2 Backup Android dimatikan**
+- [x] **S2 Backup Android dimatikan** — ✅ manifest + `data_extraction_rules.xml`, dijaga `test/android_backup_rules_test.dart`; APK debug ter-build.
   - Acceptance: `android:allowBackup="false"` + `android:dataExtractionRules="@xml/data_extraction_rules"`
     yang mengecualikan cloud-backup dan device-transfer.
   - Verify: `flutter build apk --debug`; cek manifest hasil merge.
