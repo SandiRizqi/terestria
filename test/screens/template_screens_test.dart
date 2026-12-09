@@ -233,10 +233,11 @@ void main() {
       _expectTemplateAppBar(tester, 'Settings');
       expect(find.byTooltip('Reset to Defaults'), findsOneWidget);
       expect(find.text('APPEARANCE'), findsOneWidget);
-      expect(find.text('Dark Mode'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget); // pilihan System / Light / Dark
+      expect(find.text('Theme'), findsOneWidget);
       expect(
           find.ancestor(
-              of: find.text('Dark Mode'),
+              of: find.text('Theme'),
               matching: find.byType(TemplateGroupCard)),
           findsOneWidget);
       expect(tester.takeException(), isNull);

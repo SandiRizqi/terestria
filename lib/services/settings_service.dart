@@ -17,7 +17,27 @@ class SettingsService extends ChangeNotifier {
 
   /// Notifier untuk ThemeMode — di-listen oleh MaterialApp di main.dart.
   final ValueNotifier<ThemeMode> themeModeNotifier =
-      ValueNotifier(ThemeMode.light);
+      ValueNotifier(ThemeMode.system);
+
+  /// Mode gelap yang benar-benar tampil: pilihan user, atau kecerahan HP untuk "System".
+  final ValueNotifier<bool> isDark = ValueNotifier(false);
+
+  /// Kecerahan tema HP; diganti di test.
+  @visibleForTesting
+  Brightness Function() platformBrightness =
+      () => WidgetsBinding.instance.platformDispatcher.platformBrightness;
+
+  /// Dipanggil saat HP berganti tema terang/gelap (lihat main.dart).
+  void onPlatformBrightnessChanged() => _applyTheme();
+
+  void _applyTheme() {
+    themeModeNotifier.value = _settings.themeMode;
+    isDark.value = switch (_settings.themeMode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system => platformBrightness() == Brightness.dark,
+    };
+  }
 
   // Initialize settings from storage
   Future<void> initialize() async {
@@ -33,8 +53,7 @@ class SettingsService extends ChangeNotifier {
       }
 
       // Sync theme mode notifier setelah load
-      themeModeNotifier.value =
-          _settings.darkMode ? ThemeMode.dark : ThemeMode.light;
+      _applyTheme();
       // Selaraskan batas tracking bersamaan ke manajer sesi.
       TrackingSessionManager.instance.maxConcurrent =
           _settings.maxConcurrentTracking;
@@ -43,6 +62,7 @@ class SettingsService extends ChangeNotifier {
     } catch (e) {
       logWarn('Error loading settings: $e', tag: 'CONFIG');
       _settings = AppSettings.defaults();
+      _applyTheme();
     }
   }
 
@@ -55,8 +75,7 @@ class SettingsService extends ChangeNotifier {
 
       _settings = settings;
       // Sync theme mode notifier setiap kali settings disimpan
-      themeModeNotifier.value =
-          _settings.darkMode ? ThemeMode.dark : ThemeMode.light;
+      _applyTheme();
       TrackingSessionManager.instance.maxConcurrent =
           _settings.maxConcurrentTracking;
       notifyListeners();
@@ -69,6 +88,10 @@ class SettingsService extends ChangeNotifier {
   // Update dark mode
   Future<void> updateDarkMode(bool isDark) async {
     await saveSettings(_settings.copyWith(darkMode: isDark));
+  }
+
+  Future<void> updateThemeMode(ThemeMode mode) async {
+    await saveSettings(_settings.copyWith(themeMode: mode));
   }
 
   // Update watermark foto

@@ -71,7 +71,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
 
 ## P3 Dark mode
 
-- [ ] **D1 Setting Theme System/Light/Dark**
+- [x] **D1 Setting Theme System/Light/Dark** — ✅ `AppSettings.themeMode` (+ getter `darkMode` lama, JSON tetap menulis `darkMode`); `SettingsService.isDark` mengikuti pilihan/kecerahan HP (`didChangePlatformBrightness`); Settings → SegmentedButton Theme.
   - Acceptance: `AppSettings.themeMode`; `darkMode` lama → Dark/Light; tanpa setting → System;
     Settings menampilkan pilihan tiga nilai; `MaterialApp.themeMode` mengikuti.
   - Verify: test model (migrasi bool), test SettingsService, test widget Settings.

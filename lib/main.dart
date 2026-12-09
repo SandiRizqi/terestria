@@ -184,6 +184,13 @@ class _TerestriaAppState extends State<TerestriaApp>
   }
 
   @override
+  void didChangePlatformBrightness() {
+    super.didChangePlatformBrightness();
+    // Tema "System" mengikuti HP (tasks/spec-locimap-port.md P3).
+    SettingsService().onPlatformBrightnessChanged();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     logDebug('📱 [MAIN APP] Lifecycle changed to: $state', tag: 'APP');

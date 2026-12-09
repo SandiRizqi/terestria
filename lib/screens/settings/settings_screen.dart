@@ -427,26 +427,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildSectionTitle(String title) => TemplateSectionLabel(title);
 
+  /// Tema: ikut HP, terang, atau gelap (tasks/spec-locimap-port.md P3; dulu saklar Dark Mode).
   Widget _buildDarkModeTile() {
-    return SwitchListTile(
-      secondary: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: Colors.indigo.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: const Icon(Icons.dark_mode_rounded, color: Colors.indigo, size: 20),
+    final mode = _settings.themeMode;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.indigo.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.dark_mode_rounded, color: Colors.indigo, size: 20),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Theme', style: TextStyle(fontWeight: FontWeight.w600)),
+                Text(
+                  switch (mode) {
+                    ThemeMode.system => 'Follows the phone setting',
+                    ThemeMode.dark => 'Dark theme on',
+                    ThemeMode.light => 'Light theme on',
+                  },
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                    value: ThemeMode.system,
+                    icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                    label: Text('System')),
+                ButtonSegment(
+                    value: ThemeMode.light,
+                    icon: Icon(Icons.light_mode_rounded, size: 18),
+                    label: Text('Light')),
+                ButtonSegment(
+                    value: ThemeMode.dark,
+                    icon: Icon(Icons.dark_mode_rounded, size: 18),
+                    label: Text('Dark')),
+              ],
+              selected: {mode},
+              onSelectionChanged: (selection) async {
+                await _settingsService.updateThemeMode(selection.first);
+                if (mounted) setState(() => _settings = _settingsService.settings);
+              },
+            ),
+          ),
+        ],
       ),
-      title: const Text('Dark Mode', style: TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(_settings.darkMode ? 'Dark theme on' : 'Light theme on'),
-      value: _settings.darkMode,
-      activeColor: AppTheme.primaryColor,
-      onChanged: (value) async {
-        await _settingsService.updateDarkMode(value);
-        setState(() => _settings = _settingsService.settings);
-      },
     );
   }
+
 
   Widget _buildToggleTile({
     required IconData icon,

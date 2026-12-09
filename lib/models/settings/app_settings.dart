@@ -55,7 +55,11 @@ class AppSettings {
   final double pointSize;
   final double lineWidth;
   final double polygonOpacity;
-  final bool darkMode;
+  /// Tema: ikut HP, terang, atau gelap (tasks/spec-locimap-port.md P3).
+  final ThemeMode themeMode;
+
+  /// Saklar lama; app versi lama membaca key `darkMode` di JSON.
+  bool get darkMode => themeMode == ThemeMode.dark;
 
   /// Tambahkan watermark (logo + metadata GPS/waktu) pada foto yang diambil.
   /// Default aktif; user bisa mematikannya di Settings.
@@ -86,7 +90,7 @@ class AppSettings {
     this.pointSize = 12.0,
     this.lineWidth = 3.0,
     this.polygonOpacity = 0.3,
-    this.darkMode = false,
+    this.themeMode = ThemeMode.system,
     this.photoWatermark = true,
     this.keepScreenOnWhileTracking = true,
     this.autoSyncWhenOnline = true,
@@ -107,6 +111,7 @@ class AppSettings {
     double? pointSize,
     double? lineWidth,
     double? polygonOpacity,
+    ThemeMode? themeMode,
     bool? darkMode,
     bool? photoWatermark,
     bool? keepScreenOnWhileTracking,
@@ -123,7 +128,9 @@ class AppSettings {
       pointSize: pointSize ?? this.pointSize,
       lineWidth: lineWidth ?? this.lineWidth,
       polygonOpacity: polygonOpacity ?? this.polygonOpacity,
-      darkMode: darkMode ?? this.darkMode,
+      // themeMode menang; `darkMode` saja (pemanggil lama) = gelap/terang.
+      themeMode: themeMode ??
+          (darkMode == null ? this.themeMode : (darkMode ? ThemeMode.dark : ThemeMode.light)),
       photoWatermark: photoWatermark ?? this.photoWatermark,
       keepScreenOnWhileTracking:
           keepScreenOnWhileTracking ?? this.keepScreenOnWhileTracking,
@@ -145,6 +152,7 @@ class AppSettings {
       'pointSize': pointSize,
       'lineWidth': lineWidth,
       'polygonOpacity': polygonOpacity,
+      'themeMode': themeMode.name,
       'darkMode': darkMode,
       'photoWatermark': photoWatermark,
       'keepScreenOnWhileTracking': keepScreenOnWhileTracking,
@@ -171,7 +179,7 @@ class AppSettings {
       pointSize: (json['pointSize'] ?? 12.0).toDouble(),
       lineWidth: (json['lineWidth'] ?? 3.0).toDouble(),
       polygonOpacity: (json['polygonOpacity'] ?? 0.3).toDouble(),
-      darkMode: json['darkMode'] ?? false,
+      themeMode: _themeModeFromJson(json),
       // Settings lama tanpa key → aktif; pilihan "mati" yang tersimpan dihormati.
       photoWatermark: json['photoWatermark'] ?? true,
       keepScreenOnWhileTracking: json['keepScreenOnWhileTracking'] == true,
@@ -179,6 +187,18 @@ class AppSettings {
       maxConcurrentTracking: ((json['maxConcurrentTracking'] ?? minConcurrentTracking) as int)
           .clamp(minConcurrentTracking, maxConcurrentTrackingLimit),
     );
+  }
+
+  /// `themeMode` bila dikenal; selain itu saklar lama `darkMode` (true → Dark, false → Light,
+  /// supaya pilihan user lama tidak berubah); tanpa keduanya → ikut sistem.
+  static ThemeMode _themeModeFromJson(Map<String, dynamic> json) {
+    final name = json['themeMode'];
+    for (final m in ThemeMode.values) {
+      if (m.name == name) return m;
+    }
+    final legacy = json['darkMode'];
+    if (legacy is bool) return legacy ? ThemeMode.dark : ThemeMode.light;
+    return ThemeMode.system;
   }
 
   // Format area dengan unit yang dipilih
