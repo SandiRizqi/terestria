@@ -1201,7 +1201,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                     style: TextStyle(
                       fontSize:   13,
                       fontWeight: FontWeight.w700,
-                      color:      _isNavigating ? Colors.white : Colors.black87,
+                      color:      _isNavigating ? Colors.white : Colors.black87, // light surface: route panel stays white
                     ),
                   ),
                   Text(
@@ -1262,7 +1262,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color:        AppTheme.cardBackground.withValues(alpha: 0.2),
+                    color:        Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Row(
@@ -1343,7 +1343,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       decoration: BoxDecoration(
         color:        Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
-        border:       Border.all(color: AppTheme.cardBackground.withValues(alpha: 0.15)),
+        border:       Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
       child: Text(
         widget.title,
@@ -2180,7 +2180,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                           ),
                           title: Text(layer.name,
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                                  color: layer.isActive ? Colors.black87 : AppTheme.textSecondary)),
+                                  color: layer.isActive ? AppTheme.textPrimary : AppTheme.textSecondary)),
                           subtitle: Text(layer.geometryType.toUpperCase(),
                               style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
                           trailing: isLoading

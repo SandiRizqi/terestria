@@ -426,12 +426,12 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.cardBackground.withOpacity(0.2),
+                      color: Colors.white.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Icons.storage,
-                      color: AppTheme.cardBackground,
+                      color: Colors.white,
                       size: 28,
                     ),
                   ),
@@ -465,7 +465,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               const SizedBox(height: 20),
               Container(
                 height: 1,
-                color: AppTheme.cardBackground.withOpacity(0.3),
+                color: Colors.white.withOpacity(0.3),
               ),
               const SizedBox(height: 16),
               Row(
@@ -480,7 +480,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   Container(
                     width: 1,
                     height: 40,
-                    color: AppTheme.cardBackground.withOpacity(0.3),
+                    color: Colors.white.withOpacity(0.3),
                   ),
                   Expanded(
                     child: _buildStatItem(
@@ -492,7 +492,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   Container(
                     width: 1,
                     height: 40,
-                    color: AppTheme.cardBackground.withOpacity(0.3),
+                    color: Colors.white.withOpacity(0.3),
                   ),
                   Expanded(
                     child: _buildStatItem(
@@ -747,7 +747,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                     Icon(
                       Icons.info_outline,
                       size: 16,
-                      color: Colors.orange[800],
+                      color: AppTheme.warningText,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -756,7 +756,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                         'space; they are rendered again from the PDF when needed.',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Colors.orange[800],
+                          color: AppTheme.warningText,
                         ),
                       ),
                     ),

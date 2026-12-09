@@ -308,7 +308,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     // Beranda gaya template: latar terang tanpa AppBar hijau; header, kartu
     // status, lalu menu berkelompok — semuanya ikut tergulir.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: AppTheme.statusBarStyle,
       child: Scaffold(
         backgroundColor: AppTheme.scaffoldBackground,
         body: SafeArea(

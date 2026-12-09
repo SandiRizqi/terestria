@@ -935,7 +935,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                     'Need ${widget.minPhotos - photoCount} more',
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.orange[800],
+                      color: AppTheme.warningText,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -959,14 +959,14 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
             child: Row(
               children: [
                 Icon(Icons.check_circle_outline,
-                    size: 16, color: Colors.green[700]),
+                    size: 16, color: AppTheme.successText),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Maximum photos reached',
                     style: TextStyle(
                         fontSize: 11,
-                        color: Colors.green[900],
+                        color: AppTheme.successText,
                         fontWeight: FontWeight.w500),
                   ),
                 ),
@@ -989,7 +989,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
             child: Row(
               children: [
                 Icon(Icons.info_outline,
-                    size: 16, color: Colors.orange[800]),
+                    size: 16, color: AppTheme.warningText),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -998,7 +998,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                         : 'At least ${widget.minPhotos} photos are recommended',
                     style: TextStyle(
                         fontSize: 11,
-                        color: Colors.orange[900],
+                        color: AppTheme.warningText,
                         fontWeight: FontWeight.w500),
                   ),
                 ),

@@ -351,7 +351,7 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
                     value: _progressValue,
                     minHeight: 4,
                     color: Colors.white,
-                    backgroundColor: AppTheme.cardBackground.withValues(alpha: 0.25),
+                    backgroundColor: Colors.white.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

@@ -140,7 +140,7 @@ class _DefaultValueEditorState extends State<DefaultValueEditor> {
             value: _choice,
             child: Text('$_choice (not in options)',
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: Colors.orange.shade800)),
+                style: TextStyle(color: AppTheme.warningText)),
           ),
       ],
       onChanged: _setChoice,

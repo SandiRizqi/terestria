@@ -92,7 +92,7 @@ class ConflictBanner extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
           children: [
-            Icon(Icons.sync_problem_rounded, color: Colors.orange.shade800),
+            Icon(Icons.sync_problem_rounded, color: AppTheme.warningText),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -102,7 +102,7 @@ class ConflictBanner extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.orange.shade900,
+                  color: AppTheme.warningText,
                 ),
               ),
             ),

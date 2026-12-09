@@ -278,7 +278,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                                       style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.orange.shade900)),
+                                          color: AppTheme.warningText)),
                                 ),
                             ],
                           ),

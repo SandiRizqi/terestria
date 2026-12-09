@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
 
@@ -22,7 +21,7 @@ AppBar lightAppBar({
     backgroundColor: AppTheme.scaffoldBackground,
     foregroundColor: AppTheme.textPrimary,
     surfaceTintColor: Colors.transparent,
-    systemOverlayStyle: AppTheme.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    systemOverlayStyle: AppTheme.statusBarStyle,
     elevation: 0,
     scrolledUnderElevation: 0,
     iconTheme: iconTheme,

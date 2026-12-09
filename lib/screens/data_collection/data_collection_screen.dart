@@ -3043,7 +3043,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         icon: Icon(Icons.warning_amber_rounded,
-            color: Colors.orange.shade800, size: 36),
+            color: AppTheme.warningText, size: 36),
         title: const Text('Check before saving'),
         content: SingleChildScrollView(
           child: Column(
@@ -3084,7 +3084,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.error_outline, size: 20, color: Colors.orange.shade800),
+            Icon(Icons.error_outline, size: 20, color: AppTheme.warningText),
             const SizedBox(width: 8),
             Expanded(child: Text(text, style: const TextStyle(fontSize: 15))),
           ],
@@ -3317,7 +3317,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         leading: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.95),
+            color: AppTheme.cardBackground.withOpacity(0.95),
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
@@ -3326,7 +3326,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 offset: const Offset(0, 3),
               ),
             ],
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(color: AppTheme.cardBackground, width: 1.5),
           ),
           child: IconButton(
             icon: Icon(Icons.arrow_back, color: AppTheme.textPrimary),
@@ -3353,7 +3353,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               ),
             ],
             border: Border.all(
-              color: Colors.white,
+              color: AppTheme.cardBackground,
               width: 1.5,
             ),
           ),
@@ -3372,8 +3372,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     .split('.')
                     .last
                     .toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.black87,
+                style: TextStyle(
+                  color: AppTheme.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
@@ -3435,7 +3435,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                             _locationService.isRtkStreaming
                         ? Colors.blue
                         : Colors.orange)
-                    : Colors.black87,
+                    : AppTheme.textPrimary,
               ),
               padding: EdgeInsets.zero,
               tooltip: 'Location Provider Settings',
@@ -3848,7 +3848,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                       child: Icon(
                         Icons.location_searching,
                         size: 40,
-                        color: Colors.black87,
+                        color: Colors.black87, // light surface: crosshair over map tiles
                       ),
                     ),
                   ],
@@ -4074,7 +4074,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         loc != null && _locationService.pointMeetsCurrentRequirement(loc);
     final accColor = loc == null
         ? AppTheme.textSecondary
-        : (meetsReq ? Colors.green.shade700 : Colors.orange.shade800);
+        : (meetsReq ? AppTheme.successText : AppTheme.warningText);
     final accText = acc == null
         ? '± — m'
         : '±${acc < 1 ? acc.toStringAsFixed(2) : acc.toStringAsFixed(1)} m';
@@ -4129,10 +4129,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 Expanded(
                   child: Text(
                     statusText,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 16,
-                      color: Colors.black87,
+                      color: AppTheme.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -4179,9 +4179,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                   ),
                   child: Text(
                     quality,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13,
-                      color: AppTheme.cardBackground,
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -4306,7 +4306,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               Text(
                 'Image file not found',
                 style: TextStyle(
-                  color: Colors.orange[800],
+                  color: AppTheme.warningText,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -4538,7 +4538,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: layer.isActive
-                                  ? Colors.black87
+                                  ? AppTheme.textPrimary
                                   : AppTheme.textSecondary,
                             ),
                           ),

@@ -1078,12 +1078,12 @@ class _NavigationScreenState extends State<NavigationScreen>
       decoration: BoxDecoration(
         color:        Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
-        border:       Border.all(color: AppTheme.cardBackground.withValues(alpha: 0.15)),
+        border:       Border.all(color: Colors.white.withValues(alpha: 0.15)),
       ),
-      child: Text(
+      child: const Text(
         'Navigation',
         style: TextStyle(
-            color: AppTheme.cardBackground, fontSize: 13, fontWeight: FontWeight.w600),
+            color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
         overflow: TextOverflow.ellipsis,
         maxLines: 1,
       ),
@@ -1182,7 +1182,7 @@ class _NavigationScreenState extends State<NavigationScreen>
                     style: TextStyle(
                       fontSize:   13,
                       fontWeight: FontWeight.w700,
-                      color:      _isNavigating ? Colors.white : Colors.black87,
+                      color:      _isNavigating ? Colors.white : Colors.black87, // light surface: route panel stays white
                     ),
                   ),
                   Text(
@@ -1227,13 +1227,13 @@ class _NavigationScreenState extends State<NavigationScreen>
                     color:        AppTheme.primaryGreen,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.navigation_rounded,
-                          color: AppTheme.cardBackground, size: 16),
-                      const SizedBox(width: 4),
-                      const Text('Start',
+                          color: Colors.white, size: 16),
+                      SizedBox(width: 4),
+                      Text('Start',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -1252,16 +1252,16 @@ class _NavigationScreenState extends State<NavigationScreen>
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color:        AppTheme.cardBackground.withValues(alpha: 0.2),
+                    color:        Colors.white.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row(
+                  child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.stop_circle_rounded,
-                          color: AppTheme.cardBackground, size: 16),
-                      const SizedBox(width: 4),
-                      const Text('Stop',
+                          color: Colors.white, size: 16),
+                      SizedBox(width: 4),
+                      Text('Stop',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -1881,7 +1881,7 @@ class _ProjectSelectorSheet extends StatelessWidget {
                                   : FontWeight.normal,
                               color: isSelected
                                   ? AppTheme.primaryGreen
-                                  : Colors.black87,
+                                  : AppTheme.textPrimary,
                             ),
                           ),
                           trailing: isSelected
@@ -2041,7 +2041,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                               fontSize:   13,
                               fontWeight: FontWeight.w600,
                               color: layer.isActive
-                                  ? Colors.black87
+                                  ? AppTheme.textPrimary
                                   : AppTheme.textSecondary,
                             ),
                           ),

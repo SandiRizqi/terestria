@@ -2277,12 +2277,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: AppTheme.cardBackground.withOpacity(0.2),
+                        color: Colors.white.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         _getGeometryIconForType(),
-                        color: AppTheme.cardBackground,
+                        color: Colors.white,
                         size: 28,
                       ),
                     ),
@@ -3189,7 +3189,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               Text(
                 'Image file not found',
                 style: TextStyle(
-                  color: Colors.orange[800],
+                  color: AppTheme.warningText,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),

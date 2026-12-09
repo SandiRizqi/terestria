@@ -345,7 +345,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           Expanded(
             child: Text(
               'No road data yet. Download it from the server or import a .pbf file.',
-              style: TextStyle(fontSize: 12, color: Colors.orange.shade800),
+              style: TextStyle(fontSize: 12, color: AppTheme.warningText),
             ),
           ),
         ]),

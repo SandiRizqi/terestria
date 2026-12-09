@@ -141,9 +141,9 @@ class _BlockChip extends StatelessWidget {
       ),
       child: Text(
         code,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
-          color: AppTheme.darkGreen,
+          color: AppTheme.successText,
           fontWeight: FontWeight.w600,
         ),
       ),

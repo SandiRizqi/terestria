@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/settings_service.dart';
 import 'package:geoform_app/theme/app_theme.dart';
@@ -27,6 +28,15 @@ void main() {
   // hanya boleh memakai LightPalette, bukan token yang ikut mode. (Membaca lightTheme di test
   // memuat font Inter dari internet, maka diperiksa di sumbernya.)
   // Teks hijau dan isian "tinta" harus tetap terbaca di atas kartu gelap (WCAG AA ≥ 4.5).
+  // Status bar di atas latar halaman: ikon terang di mode gelap, gelap di mode terang.
+  test('status bar icons contrast with the page background', () {
+    AppTheme.darkMode.value = false;
+    expect(AppTheme.statusBarStyle, SystemUiOverlayStyle.dark);
+    AppTheme.darkMode.value = true;
+    expect(AppTheme.statusBarStyle, SystemUiOverlayStyle.light);
+    AppTheme.darkMode.value = false;
+  });
+
   test('green text and ink fills stay readable in dark mode', () {
     double contrast(Color a, Color b) {
       final la = a.computeLuminance(), lb = b.computeLuminance();

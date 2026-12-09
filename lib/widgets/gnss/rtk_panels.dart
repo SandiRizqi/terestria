@@ -121,8 +121,8 @@ class RtkSolutionPanel extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(label == 'none' ? 'NO SOLUTION' : label.toUpperCase(),
-                  style: TextStyle(
-                      color: AppTheme.cardBackground,
+                  style: const TextStyle(
+                      color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w800)),
             ),

@@ -55,7 +55,7 @@ class _TileDownloadStatsState extends State<TileDownloadStats> {
       margin: const EdgeInsets.all(8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.black87,
+        color: Colors.black87, // light surface: dark chip background
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -85,8 +85,8 @@ class _TileDownloadStatsState extends State<TileDownloadStats> {
               ),
               child: Text(
                 successRate,
-                style: TextStyle(
-                  color: AppTheme.cardBackground,
+                style: const TextStyle(
+                  color: Colors.white,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),

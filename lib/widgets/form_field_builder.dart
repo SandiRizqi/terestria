@@ -260,7 +260,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                   'This field uses the type "${widget.field!.unknownTypeName}", '
                   'which this app version does not support. It is shown as text '
                   'and kept as is unless you pick another type.',
-                  style: TextStyle(fontSize: 12, color: Colors.orange[800]),
+                  style: TextStyle(fontSize: 12, color: AppTheme.warningText),
                 ),
               ],
               const SizedBox(height: AppTheme.spacingMedium),

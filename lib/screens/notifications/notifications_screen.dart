@@ -269,17 +269,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               }
             },
             itemBuilder: (context) => [
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'settings',
                 child: Row(
                   children: [
                     Icon(
                       Icons.tune,
-                      color: Colors.black87,
+                      color: AppTheme.textPrimary,
                       size: 20,
                     ),
-                    SizedBox(width: 12),
-                    Flexible(child: Text('Notification Settings')),
+                    const SizedBox(width: 12),
+                    const Flexible(child: Text('Notification Settings')),
                   ],
                 ),
               ),
@@ -387,9 +387,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         color: Colors.red,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: Icon(
+        child: const Icon(
           Icons.delete,
-          color: AppTheme.cardBackground,
+          color: Colors.white,
           size: 32,
         ),
       ),

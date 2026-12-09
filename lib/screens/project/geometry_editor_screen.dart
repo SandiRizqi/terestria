@@ -194,7 +194,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           icon: Icon(Icons.warning_amber_rounded,
-              color: Colors.orange.shade800, size: 32),
+              color: AppTheme.warningText, size: 32),
           title: const Text('Check the geometry'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

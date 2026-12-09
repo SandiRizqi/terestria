@@ -937,7 +937,7 @@ class _DynamicFormState extends State<DynamicForm>
                       ? '${state.value!.day}/${state.value!.month}/${state.value!.year}'
                       : 'Select date',
                   style: TextStyle(
-                    color: pinned ? Colors.black87 : null,
+                    color: pinned ? AppTheme.textPrimary : null,
                   ),
                 ),
               ),
@@ -1373,11 +1373,11 @@ class _QRScannerScreenState extends State<_QRScannerScreen> {
                 color: Colors.black.withOpacity(0.7),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
+              child: const Text(
                 'Position the QR code within the frame',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: AppTheme.cardBackground,
+                  color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),

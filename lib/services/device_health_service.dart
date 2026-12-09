@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
 
 /// Tingkat ruang penyimpanan kosong.
@@ -123,7 +124,7 @@ Future<bool> confirmStorageFor(BuildContext context,
     context: context,
     builder: (ctx) => AlertDialog(
       icon: Icon(Icons.sd_storage_outlined,
-          color: Colors.orange.shade800, size: 36),
+          color: AppTheme.warningText, size: 36),
       title: const Text('Storage almost full'),
       content: Text(
         'Only ${formatBytes(free)} is free on this phone. $action may fail '

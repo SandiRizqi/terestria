@@ -415,11 +415,11 @@ class _ProjectCardState extends State<ProjectCard>
       TagTone.neutral => (AppTheme.inputBackground, AppTheme.textPrimary),
       TagTone.success => (
           AppTheme.successColor.withValues(alpha: 0.14),
-          AppTheme.darkGreen,
+          AppTheme.successText,
         ),
       TagTone.warning => (
           AppTheme.warningColor.withValues(alpha: 0.20),
-          const Color(0xFFB45309),
+          AppTheme.warningText,
         ),
       TagTone.danger => (
           AppTheme.errorColor.withValues(alpha: 0.12),

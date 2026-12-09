@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Warna layar mode terang, tetap `const` untuk [AppTheme.lightTheme] dan nilai bawaan.
@@ -59,6 +60,14 @@ class AppTheme {
   /// Hijau untuk teks/ikon di atas latar halaman/kartu: lebih terang di mode gelap supaya terbaca.
   /// Latar tombol dan isian tetap [primaryGreen].
   static Color get primaryText => _pick(primaryGreen, const Color(0xFF4ADE80));
+
+  /// Teks/ikon status di atas kartu atau latar status yang lembut: lebih terang di mode gelap.
+  /// Ikon status bar di atas latar halaman (bukan peta): terang di mode gelap.
+  static SystemUiOverlayStyle get statusBarStyle =>
+      isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+
+  static Color get successText => _pick(darkGreen, const Color(0xFF4ADE80));
+  static Color get warningText => _pick(const Color(0xFFB45309), const Color(0xFFFBBF24));
 
   // Background Colors
   static Color get cardBackground => _pick(LightPalette.cardBackground, _darkCard);

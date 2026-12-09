@@ -465,7 +465,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                               child: Text(
                                 'Downloads may consume mobile data. Use WiFi for large downloads.',
                                 style: TextStyle(
-                                  color: Colors.orange[900],
+                                  color: AppTheme.warningText,
                                   fontSize: 12,
                                 ),
                               ),

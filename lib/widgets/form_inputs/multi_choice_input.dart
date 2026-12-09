@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_theme.dart';
 import '../../utils/field_values.dart';
 
 /// Pilihan ganda: daftar centang dari [options]. Nilai tersimpan `"A; B"`
@@ -40,7 +41,7 @@ class MultiChoiceInput extends StatelessWidget {
               onChanged == null ? null : (on) => toggle(option, on ?? false),
           title: Text(
             outdated ? '$option (no longer in the list)' : option,
-            style: outdated ? TextStyle(color: Colors.orange.shade800) : null,
+            style: outdated ? TextStyle(color: AppTheme.warningText) : null,
           ),
         );
 

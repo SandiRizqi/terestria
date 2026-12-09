@@ -76,7 +76,7 @@ class _InitFailureScreenState extends State<_InitFailureScreen> {
               Icon(
                 storageFull ? Icons.sd_storage_outlined : Icons.error_outline,
                 size: 72,
-                color: Colors.orange.shade800,
+                color: AppTheme.warningText,
               ),
               const SizedBox(height: 16),
               const Text(

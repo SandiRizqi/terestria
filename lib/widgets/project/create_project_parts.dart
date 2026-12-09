@@ -216,11 +216,11 @@ class FormFieldCard extends StatelessWidget {
                   ),
                   child: Text(
                     typeName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontFamily: 'monospace',
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.darkGreen,
+                      color: AppTheme.successText,
                     ),
                   ),
                 ),

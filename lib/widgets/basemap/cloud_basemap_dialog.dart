@@ -484,7 +484,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                                   fontWeight: FontWeight.w600,
                                   color: isAlreadyAdded 
                                       ? AppTheme.textSecondary
-                                      : Colors.black87,
+                                      : AppTheme.textPrimary,
                                 ),
                               ),
                             ),
@@ -502,7 +502,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                                   'Added',
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: Colors.green[700],
+                                    color: AppTheme.successText,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),

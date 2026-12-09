@@ -543,7 +543,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                   'Unsaved changes',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.orange[800],
+                    color: AppTheme.warningText,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

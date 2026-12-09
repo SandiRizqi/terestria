@@ -1259,8 +1259,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                   ),
                                   child: Text(
                                     _fixStatus!.toUpperCase(),
-                                    style: TextStyle(
-                                      color: AppTheme.cardBackground,
+                                    style: const TextStyle(
+                                      color: Colors.white,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,
                                     ),
