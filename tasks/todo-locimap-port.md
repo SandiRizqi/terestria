@@ -107,7 +107,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
 
 ## P4 Database v9
 
-- [ ] **G0 Test SQLite sungguhan**
+- [x] **G0 Test SQLite sungguhan** — ✅ `sqflite_common_ffi` + `sqlite3 ^2.4.0` (dev; sqlite3 3.x tidak cocok dengan ffi 2.3.6), `test/support/sqlite_db.dart`, `test/services/db_sqlite_test.dart`.
   - Acceptance: `sqflite_common_ffi` (dev); `test/support/sqlite_db.dart` membuka DB in-memory dengan
     `_onCreate`/`_onUpgrade` asli.
   - Verify: test contoh simpan/baca `GeoData` di SQLite sungguhan.
