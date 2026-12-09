@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
+import 'package:geoform_app/models/settings/app_settings.dart';
 import 'package:geoform_app/services/compass/position_readout.dart';
 import 'package:geoform_app/services/location_service_v2.dart' show LocationProvider;
+import 'package:geoform_app/widgets/compass/compass_readouts.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'support/fakes.dart';
@@ -85,5 +87,13 @@ void main() {
     expect(pickFix(phone: phone, rtk: old, now: now), same(phone));
     expect(pickFix(rtk: old, now: now), same(old));
     expect(pickFix(now: now), isNull);
+  });
+
+  test('speed and lengths follow the unit setting', () {
+    expect(speedText(1, LengthUnit.meters), (value: '3.6', unit: 'km/h'));
+    expect(speedText(1, LengthUnit.miles), (value: '2.2', unit: 'mph'));
+    expect(speedText(null, LengthUnit.kilometers), (value: 'NA', unit: 'km/h'));
+    expect(lengthText(30, LengthUnit.feet, decimals: 0), (value: '98', unit: 'ft'));
+    expect(lengthText(9.3, LengthUnit.meters), (value: '9.3', unit: 'm'));
   });
 }

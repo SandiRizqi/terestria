@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:geoform_app/screens/compass/compass_screen.dart';
 import 'package:geoform_app/services/compass/heading_source.dart';
 import 'package:geoform_app/services/compass/motion_source.dart';
 import 'package:geoform_app/services/compass/position_readout.dart';
@@ -25,6 +26,19 @@ class FakeHeadingSource implements HeadingSource {
 
   void emit(double? heading, {double? accuracy = 15}) =>
       controller.add(RawHeading(heading: heading, accuracy: accuracy, isTrueNorth: isTrueNorth));
+}
+
+class FakeAwake implements ScreenAwake {
+  FakeAwake({this.on = false});
+  bool on;
+  final calls = <bool>[];
+  @override
+  Future<bool> isOn() async => on;
+  @override
+  Future<void> set(bool value) async {
+    calls.add(value);
+    on = value;
+  }
 }
 
 class FakePositionSource implements PositionSource {

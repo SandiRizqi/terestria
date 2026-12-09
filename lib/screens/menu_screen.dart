@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geoform_app/config/api_config.dart';
+import 'compass/compass_screen.dart';
 import '../theme/app_theme.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
@@ -391,6 +392,13 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                     description: 'Reports',
                     color: AppTheme.primaryBlue,
                     onTap: () => _open(const AnalysisTypesScreen()),
+                  ),
+                  HomeMenuCard(
+                    icon: Icons.explore_outlined,
+                    title: 'Compass',
+                    description: 'Bearing & GPS',
+                    color: AppTheme.errorColor,
+                    onTap: () => _open(const CompassScreen()),
                   ),
                   HomeMenuCard(
                     icon: Icons.fact_check_rounded,

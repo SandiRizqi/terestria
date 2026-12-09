@@ -26,6 +26,11 @@ class AppTheme {
   static const Color cardBackground = Colors.white;
   static const Color scaffoldBackground = Color(0xFFF9FAFB);
   static const Color inputBackground = Color(0xFFF3F4F6);
+  /// Garis tipis kartu dan pemisah.
+  static const Color borderColor = Color(0xFFE5E7EB);
+  /// Latar lembut warna utama / peringatan (chip, kotak terpilih).
+  static const Color primarySoft = Color(0xFFDCFCE7);
+  static const Color warningSoft = Color(0xFFFEF3C7);
   
   // Map Colors
   static const Color pointColor = Color(0xFFEF4444); // Red

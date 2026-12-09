@@ -22,7 +22,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Depends: C1
   - Files: `lib/services/compass/{compass_controller,compass_state,position_readout,compass_prefs}.dart`, `lib/utils/coordinate_formats.dart`, tests
 
-- [ ] **C3 Layar Compass dari menu utama**
+- [x] **C3 Layar Compass dari menu utama** — ✅ layar + semua widget kompas (dial, panel, readouts, banner, target picker, lock bar, clinometer, sheet) dan `compass_target` disalin sekaligus karena panel LociMap sudah memuat K4–K6; token baru `AppTheme.borderColor/primarySoft/warningSoft`. Test a11y hanya mode terang (gelap menunggu D2). Sisa C4–C6: pemasangan di peta collect/navigasi.
   - Acceptance: item **Compass** di menu; dial, kotak angka dua kolom, pilihan format & utara
     (diingat), banner kalibrasi/gangguan; warna `AppTheme` Terestria; NA berwarna sekunder.
   - Verify: test widget layar (NA, banner, ganti format); test menu entry; golden sementara terang.
