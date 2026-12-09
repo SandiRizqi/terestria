@@ -12,5 +12,6 @@ target_compile_definitions(rtkengine PRIVATE
     ENAGLO ENAQZS ENACMP ENAGAL ENAIRN NFREQ=3 NEXOBS=3 SVR_REUSEADDR)
 # Peringatan kode vendor tidak relevan untuk app.
 target_compile_options(rtkengine PRIVATE -w -O2 -ffunction-sections -fdata-sections)
-target_link_options(rtkengine PRIVATE -Wl,--gc-sections)
+# Halaman memori 16 KB (Android 15+, wajib Play Store): NDK r27 masih default 4 KB.
+target_link_options(rtkengine PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
 target_link_libraries(rtkengine m log)
