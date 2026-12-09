@@ -66,7 +66,8 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
             _row(
                 'Carrier phase',
                 c.capabilities.hasCarrierPhase
-                    ? 'Yes (${(c.capabilities.adrValidRatio * 100).toStringAsFixed(0)}% valid)'
+                    ? 'Yes (${c.capabilities.adrSats > 0 ? '${c.capabilities.adrSats} sats, ' : ''}'
+                        '${(c.capabilities.adrValidRatio * 100).toStringAsFixed(0)}% valid)'
                     : 'No'),
             _row('Dual frequency (L5/E5a)', c.capabilities.hasL5 ? 'Yes' : 'No'),
             _row(

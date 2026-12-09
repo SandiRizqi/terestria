@@ -9,6 +9,7 @@ RawGnssCapabilities caps({
   bool l5 = true,
   List<String> constellations = const ['GPS', 'GAL', 'BDS'],
   int epochs = 10,
+  int adrSats = 10,
 }) =>
     RawGnssCapabilities(
       api: api,
@@ -18,6 +19,7 @@ RawGnssCapabilities caps({
       hasL5: l5,
       constellations: constellations,
       epochs: epochs,
+      adrSats: adrSats,
     );
 
 void main() {
@@ -48,7 +50,7 @@ void main() {
     });
 
     test('Android 9–11 carrier phase putus-putus → minta Force full GNSS', () {
-      final e = evaluateRawGnss(caps(api: 30, adrRatio: 0.3), isAndroid: true);
+      final e = evaluateRawGnss(caps(api: 30, adrRatio: 0.3, adrSats: 2), isAndroid: true);
       expect(e.blocker, RawGnssBlocker.needsForceFullTracking);
     });
 
@@ -76,6 +78,38 @@ void main() {
       final e = evaluateRawGnss(caps(l5: false), isAndroid: true);
       expect(e.eligible, isTrue);
       expect(e.notes, contains(RawGnssNote.l1Only));
+    });
+  });
+
+  group('carrier phase sebagian (mis. Galaxy A07: ADR 8/28)', () {
+    test('rasio rendah tapi ≥ 5 satelit ber-ADR → eligible + catatan', () {
+      final e = evaluateRawGnss(
+          caps(api: 35, adrRatio: 0.29, adrSats: 8, l5: false),
+          isAndroid: true);
+      expect(e.eligible, isTrue);
+      expect(e.notes, containsAll([RawGnssNote.partialCarrier, RawGnssNote.l1Only]));
+      expect(e.message, contains('8 satellites'));
+    });
+
+    test('Android 12+ hanya 3 satelit ber-ADR → ditolak, sebut jumlahnya', () {
+      final e = evaluateRawGnss(caps(api: 34, adrRatio: 0.1, adrSats: 3),
+          isAndroid: true);
+      expect(e.eligible, isFalse);
+      expect(e.blocker, RawGnssBlocker.noCarrierPhase);
+      expect(e.message, contains('3 satellites'));
+      expect(e.message, contains('open sky'));
+    });
+
+    test('native lama tanpa adrSats → aturan rasio lama', () {
+      final c = RawGnssCapabilities.fromMap({
+        'api': 33,
+        'hasRawMeasurements': true,
+        'hasCarrierPhase': true,
+        'adrValidRatio': 0.8,
+        'epochs': 10,
+      });
+      expect(c.adrSats, 0);
+      expect(evaluateRawGnss(c, isAndroid: true).eligible, isTrue);
     });
   });
 

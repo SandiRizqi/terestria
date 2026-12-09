@@ -21,7 +21,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  *
  * Channel: io.github.sandirizqi.terestria/raw_gnss
  *   capabilities({seconds}) → {api, hasRawMeasurements, hasCarrierPhase,
- *     adrValidRatio, hasL5, constellations[], epochs}
+ *     adrValidRatio, hasL5, constellations[], epochs, adrSats}
  *   startRecording({dir, sessionId}) / stopRecording() / recordingStatus()
  *     / finalizeOrphans({dir}) — sesi RINEX (RawGnssRecorder)
  *   startRtk({host, port, mountpoint, user, password, sendGga,
@@ -177,6 +177,7 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
         var epochs = 0
         var total = 0
         var adrValid = 0
+        var adrSats = 0 // satelit ber-ADR valid terbanyak dalam satu epoch
         var l5 = false
         var notSupported = false
         val cons = linkedSetOf<String>()
@@ -200,19 +201,27 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                     "hasL5" to l5,
                     "constellations" to cons.toList(),
                     "epochs" to epochs,
+                    "adrSats" to adrSats,
                 )
             )
         }
 
         onEvent = { event ->
             if (event.measurements.isNotEmpty()) epochs++
+            val adrThisEpoch = hashSetOf<String>()
             for (m in event.measurements) {
                 total++
-                if (m.accumulatedDeltaRangeState and GnssMeasurement.ADR_STATE_VALID != 0) adrValid++
+                if (m.accumulatedDeltaRangeState and GnssMeasurement.ADR_STATE_VALID != 0) {
+                    adrValid++
+                    adrThisEpoch += "${m.constellationType}:${m.svid}"
+                }
                 if (m.hasCarrierFrequencyHz() && GnssCodes.isLowBand(m.carrierFrequencyHz.toDouble())) l5 = true
                 GnssCodes.constellation(m.constellationType)?.let { cons += it }
             }
-            if (epochs >= 10) finish()
+            adrSats = maxOf(adrSats, adrThisEpoch.size)
+            // ADR butuh beberapa detik untuk terkunci: berhenti awal hanya
+            // bila sudah cukup satelit; selain itu tunggu sampai batas waktu.
+            if (epochs >= 10 && adrSats >= 8) finish()
         }
         onStatus = { status ->
             if (status == GnssMeasurementsEvent.Callback.STATUS_NOT_SUPPORTED) {

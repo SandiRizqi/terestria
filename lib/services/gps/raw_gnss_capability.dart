@@ -15,7 +15,12 @@ enum RawGnssBlocker {
 }
 
 /// Catatan yang tidak memblokir.
-enum RawGnssNote { l1Only }
+enum RawGnssNote {
+  l1Only,
+
+  /// Hanya sebagian satelit memberi carrier phase (mis. GPS saja).
+  partialCarrier,
+}
 
 /// Android 7 (API 24) = API raw GNSS pertama.
 const int rawGnssMinApi = 24;
@@ -29,6 +34,12 @@ const int fullTrackingRequestApi = 31;
 /// Rasio minimum measurement dengan ADR valid agar carrier phase dianggap
 /// kontinu (bukan sisa duty cycling).
 const double minAdrValidRatio = 0.5;
+
+/// Jumlah minimum satelit dengan carrier phase valid dalam satu epoch.
+/// RTK butuh ≥ 4 satelit bersama base + 1 cadangan. Banyak HP (mis. Galaxy
+/// A07) hanya memberi ADR untuk sebagian konstelasi, jadi rasio rendah
+/// belum tentu berarti tidak bisa RTK.
+const int minAdrSats = 5;
 
 class RawGnssCapabilities {
   final int api;
@@ -45,6 +56,10 @@ class RawGnssCapabilities {
   /// Jumlah epoch measurement yang diterima selama probe.
   final int epochs;
 
+  /// Satelit dengan ADR valid terbanyak dalam satu epoch (0 = tidak
+  /// dilaporkan oleh native versi lama).
+  final int adrSats;
+
   const RawGnssCapabilities({
     required this.api,
     required this.hasRawMeasurements,
@@ -53,6 +68,7 @@ class RawGnssCapabilities {
     required this.hasL5,
     required this.constellations,
     required this.epochs,
+    this.adrSats = 0,
   });
 
   factory RawGnssCapabilities.fromMap(Map<dynamic, dynamic> m) {
@@ -69,6 +85,7 @@ class RawGnssCapabilities {
       constellations:
           cons is List ? cons.map((e) => e.toString()).toList() : const [],
       epochs: asInt(m['epochs']),
+      adrSats: asInt(m['adrSats']),
     );
   }
 }
@@ -104,8 +121,17 @@ RawGnssEligibility evaluateRawGnss(RawGnssCapabilities c,
   }
   final dutyCycled =
       c.api >= dutyCycleFromApi && c.api < fullTrackingRequestApi;
-  final carrierOk = c.hasCarrierPhase && c.adrValidRatio >= minAdrValidRatio;
+  final ratioOk = c.adrValidRatio >= minAdrValidRatio;
+  final satsOk = c.adrSats >= minAdrSats;
+  final carrierOk = c.hasCarrierPhase && (satsOk || ratioOk);
   if (!carrierOk) {
+    if (c.hasCarrierPhase && c.adrSats > 0 && !dutyCycled) {
+      return no(
+          RawGnssBlocker.noCarrierPhase,
+          'Only ${c.adrSats} satellites reported carrier phase ($minAdrSats '
+          'needed). Stand under open sky for a minute with "Force full GNSS '
+          'measurements" on, then check again.');
+    }
     if (dutyCycled) {
       return no(
           RawGnssBlocker.needsForceFullTracking,
@@ -115,13 +141,21 @@ RawGnssEligibility evaluateRawGnss(RawGnssCapabilities c,
     return no(RawGnssBlocker.noCarrierPhase,
         'This phone does not report carrier phase, so it cannot reach RTK accuracy.');
   }
-  final notes = <RawGnssNote>[if (!c.hasL5) RawGnssNote.l1Only];
+  final partial = !ratioOk;
+  final notes = <RawGnssNote>[
+    if (!c.hasL5) RawGnssNote.l1Only,
+    if (partial) RawGnssNote.partialCarrier,
+  ];
+  final base = c.hasL5
+      ? 'This phone supports Phone RTK (dual-frequency).'
+      : 'This phone supports Phone RTK on L1 only. Fixes take longer and '
+          'are less reliable than on dual-frequency phones.';
   return RawGnssEligibility._(
       true,
       null,
       notes,
-      notes.isEmpty
-          ? 'This phone supports Phone RTK (dual-frequency).'
-          : 'This phone supports Phone RTK on L1 only. Fixes take longer and '
-              'are less reliable than on dual-frequency phones.');
+      partial
+          ? '$base Carrier phase came from ${c.adrSats} satellites only, so '
+              'expect Float more often than Fix.'
+          : base);
 }
