@@ -39,6 +39,7 @@ import '../../utils/record_title.dart';
 import '../../utils/ui_feedback.dart';
 import '../../utils/unreadable_records.dart';
 import '../../services/export/geo_export.dart';
+import '../../services/export/gis_file_export.dart';
 import '../../services/photo_sync_service.dart';
 import '../../models/sync_conflict.dart';
 import '../../widgets/sync/conflict_sheet.dart';
@@ -755,6 +756,34 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 },
               ),
 
+              const SizedBox(height: 10),
+
+              // Pilihan KML
+              _buildExportOption(
+                icon: Icons.public_rounded,
+                iconColor: Colors.indigo.shade400,
+                title: 'KML',
+                subtitle: 'Opens in Google Earth and most GIS apps',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _doExportGisFile(_GisFormat.kml);
+                },
+              ),
+
+              const SizedBox(height: 10),
+
+              // Pilihan Shapefile
+              _buildExportOption(
+                icon: Icons.folder_zip_rounded,
+                iconColor: Colors.orange.shade700,
+                title: 'Shapefile (ZIP)',
+                subtitle: 'ESRI Shapefile in WGS84 — for ArcGIS, QGIS, etc.',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _doExportGisFile(_GisFormat.shapefile);
+                },
+              ),
+
               const SizedBox(height: 8),
             ],
           ),
@@ -814,7 +843,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   /// Simpan hasil ekspor lewat dialog file sistem. `false` bila dibatalkan.
   Future<bool> _saveExportFile({
-    required String content,
+    String? content,
+    List<int>? bytes,
     required String extension,
     required List<String> allowedExtensions,
     required String dialogTitle,
@@ -831,7 +861,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         fileName: fileName,
         type: FileType.custom,
         allowedExtensions: allowedExtensions,
-        bytes: Uint8List.fromList(utf8.encode(content)),
+        bytes: Uint8List.fromList(bytes ?? utf8.encode(content!)),
       );
       return path != null;
     }
@@ -846,8 +876,61 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     if (!allowedExtensions.any((e) => lower.endsWith('.$e'))) {
       path += '.$extension';
     }
-    await File(path).writeAsString(content, flush: true);
+    await File(path).writeAsBytes(bytes ?? utf8.encode(content!), flush: true);
     return true;
+  }
+
+  /// Export KML / Shapefile (ikut filter aktif). Record tanpa geometri valid
+  /// dilewati & dilaporkan, seperti GeoJSON.
+  Future<void> _doExportGisFile(_GisFormat format) async {
+    final records = await _fullRecords(_filteredGeoDataList);
+    final project = _currentProject;
+    final name = format == _GisFormat.kml ? 'KML' : 'Shapefile';
+    try {
+      // Di isolate: ribuan titik track bisa membekukan UI.
+      final export = await compute(
+          format == _GisFormat.kml ? _encodeKmlExport : _encodeShapefileExport,
+          (project: project, records: records));
+      if (!mounted) return;
+      if (export.featureCount == 0) {
+        showInfoFeedback(
+            context,
+            'Nothing to export: none of the ${records.length} records has '
+            'a valid geometry.',
+            warning: true);
+        return;
+      }
+      final extension = format == _GisFormat.kml ? 'kml' : 'zip';
+      final saved = await _saveExportFile(
+        bytes: export.bytes,
+        extension: extension,
+        allowedExtensions: [extension],
+        dialogTitle: 'Save $name',
+      );
+      if (!saved) return;
+      final skipped = export.skippedIds;
+      logInfo(
+          'Exported $name "${project.name}": ${export.featureCount} features'
+          '${skipped.isEmpty ? '' : ', skipped ${skipped.length} without '
+              'geometry: ${skipped.take(10).join(', ')}'}',
+          tag: 'EXPORT');
+      if (!mounted) return;
+      showInfoFeedback(
+        context,
+        skipped.isEmpty
+            ? '$name saved — ${export.featureCount} features'
+            : '$name saved — ${export.featureCount} features. '
+                '${skipped.length} record(s) without a valid geometry were '
+                'skipped.',
+        success: skipped.isEmpty,
+        warning: skipped.isNotEmpty,
+      );
+    } catch (e, st) {
+      if (mounted) {
+        showErrorFeedback(context, 'Could not export $name',
+            error: e, stack: st, tag: 'EXPORT');
+      }
+    }
   }
 
   /// Export GeoJSON (ikut filter aktif). Record tanpa geometri valid
@@ -3533,3 +3616,13 @@ typedef _ExportJob = ({Project project, List<GeoData> records});
 /// Entry point isolate ekspor CSV.
 String _encodeCsvExport(_ExportJob job) =>
     GeoExport.csv(job.project, job.records);
+
+enum _GisFormat { kml, shapefile }
+
+/// Entry point isolate ekspor KML.
+GisFileExport _encodeKmlExport(_ExportJob job) =>
+    projectKml(job.project, job.records);
+
+/// Entry point isolate ekspor Shapefile (ZIP).
+GisFileExport _encodeShapefileExport(_ExportJob job) =>
+    projectShapefileZip(job.project, job.records);
