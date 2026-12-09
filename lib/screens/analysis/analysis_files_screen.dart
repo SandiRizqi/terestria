@@ -428,7 +428,7 @@ class _AddBasemapProgressDialog extends StatelessWidget {
                   valueListenable: status,
                   builder: (context, value, _) => Text(
                     value,
-                    style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                    style: TextStyle(fontSize: 13, color: AppTheme.textPrimary),
                   ),
                 ),
               ),

@@ -133,7 +133,7 @@ class AzimuthLockBar extends StatelessWidget {
       decoration: BoxDecoration(color: AppTheme.primarySoft, borderRadius: BorderRadius.circular(14)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.lock_rounded, color: AppTheme.primaryGreen, size: 20),
+          Icon(Icons.lock_rounded, color: AppTheme.primaryText, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(l.text,

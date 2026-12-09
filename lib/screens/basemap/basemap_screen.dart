@@ -158,7 +158,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
                     IconButton(
                       icon: const Icon(Icons.add_circle),
                       onPressed: _addCustomBasemap,
-                      color: AppTheme.primaryColor,
+                      color: AppTheme.primaryText,
                     ),
                   ],
                 ),
@@ -173,13 +173,13 @@ class _BasemapScreenState extends State<BasemapScreen> {
                         Icon(
                           Icons.map_outlined,
                           size: 48,
-                          color: Colors.grey[400],
+                          color: AppTheme.textSecondary,
                         ),
                         const SizedBox(height: AppTheme.spacingMedium),
                         Text(
                           'No custom basemaps yet',
                           style: TextStyle(
-                            color: Colors.grey[800],
+                            color: AppTheme.textPrimary,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -189,7 +189,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
                           'Tap the + icon to add a custom TMS basemap',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Colors.grey[500],
+                            color: AppTheme.textSecondary,
                             fontSize: 14,
                           ),
                         ),
@@ -238,10 +238,10 @@ class _BasemapScreenState extends State<BasemapScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: AppTheme.spacingSmall),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isSelected ? AppTheme.primaryColor : Colors.grey[200]!,
+          color: isSelected ? AppTheme.primaryColor : AppTheme.borderColor,
           width: isSelected ? 2 : 1,
         ),
         boxShadow: [
@@ -258,12 +258,12 @@ class _BasemapScreenState extends State<BasemapScreen> {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primaryColor.withOpacity(0.1) : Colors.grey[100],
+            color: isSelected ? AppTheme.primaryColor.withOpacity(0.1) : AppTheme.inputBackground,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(
             Icons.map_rounded,
-            color: isSelected ? AppTheme.primaryColor : Colors.grey[500],
+            color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
           ),
         ),
         title: Text(
@@ -282,7 +282,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
                 basemap.type == BasemapType.builtin ? 'Built-in' : 'Custom TMS',
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                 ),
               ),
               if (basemap.attribution != null)
@@ -292,7 +292,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
                     basemap.attribution!,
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.grey[400],
+                      color: AppTheme.textSecondary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -307,7 +307,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
             if (isSelected)
               Icon(
                 Icons.check_circle_rounded,
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryText,
               ),
             if (basemap.type == BasemapType.custom) ...[
               IconButton(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:geoform_app/config/api_config.dart';
 import '../../services/auth_service.dart';
 import '../menu_screen.dart';
@@ -113,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTheme.cardBackground,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
@@ -132,13 +133,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: 120,
                           height: 120,
                           decoration: BoxDecoration(
-                            color: Colors.grey[300],
+                            color: AppTheme.borderColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.image_not_supported,
                             size: 60,
-                            color: Colors.grey[600],
+                            color: AppTheme.textSecondary,
                           ),
                         );
                       },
@@ -236,7 +237,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey[300]!),
+                                  borderSide: BorderSide(color: AppTheme.borderColor),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -278,7 +279,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: BorderSide(color: Colors.grey[300]!),
+                                  borderSide: BorderSide(color: AppTheme.borderColor),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),

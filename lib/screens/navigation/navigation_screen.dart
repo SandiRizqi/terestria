@@ -770,9 +770,9 @@ class _NavigationScreenState extends State<NavigationScreen>
           _buildFlutterMap(),
 
           // ── CENTER CROSSHAIR ─────────────────────────────────────────────
-          const Center(
+          Center(
             child: IgnorePointer(
-              child: Icon(Icons.location_searching, size: 40, color: Colors.black87),
+              child: Icon(Icons.location_searching, size: 40, color: AppTheme.textPrimary),
             ),
           ),
 
@@ -1077,12 +1077,12 @@ class _NavigationScreenState extends State<NavigationScreen>
       decoration: BoxDecoration(
         color:        Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
-        border:       Border.all(color: Colors.white.withValues(alpha: 0.15)),
+        border:       Border.all(color: AppTheme.cardBackground.withValues(alpha: 0.15)),
       ),
-      child: const Text(
+      child: Text(
         'Navigation',
         style: TextStyle(
-            color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+            color: AppTheme.cardBackground, fontSize: 13, fontWeight: FontWeight.w600),
         overflow: TextOverflow.ellipsis,
         maxLines: 1,
       ),
@@ -1190,7 +1190,7 @@ class _NavigationScreenState extends State<NavigationScreen>
                       fontSize: 11,
                       color:    _isNavigating
                           ? Colors.white70
-                          : Colors.grey.shade600,
+                          : AppTheme.textSecondary,
                     ),
                   ),
                 ],
@@ -1226,13 +1226,13 @@ class _NavigationScreenState extends State<NavigationScreen>
                     color:        AppTheme.primaryGreen,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.navigation_rounded,
-                          color: Colors.white, size: 16),
-                      SizedBox(width: 4),
-                      Text('Start',
+                          color: AppTheme.cardBackground, size: 16),
+                      const SizedBox(width: 4),
+                      const Text('Start',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -1251,16 +1251,16 @@ class _NavigationScreenState extends State<NavigationScreen>
                   padding: const EdgeInsets.symmetric(
                       horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color:        Colors.white.withValues(alpha: 0.2),
+                    color:        AppTheme.cardBackground.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.stop_circle_rounded,
-                          color: Colors.white, size: 16),
-                      SizedBox(width: 4),
-                      Text('Stop',
+                          color: AppTheme.cardBackground, size: 16),
+                      const SizedBox(width: 4),
+                      const Text('Stop',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -1464,7 +1464,7 @@ class _NavigationScreenState extends State<NavigationScreen>
       final passed    = all.sublist(0, _currentSegment + 1);
       final remaining = all.sublist(_currentSegment);
       return [
-        Polyline(points: passed,    color: Colors.grey.shade400, strokeWidth: 5),
+        Polyline(points: passed,    color: AppTheme.textSecondary, strokeWidth: 5),
         Polyline(
           points:      remaining,
           color:       Colors.blue.shade600,
@@ -1606,7 +1606,7 @@ class _RouteTargetSheet extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Text('Route to this point',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
           const SizedBox(height: 16),
 
           if (!hasOsm) ...[
@@ -1648,7 +1648,7 @@ class _RouteTargetSheet extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade600)),
+                    color: AppTheme.textSecondary)),
             const SizedBox(height: 6),
             Row(children: [
               Expanded(
@@ -1780,9 +1780,9 @@ class _ProjectSelectorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color:        Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color:        AppTheme.cardBackground,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: SafeArea(
         child: Column(
@@ -1793,7 +1793,7 @@ class _ProjectSelectorSheet extends StatelessWidget {
               margin: const EdgeInsets.only(top: 12, bottom: 4),
               width: 40, height: 4,
               decoration: BoxDecoration(
-                color:        Colors.grey[300],
+                color:        AppTheme.borderColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1808,8 +1808,8 @@ class _ProjectSelectorSheet extends StatelessWidget {
                       color:        AppTheme.primaryGreen.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.folder_open_rounded,
-                        color: AppTheme.primaryGreen, size: 20),
+                    child: Icon(Icons.folder_open_rounded,
+                        color: AppTheme.primaryText, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -1840,8 +1840,8 @@ class _ProjectSelectorSheet extends StatelessWidget {
               title: const Text('— None —',
                   style: TextStyle(fontSize: 13)),
               trailing: selectedProject == null
-                  ? const Icon(Icons.check_circle,
-                      color: AppTheme.primaryGreen)
+                  ? Icon(Icons.check_circle,
+                      color: AppTheme.primaryText)
                   : null,
               onTap: () => onSelected(null),
             ),
@@ -1884,8 +1884,8 @@ class _ProjectSelectorSheet extends StatelessWidget {
                             ),
                           ),
                           trailing: isSelected
-                              ? const Icon(Icons.check_circle,
-                                  color: AppTheme.primaryGreen)
+                              ? Icon(Icons.check_circle,
+                                  color: AppTheme.primaryText)
                               : null,
                           onTap: () => onSelected(p),
                         );
@@ -1941,9 +1941,9 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
       maxChildSize:     0.85,
       minChildSize:     0.25,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color:        Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color:        AppTheme.cardBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
           children: [
@@ -1951,7 +1951,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
               margin: const EdgeInsets.only(top: 12, bottom: 4),
               width: 40, height: 4,
               decoration: BoxDecoration(
-                color:        Colors.grey[300],
+                color:        AppTheme.borderColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1980,7 +1980,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                           '${_layers.where((l) => l.isActive).length} of '
                           '${_layers.length} active',
                           style: TextStyle(
-                              fontSize: 11, color: Colors.grey[600]),
+                              fontSize: 11, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -2000,11 +2000,11 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.layers_outlined,
-                              size: 48, color: Colors.grey[400]),
+                              size: 48, color: AppTheme.textSecondary),
                           const SizedBox(height: 12),
                           Text('No layers available',
                               style: TextStyle(
-                                  color: Colors.grey[600], fontSize: 14)),
+                                  color: AppTheme.textSecondary, fontSize: 14)),
                         ],
                       ),
                     )
@@ -2041,13 +2041,13 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                               fontWeight: FontWeight.w600,
                               color: layer.isActive
                                   ? Colors.black87
-                                  : Colors.grey[500],
+                                  : AppTheme.textSecondary,
                             ),
                           ),
                           subtitle: Text(
                             layer.geometryType.toUpperCase(),
                             style: TextStyle(
-                                fontSize: 10, color: Colors.grey[500]),
+                                fontSize: 10, color: AppTheme.textSecondary),
                           ),
                           trailing: isLoading
                               ? const SizedBox(

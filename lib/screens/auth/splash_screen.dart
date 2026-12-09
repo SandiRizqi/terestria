@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'dart:async';
 import '../../services/auth_service.dart';
 import '../../services/scope_topic_service.dart';
@@ -158,7 +159,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           Container(
                             padding: const EdgeInsets.all(28),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppTheme.cardBackground,
                               borderRadius: BorderRadius.circular(32),
                               boxShadow: [
                                 BoxShadow(
@@ -178,13 +179,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                                   width: 120,
                                   height: 120,
                                   decoration: BoxDecoration(
-                                    color: Colors.grey[300],
+                                    color: AppTheme.borderColor,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Icon(
                                     Icons.eco_rounded,
                                     size: 60,
-                                    color: Colors.grey[600],
+                                    color: AppTheme.textSecondary,
                                   ),
                                 );
                               },

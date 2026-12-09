@@ -226,16 +226,16 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey[50],
+                  color: AppTheme.inputBackground,
                   border: Border(
-                    bottom: BorderSide(color: Colors.grey[200]!),
+                    bottom: BorderSide(color: AppTheme.borderColor),
                   ),
                 ),
                 child: TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
                     hintText: 'Search basemaps...',
-                    hintStyle: TextStyle(fontSize: 13, color: Colors.grey[400]),
+                    hintStyle: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                     prefixIcon: const Icon(Icons.search, size: 18),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -247,11 +247,11 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                         : null,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: AppTheme.borderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: BorderSide(color: Colors.grey[300]!),
+                      borderSide: BorderSide(color: AppTheme.borderColor),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
@@ -277,9 +277,9 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: Colors.grey[50],
+                  color: AppTheme.inputBackground,
                   border: Border(
-                    top: BorderSide(color: Colors.grey[200]!),
+                    top: BorderSide(color: AppTheme.borderColor),
                   ),
                 ),
                 child: Row(
@@ -403,12 +403,12 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.search_off, size: 48, color: Colors.grey[400]),
+              Icon(Icons.search_off, size: 48, color: AppTheme.textSecondary),
               const SizedBox(height: 12),
               Text(
                 'No basemaps found for "${_searchController.text}"',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
               ),
             ],
           ),
@@ -454,7 +454,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
                       color: isAlreadyAdded 
-                          ? Colors.grey[300]
+                          ? AppTheme.borderColor
                           : AppTheme.primaryColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(6),
                     ),
@@ -462,7 +462,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                       Icons.map,
                       size: 16,
                       color: isAlreadyAdded 
-                          ? Colors.grey[600]
+                          ? AppTheme.textSecondary
                           : AppTheme.primaryColor,
                     ),
                   ),
@@ -483,7 +483,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: isAlreadyAdded 
-                                      ? Colors.grey[600]
+                                      ? AppTheme.textSecondary
                                       : Colors.black87,
                                 ),
                               ),
@@ -514,7 +514,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                           '${basemap.company.name} • ${basemap.company.group}',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey[600],
+                            color: AppTheme.textSecondary,
                           ),
                         ),
                         if (basemap.description.isNotEmpty) ...[
@@ -523,7 +523,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                             basemap.description,
                             style: TextStyle(
                               fontSize: 10,
-                              color: Colors.grey[500],
+                              color: AppTheme.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -534,7 +534,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                           'Zoom: ${basemap.minZoom}-${basemap.maxZoom}',
                           style: TextStyle(
                             fontSize: 10,
-                            color: Colors.grey[500],
+                            color: AppTheme.textSecondary,
                           ),
                         ),
                       ],

@@ -462,10 +462,10 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
       maxChildSize: 0.94,
       minChildSize: 0.45,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppTheme.cardBackground,
           borderRadius:
-              BorderRadius.vertical(top: Radius.circular(20)),
+              const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
           children: [
@@ -475,7 +475,7 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: AppTheme.borderColor,
                   borderRadius: BorderRadius.circular(2)),
             ),
             // Header
@@ -483,7 +483,7 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
               child: Row(children: [
                 Icon(widget.layer.geometryIcon,
-                    color: AppTheme.primaryColor, size: 22),
+                    color: AppTheme.primaryText, size: 22),
                 const SizedBox(width: 10),
                 Text(widget.isNew ? 'New Layer' : 'Edit Layer',
                     style: TextStyle(
@@ -517,14 +517,14 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                        color: Colors.grey[100],
+                        color: AppTheme.inputBackground,
                         borderRadius: BorderRadius.circular(8)),
                     child: Row(children: [
                       Icon(widget.layer.geometryIcon,
-                          size: 18, color: Colors.grey[700]),
+                          size: 18, color: AppTheme.textPrimary),
                       const SizedBox(width: 8),
                       Text(widget.layer.geometryType,
-                          style: TextStyle(color: Colors.grey[700])),
+                          style: TextStyle(color: AppTheme.textPrimary)),
                     ]),
                   ),
 

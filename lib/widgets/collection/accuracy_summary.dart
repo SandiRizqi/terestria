@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
@@ -52,7 +53,7 @@ class AccuracySummary extends StatelessWidget {
                             'again with a better GPS fix.'
                         : 'You can still save, but the server will reject this '
                             'record until the inaccurate points are removed.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade800),
+                    style: TextStyle(fontSize: 12, color: AppTheme.textPrimary),
                   ),
                 ],
               ],

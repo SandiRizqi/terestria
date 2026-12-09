@@ -53,7 +53,7 @@ class PdfProcessingDialog extends StatelessWidget {
             if (!isFailed) ...[
               LinearProgressIndicator(
                 value: progress > 0 ? progress : null,
-                backgroundColor: Colors.grey[200],
+                backgroundColor: AppTheme.borderColor,
                 valueColor: AlwaysStoppedAnimation<Color>(
                   isComplete ? AppTheme.primaryGreen : AppTheme.accentGreen,
                 ),

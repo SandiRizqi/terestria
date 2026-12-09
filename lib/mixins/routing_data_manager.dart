@@ -276,7 +276,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
               const SizedBox(height: 4),
               Text(
                 'Offline routing needs road data (.pbf).',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 16),
               if (osmFilePath == null)
@@ -319,7 +319,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
                       fontSize: 13, fontWeight: FontWeight.w600, color: color)),
               Text(
                 detail,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                 overflow: TextOverflow.ellipsis,
               ),
             ],
@@ -394,7 +394,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           icon: const Icon(Icons.file_open_rounded, size: 16),
           label: const Text('Import .pbf File'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.grey.shade700,
+            foregroundColor: AppTheme.textPrimary,
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
@@ -466,7 +466,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           icon: const Icon(Icons.cloud_download_rounded, size: 16),
           label: const Text('Download another company'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.grey.shade700,
+            foregroundColor: AppTheme.textPrimary,
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
@@ -521,7 +521,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           icon: const Icon(Icons.cloud_download_rounded, size: 16),
           label: const Text('Switch to server data'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.grey.shade700,
+            foregroundColor: AppTheme.textPrimary,
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
@@ -691,7 +691,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
                         ? '${c.roadCount} roads${isSaved ? ' • saved' : ''}'
                         : 'Not available'),
                     trailing: !c.hasData
-                        ? Text('—', style: TextStyle(color: Colors.grey.shade400))
+                        ? Text('—', style: TextStyle(color: AppTheme.textSecondary))
                         : isSaved
                             ? const Chip(
                                 label: Text('Update',

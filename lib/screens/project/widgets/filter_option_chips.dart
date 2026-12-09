@@ -33,10 +33,10 @@ class FilterOptionChips extends StatelessWidget {
             duration: const Duration(milliseconds: 150),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade100,
+              color: isSelected ? AppTheme.primaryGreen : AppTheme.inputBackground,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: isSelected ? AppTheme.primaryGreen : Colors.grey.shade300,
+                color: isSelected ? AppTheme.primaryGreen : AppTheme.borderColor,
               ),
             ),
             child: Text(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,22 @@ void main() {
   // lightTheme dibuat sekali (static) saat pertama dibaca, mungkin saat mode gelap aktif; jadi ia
   // hanya boleh memakai LightPalette, bukan token yang ikut mode. (Membaca lightTheme di test
   // memuat font Inter dari internet, maka diperiksa di sumbernya.)
+  // Teks hijau dan isian "tinta" harus tetap terbaca di atas kartu gelap (WCAG AA ≥ 4.5).
+  test('green text and ink fills stay readable in dark mode', () {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+    }
+
+    AppTheme.darkMode.value = false;
+    expect(AppTheme.primaryText, AppTheme.primaryGreen);
+    expect(AppTheme.inkFill, LightPalette.textPrimary);
+    AppTheme.darkMode.value = true;
+    expect(contrast(AppTheme.primaryText, AppTheme.cardBackground), greaterThanOrEqualTo(4.5));
+    expect(contrast(Colors.white, AppTheme.inkFill), greaterThanOrEqualTo(4.5));
+    expect(AppTheme.inkFill, isNot(AppTheme.cardBackground));
+  });
+
   test('the light ThemeData only uses the const light palette', () {
     final src = File('lib/theme/app_theme.dart').readAsStringSync();
     final light = src.substring(src.indexOf('static ThemeData lightTheme'), src.indexOf('static ThemeData darkTheme'));

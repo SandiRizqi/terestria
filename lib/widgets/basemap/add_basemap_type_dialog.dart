@@ -128,7 +128,7 @@ class _AddBasemapTypeDialogState extends State<AddBasemapTypeDialog> {
                 borderRadius: radius,
                 border: selected
                     ? Border.all(color: AppTheme.primaryGreen, width: 2)
-                    : Border.all(color: Colors.grey.shade200),
+                    : Border.all(color: AppTheme.borderColor),
               ),
               child: Column(
                 children: [

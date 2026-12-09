@@ -97,11 +97,11 @@ class GeoDataListItem extends StatelessWidget {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
-                            color: Colors.grey[200],
+                            color: AppTheme.borderColor,
                             child: Icon(
                               Icons.broken_image,
                               size: 48,
-                              color: Colors.grey[400],
+                              color: AppTheme.textSecondary,
                             ),
                           );
                         },
@@ -148,7 +148,7 @@ class GeoDataListItem extends StatelessWidget {
                               Text(
                                 _formatDate(geoData.createdAt),
                                 style: TextStyle(
-                                  color: Colors.grey[500],
+                                  color: AppTheme.textSecondary,
                                   fontSize: 11,
                                 ),
                               ),
@@ -222,7 +222,7 @@ class GeoDataListItem extends StatelessWidget {
                       const SizedBox(height: 10),
                       Container(
                         height: 1,
-                        color: Colors.grey[200],
+                        color: AppTheme.borderColor,
                       ),
                       const SizedBox(height: 8),
                       // Just show the first field for compactness
@@ -233,7 +233,7 @@ class GeoDataListItem extends StatelessWidget {
                             Text(
                               '${entry.key}: ',
                               style: TextStyle(
-                                color: Colors.grey[600],
+                                color: AppTheme.textSecondary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -260,7 +260,7 @@ class GeoDataListItem extends StatelessWidget {
                           child: Text(
                             '+ ${_getNonPhotoFieldsCount() - 1} more',
                             style: TextStyle(
-                              color: Colors.grey[400],
+                              color: AppTheme.textSecondary,
                               fontSize: 10,
                               fontStyle: FontStyle.italic,
                             ),
@@ -285,7 +285,7 @@ class GeoDataListItem extends StatelessWidget {
           left: 6,
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.92),
+              color: AppTheme.cardBackground.withValues(alpha: 0.92),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Checkbox(

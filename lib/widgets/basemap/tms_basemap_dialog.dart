@@ -69,7 +69,7 @@ class TmsBasemapFormState extends State<TmsBasemapForm> {
   InputDecoration _decoration(String hint) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: BorderSide(color: AppTheme.borderColor),
     );
     return InputDecoration(
       hintText: hint,
@@ -174,21 +174,21 @@ class TmsBasemapFormState extends State<TmsBasemapForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.info_outline, size: 16, color: AppTheme.primaryGreen),
-              SizedBox(width: 8),
+              Icon(Icons.info_outline, size: 16, color: AppTheme.primaryText),
+              const SizedBox(width: 8),
               Text(
                 'TMS URL Format',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.primaryGreen,
+                  color: AppTheme.primaryText,
                 ),
               ),
             ],
           ),
-          SizedBox(height: 8),
+          const SizedBox(height: 8),
           Text(
             'Use {z} for zoom, {x} for X coordinate, {y} for Y coordinate.\n'
             'Example: https://tile.server.com/{z}/{x}/{y}.png\n\n'

@@ -289,11 +289,11 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                 child: Column(
                   children: [
                     Icon(Icons.person_off_outlined,
-                        size: 32, color: Colors.grey[400]),
+                        size: 32, color: AppTheme.textSecondary),
                     const SizedBox(height: 6),
                     Text(
                       'No collectors yet',
-                      style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                      style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                     ),
                   ],
                 ),
@@ -373,7 +373,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
   Widget _buildSearchSection() {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: BorderSide(color: AppTheme.borderColor),
     );
     final query = _searchController.text;
     return Column(
@@ -531,7 +531,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         decoration: BoxDecoration(
           color: AppTheme.cardBackground,
-          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          border: Border(top: BorderSide(color: AppTheme.borderColor)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

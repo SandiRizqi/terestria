@@ -142,7 +142,7 @@ class TemplateCard extends StatelessWidget {
             borderRadius: radius,
             border: selected
                 ? Border.all(color: AppTheme.primaryGreen, width: 2)
-                : Border.all(color: Colors.grey.shade200),
+                : Border.all(color: AppTheme.borderColor),
           ),
           child: child,
         ),
@@ -282,7 +282,7 @@ class TemplateGroupCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(_cardRadius),
-          side: BorderSide(color: Colors.grey.shade200),
+          side: BorderSide(color: AppTheme.borderColor),
         ),
         child: padding == null ? child : Padding(padding: padding!, child: child),
       ),
@@ -336,7 +336,7 @@ class TemplateSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: BorderSide(color: AppTheme.borderColor),
     );
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,

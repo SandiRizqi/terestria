@@ -86,20 +86,20 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Depends: D1
   - Files: `lib/theme/app_theme.dart`, `lib/main.dart`, `lib/services/settings_service.dart`, file yang gagal kompilasi karena `const`
 
-- [ ] **D3 Sweep layar collect, navigasi, peta, tracking**
+- [x] **D3 Sweep layar collect, navigasi, peta, tracking** — ✅ dikerjakan bersama D4 (skrip + tinjau).
   - Acceptance: tidak ada `Colors.white`/`grey[..]` terang hard-coded sebagai latar/teks; tombol &
     overlay peta terbaca di dua mode; peringatan merah tetap merah di mode terang.
   - Verify: golden sementara terang/gelap (collect, navigasi, panel tracking).
   - Depends: D2
   - Files: `lib/screens/data_collection/*`, `lib/screens/navigation/*`, `lib/widgets/map/*`, `lib/widgets/collection/*`
 
-- [ ] **D4 Sweep layar project, layers, basemap, settings, notifikasi, dialog**
+- [x] **D4 Sweep layar project, layers, basemap, settings, notifikasi, dialog** — ✅ ±350 baris: latar putih kartu/sheet/dialog → `cardBackground` (cincin marker & lingkaran dikecualikan), abu 50–900 → `inputBackground/borderColor/textSecondary/textPrimary`, black87/54 di teks → token teks; token baru `primaryText` (hijau terang untuk teks/ikon di mode gelap) dan `inkFill` (chip/tombol terpilih). File PDF/laporan tidak disentuh.
   - Acceptance: sama dengan D3 untuk kelompok layar ini; sheet transparan tanpa drag handle nyasar.
   - Verify: golden sementara terang/gelap (detail project, layers, basemap, settings, notifikasi).
   - Depends: D2
   - Files: `lib/screens/{project,layers,basemap,settings,notifications,profile,readiness}/*`, `lib/widgets/*`
 
-- [ ] **D5 Cek akhir**
+- [x] **D5 Cek akhir** — ✅ golden gelap: Settings, GPS settings, Location provider, Compass, Projects, Layers, Profile; diperbaiki: teks hijau kontras rendah, chip terpilih putih-di-atas-putih. Layar peta collect/navigasi belum bisa dirender di test (plugin peta) → dicek user di HP. `test/_tmp` dihapus.
   - Acceptance: golden semua layar utama terang/gelap dilihat; sisa warna diperbaiki; `test/_tmp` dihapus.
   - Depends: D3, D4
 

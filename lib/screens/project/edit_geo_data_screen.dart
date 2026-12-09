@@ -243,20 +243,20 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                       padding: const EdgeInsets.all(16),
                       margin: const EdgeInsets.only(bottom: 20),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppTheme.cardBackground,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                             color: _geometryChanged
                                 ? Colors.orange.shade300
-                                : Colors.grey[300]!),
+                                : AppTheme.borderColor),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.location_on,
-                                  color: AppTheme.primaryColor, size: 20),
+                              Icon(Icons.location_on,
+                                  color: AppTheme.primaryText, size: 20),
                               const SizedBox(width: 8),
                               const Expanded(
                                 child: Text(
@@ -375,7 +375,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.cardBackground,
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.1),
@@ -391,8 +391,8 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryColor,
                       foregroundColor: Colors.white,
-                      disabledBackgroundColor: Colors.grey[300],
-                      disabledForegroundColor: Colors.grey[600],
+                      disabledBackgroundColor: AppTheme.borderColor,
+                      disabledForegroundColor: AppTheme.textSecondary,
                       minimumSize: const Size(0, 52),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
@@ -454,7 +454,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
           label,
           style: TextStyle(
             fontSize: 12,
-            color: Colors.grey[600],
+            color: AppTheme.textSecondary,
             fontWeight: FontWeight.w500,
           ),
         ),

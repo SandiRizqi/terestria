@@ -45,8 +45,8 @@ class BasemapListItem extends StatelessWidget {
 
   Widget _buildIcon() {
     if (isSelected) {
-      return const IconTile(
-          icon: Icons.map_rounded, color: AppTheme.primaryGreen, filled: true);
+      return IconTile(
+          icon: Icons.map_rounded, color: AppTheme.primaryText, filled: true);
     }
     if (basemap.isPdfProcessing) {
       return const IconTile(
@@ -131,7 +131,7 @@ class BasemapListItem extends StatelessWidget {
           value: progress > 0 ? progress : null,
           minHeight: 5,
           borderRadius: BorderRadius.circular(3),
-          backgroundColor: Colors.grey[200],
+          backgroundColor: AppTheme.borderColor,
           valueColor:
               const AlwaysStoppedAnimation<Color>(AppTheme.warningColor),
         ),

@@ -88,7 +88,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                     'Choose which notifications you want to receive',
                     style: TextStyle(
                       fontSize: 14,
-                      color: Colors.grey[600],
+                      color: AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -106,7 +106,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                         decoration: BoxDecoration(
                           color: isSubscribed
                               ? AppTheme.primaryGreen.withValues(alpha: 0.12)
-                              : Colors.grey[200],
+                              : AppTheme.borderColor,
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: isToggling
@@ -119,7 +119,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                                 topic.icon,
                                 color: isSubscribed
                                     ? AppTheme.primaryGreen
-                                    : Colors.grey[600],
+                                    : AppTheme.textSecondary,
                                 size: 24,
                               ),
                       ),
@@ -135,7 +135,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                         topic.description,
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey[600],
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                       value: isSubscribed,
@@ -152,14 +152,14 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, size: 16, color: Colors.grey[500]),
+                      Icon(Icons.info_outline, size: 16, color: AppTheme.textSecondary),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'Changes apply immediately. You can change this at any time.',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[500],
+                            color: AppTheme.textSecondary,
                           ),
                         ),
                       ),

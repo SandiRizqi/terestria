@@ -545,7 +545,7 @@ class _SessionCard extends StatelessWidget {
                   radius: 16,
                   backgroundColor: AppTheme.primaryGreen.withOpacity(0.1),
                   child: Icon(_geometryIcon,
-                      size: 18, color: AppTheme.primaryGreen),
+                      size: 18, color: AppTheme.primaryText),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

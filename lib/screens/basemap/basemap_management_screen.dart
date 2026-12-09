@@ -264,11 +264,11 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.info_outline, color: AppTheme.primaryColor),
-            SizedBox(width: 12),
-            Text('iOS Notice'),
+            Icon(Icons.info_outline, color: AppTheme.primaryText),
+            const SizedBox(width: 12),
+            const Text('iOS Notice'),
           ],
         ),
         content: Text(

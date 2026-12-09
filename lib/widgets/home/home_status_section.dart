@@ -323,7 +323,7 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
                       onPressed: busy || !_online ? null : _syncNow,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 44),
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppTheme.cardBackground,
                         foregroundColor: AppTheme.primaryGreen,
                         disabledBackgroundColor:
                             Colors.white.withValues(alpha: 0.2),
@@ -351,7 +351,7 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
                     value: _progressValue,
                     minHeight: 4,
                     color: Colors.white,
-                    backgroundColor: Colors.white.withValues(alpha: 0.25),
+                    backgroundColor: AppTheme.cardBackground.withValues(alpha: 0.25),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),

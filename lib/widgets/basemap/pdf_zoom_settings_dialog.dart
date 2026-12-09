@@ -112,7 +112,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
             ),
             Text(
               'Zoom: $_minZoom',
-              style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
+              style: TextStyle(fontSize: 12, color: AppTheme.primaryText),
             ),
             const SizedBox(height: 16),
             
@@ -140,7 +140,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
             ),
             Text(
               'Zoom: $_maxZoom',
-              style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
+              style: TextStyle(fontSize: 12, color: AppTheme.primaryText),
             ),
             const SizedBox(height: 16),
             
@@ -168,7 +168,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
             ),
             Text(
               '$_dpi DPI - ${_getQualityLabel()}',
-              style: const TextStyle(fontSize: 12, color: AppTheme.primaryColor),
+              style: TextStyle(fontSize: 12, color: AppTheme.primaryText),
             ),
             const SizedBox(height: 20),
             
@@ -183,11 +183,11 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.info_outline, size: 16, color: AppTheme.primaryGreen),
-                      SizedBox(width: 8),
-                      Text(
+                      Icon(Icons.info_outline, size: 16, color: AppTheme.primaryText),
+                      const SizedBox(width: 8),
+                      const Text(
                         'Estimated',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
@@ -203,10 +203,10 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
                       const Text('Processing Time:', style: TextStyle(fontSize: 12)),
                       Text(
                         _getTimeEstimate(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryGreen,
+                          color: AppTheme.primaryText,
                         ),
                       ),
                     ],
@@ -218,10 +218,10 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
                       const Text('Storage Size:', style: TextStyle(fontSize: 12)),
                       Text(
                         _getSizeEstimate(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryGreen,
+                          color: AppTheme.primaryText,
                         ),
                       ),
                     ],

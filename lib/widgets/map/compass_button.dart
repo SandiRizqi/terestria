@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 /// Normalisasi sudut derajat ke rentang (-180, 180].
@@ -159,7 +160,7 @@ class CompassPainter extends CustomPainter {
     );
 
     final southPaint = Paint()
-      ..color = Colors.grey.shade400
+      ..color = AppTheme.textSecondary
       ..style = PaintingStyle.fill;
     canvas.drawPath(
       Path()
@@ -176,7 +177,7 @@ class CompassPainter extends CustomPainter {
       Offset(cx, cy),
       r * 0.12,
       Paint()
-        ..color = Colors.grey.shade400
+        ..color = AppTheme.textSecondary
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );

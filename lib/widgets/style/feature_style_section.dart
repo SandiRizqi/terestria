@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../models/feature_style.dart';
 import '../../models/layer_model.dart';
@@ -51,7 +52,7 @@ class _FeatureStyleSectionState extends State<FeatureStyleSection> {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300),
+        side: BorderSide(color: AppTheme.borderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -74,7 +75,7 @@ class _FeatureStyleSectionState extends State<FeatureStyleSection> {
                                 fontSize: 15, fontWeight: FontWeight.w600)),
                         Text(custom ? 'Custom' : 'Default',
                             style: TextStyle(
-                                fontSize: 13, color: Colors.grey[700])),
+                                fontSize: 13, color: AppTheme.textPrimary)),
                       ],
                     ),
                   ),

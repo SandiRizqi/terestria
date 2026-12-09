@@ -27,7 +27,7 @@ Future<CreateProjectSource?> showCreateProjectSourceSheet(BuildContext context) 
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppTheme.borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -116,7 +116,7 @@ class _SourceOption extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: primary ? AppTheme.primaryGreen : Colors.grey.shade200,
+          color: primary ? AppTheme.primaryGreen : AppTheme.borderColor,
           width: primary ? 2 : 1,
         ),
       ),

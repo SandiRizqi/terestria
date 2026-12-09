@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../models/form_field_model.dart';
 import '../../utils/field_values.dart';
@@ -213,7 +214,7 @@ class _DefaultValueEditorState extends State<DefaultValueEditor> {
         children: [
           if (_needsCaption)
             Text('Default value',
-                style: TextStyle(fontSize: 13, color: Colors.grey.shade700)),
+                style: TextStyle(fontSize: 13, color: AppTheme.textPrimary)),
           _input(),
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -223,7 +224,7 @@ class _DefaultValueEditorState extends State<DefaultValueEditor> {
                 fontSize: 12,
                 color: state.hasError
                     ? Theme.of(context).colorScheme.error
-                    : Colors.grey.shade600,
+                    : AppTheme.textSecondary,
               ),
             ),
           ),

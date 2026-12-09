@@ -531,21 +531,21 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: AppTheme.inputBackground,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey[300]!),
+                  border: Border.all(color: AppTheme.borderColor),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'How to revoke it at any time:',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Settings → Apps → Terestria → Permissions → Location → Don\'t allow',
-                      style: TextStyle(fontSize: 12, color: Colors.black87),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary),
                     ),
                   ],
                 ),
@@ -661,7 +661,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                       description,
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey[600],
+                        color: AppTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -1029,7 +1029,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                             'Last data: ${_formatTimeSince(_lastDataReceived!)}',
                                             style: TextStyle(
                                               fontSize: 11,
-                                              color: Colors.grey[600],
+                                              color: AppTheme.textSecondary,
                                             ),
                                           ),
                                         ],
@@ -1109,7 +1109,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                   if (_consoleLog.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Card(
-                      color: Colors.grey[900],
+                      color: AppTheme.textPrimary,
                       child: Container(
                         padding: const EdgeInsets.all(12.0),
                         height: 150,
@@ -1259,8 +1259,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                   ),
                                   child: Text(
                                     _fixStatus!.toUpperCase(),
-                                    style: const TextStyle(
-                                      color: Colors.white,
+                                    style: TextStyle(
+                                      color: AppTheme.cardBackground,
                                       fontWeight: FontWeight.bold,
                                       fontSize: 12,
                                     ),
@@ -1409,9 +1409,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
             ),
           ),
           if (isSelected)
-            const Icon(
+            Icon(
               Icons.check_circle,
-              color: AppTheme.primaryGreen,
+              color: AppTheme.primaryText,
               size: 24,
             ),
         ],

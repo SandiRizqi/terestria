@@ -53,6 +53,12 @@ class AppTheme {
   static Color get textPrimary => _pick(LightPalette.textPrimary, const Color(0xFFF3F4F6));
   static Color get textSecondary => _pick(LightPalette.textSecondary, _darkTextSecondary);
   static const Color textLight = Colors.white;
+  /// Isian gelap untuk tombol/chip terpilih dengan teks putih (tinta di mode terang, abu terang
+  /// di mode gelap supaya tetap beda dari kartu dan teks putih tetap terbaca).
+  static Color get inkFill => _pick(LightPalette.textPrimary, const Color(0xFF4B5563));
+  /// Hijau untuk teks/ikon di atas latar halaman/kartu: lebih terang di mode gelap supaya terbaca.
+  /// Latar tombol dan isian tetap [primaryGreen].
+  static Color get primaryText => _pick(primaryGreen, const Color(0xFF4ADE80));
 
   // Background Colors
   static Color get cardBackground => _pick(LightPalette.cardBackground, _darkCard);

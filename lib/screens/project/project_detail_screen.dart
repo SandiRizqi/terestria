@@ -663,9 +663,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: EdgeInsets.fromLTRB(
               20, 20, 20, MediaQuery.of(ctx).padding.bottom + 20),
@@ -678,7 +678,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 child: Container(
                   width: 40, height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: AppTheme.borderColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -695,7 +695,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 isFiltered
                     ? '$exportCount records (current filter)'
                     : '$exportCount records (all data)',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
 
               const SizedBox(height: 16),
@@ -748,9 +748,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.grey.shade50,
+          color: AppTheme.inputBackground,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade200),
+          border: Border.all(color: AppTheme.borderColor),
         ),
         child: Row(
           children: [
@@ -773,12 +773,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   const SizedBox(height: 3),
                   Text(subtitle,
                       style: TextStyle(
-                          fontSize: 11, color: Colors.grey.shade600)),
+                          fontSize: 11, color: AppTheme.textSecondary)),
                 ],
               ),
             ),
             Icon(Icons.chevron_right_rounded,
-                color: Colors.grey.shade400, size: 20),
+                color: AppTheme.textSecondary, size: 20),
           ],
         ),
       ),
@@ -1653,7 +1653,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       sliver: SliverList.separated(
         itemCount: _filteredGeoDataList.length,
         separatorBuilder: (context, index) =>
-            Divider(height: 1, indent: 72, color: Colors.grey.shade200),
+            Divider(height: 1, indent: 72, color: AppTheme.borderColor),
         itemBuilder: (context, index) {
           final data = _filteredGeoDataList[index];
           final canEdit = _canEditGeoData(data);
@@ -1692,20 +1692,20 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           Icon(
             Icons.location_off,
             size: 100,
-            color: Colors.grey[400],
+            color: AppTheme.textSecondary,
           ),
           const SizedBox(height: 16),
           Text(
             'No Data Collected Yet',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                 ),
           ),
           const SizedBox(height: 8),
           Text(
             'Start collecting geospatial data for this project',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey[500]),
+            style: TextStyle(color: AppTheme.textSecondary),
           ),
         ],
       ),
@@ -1720,20 +1720,20 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           Icon(
             Icons.search_off,
             size: 100,
-            color: Colors.grey[400],
+            color: AppTheme.textSecondary,
           ),
           const SizedBox(height: 16),
           Text(
             'No Results Found',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                 ),
           ),
           const SizedBox(height: 8),
           Text(
             'Try a different search term',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey[500]),
+            style: TextStyle(color: AppTheme.textSecondary),
           ),
         ],
       ),
@@ -1787,9 +1787,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.85,
               ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              decoration: BoxDecoration(
+                color: AppTheme.cardBackground,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1800,7 +1800,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppTheme.borderColor,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -1810,7 +1810,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
                     child: Row(
                       children: [
-                        const Icon(Icons.tune_rounded, size: 20, color: AppTheme.primaryGreen),
+                        Icon(Icons.tune_rounded, size: 20, color: AppTheme.primaryText),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -1959,11 +1959,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                             horizontal: 14, vertical: 12),
                                         border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(10),
-                                          borderSide: BorderSide(color: Colors.grey.shade300),
+                                          borderSide: BorderSide(color: AppTheme.borderColor),
                                         ),
                                         enabledBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(10),
-                                          borderSide: BorderSide(color: Colors.grey.shade300),
+                                          borderSide: BorderSide(color: AppTheme.borderColor),
                                         ),
                                         focusedBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(10),
@@ -1971,7 +1971,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                               color: AppTheme.primaryGreen, width: 2),
                                         ),
                                         filled: true,
-                                        fillColor: Colors.grey.shade50,
+                                        fillColor: AppTheme.inputBackground,
                                         suffixIcon: (localFieldFilters[field.label] ?? '').isNotEmpty
                                             ? IconButton(
                                                 icon: const Icon(Icons.close_rounded, size: 16),
@@ -2049,12 +2049,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                               decoration: BoxDecoration(
                                                 color: isSelected
                                                     ? AppTheme.primaryGreen
-                                                    : Colors.grey.shade100,
+                                                    : AppTheme.inputBackground,
                                                 borderRadius: BorderRadius.circular(20),
                                                 border: Border.all(
                                                   color: isSelected
                                                       ? AppTheme.primaryGreen
-                                                      : Colors.grey.shade300,
+                                                      : AppTheme.borderColor,
                                                 ),
                                               ),
                                               child: Text(
@@ -2111,8 +2111,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     padding: EdgeInsets.fromLTRB(
                         16, 12, 16, MediaQuery.of(context).padding.bottom + 12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border(top: BorderSide(color: Colors.grey.shade200)),
+                      color: AppTheme.cardBackground,
+                      border: Border(top: BorderSide(color: AppTheme.borderColor)),
                     ),
                     child: Row(
                       children: [
@@ -2186,7 +2186,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Widget _buildFilterSectionLabel({required IconData icon, required String label}) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: AppTheme.primaryGreen),
+        Icon(icon, size: 15, color: AppTheme.primaryText),
         const SizedBox(width: 7),
         Text(
           label,
@@ -2219,12 +2219,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         decoration: BoxDecoration(
           color: date != null
               ? AppTheme.primaryGreen.withOpacity(0.06)
-              : Colors.grey.shade50,
+              : AppTheme.inputBackground,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: date != null
                 ? AppTheme.primaryGreen.withOpacity(0.4)
-                : Colors.grey.shade300,
+                : AppTheme.borderColor,
           ),
         ),
         child: Row(
@@ -2232,7 +2232,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Icon(
               Icons.calendar_today_rounded,
               size: 14,
-              color: date != null ? AppTheme.primaryGreen : Colors.grey.shade500,
+              color: date != null ? AppTheme.primaryGreen : AppTheme.textSecondary,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -2241,7 +2241,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: date != null ? FontWeight.w600 : FontWeight.w400,
-                  color: date != null ? AppTheme.primaryGreen : Colors.grey.shade500,
+                  color: date != null ? AppTheme.primaryGreen : AppTheme.textSecondary,
                 ),
               ),
             ),
@@ -2277,12 +2277,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: AppTheme.cardBackground.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
                         _getGeometryIconForType(),
-                        color: Colors.white,
+                        color: AppTheme.cardBackground,
                         size: 28,
                       ),
                     ),
@@ -2342,7 +2342,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             fontSize: 14,
                             color: _currentProject.description.isNotEmpty 
                                 ? const Color(0xFF374151) 
-                                : Colors.grey[500],
+                                : AppTheme.textSecondary,
                             height: 1.5,
                           ),
                         ),
@@ -2423,7 +2423,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 'No form fields defined',
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: Colors.grey[500],
+                                  color: AppTheme.textSecondary,
                                   fontStyle: FontStyle.italic,
                                 ),
                               )
@@ -2433,9 +2433,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                     margin: const EdgeInsets.only(bottom: 8),
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: Colors.grey[50],
+                                      color: AppTheme.inputBackground,
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(color: Colors.grey[200]!),
+                                      border: Border.all(color: AppTheme.borderColor),
                                     ),
                                     child: Row(
                                       children: [
@@ -2462,7 +2462,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                                 _getFieldTypeName(field),
                                                 style: TextStyle(
                                                   fontSize: 12,
-                                                  color: Colors.grey[600],
+                                                  color: AppTheme.textSecondary,
                                                 ),
                                               ),
                                             ],
@@ -2502,14 +2502,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              Colors.grey[100]!,
-                              Colors.grey[50]!,
+                              AppTheme.inputBackground,
+                              AppTheme.inputBackground,
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey[200]!),
+                          border: Border.all(color: AppTheme.borderColor),
                         ),
                         child: Column(
                           children: [
@@ -2566,9 +2566,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.grey[50],
+                  color: AppTheme.inputBackground,
                   border: Border(
-                    top: BorderSide(color: Colors.grey[200]!),
+                    top: BorderSide(color: AppTheme.borderColor),
                   ),
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(20),
@@ -2672,7 +2672,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       subtitle,
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey[500],
+                        color: AppTheme.textSecondary,
                       ),
                     ),
                   ],
@@ -2706,7 +2706,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: Colors.grey[600],
+            color: AppTheme.textSecondary,
           ),
         ),
         const SizedBox(width: 8),
@@ -2876,7 +2876,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                           '${photoPaths.length} photo${photoPaths.length > 1 ? "s" : ""}',
                                           style: TextStyle(
                                             fontSize: 12,
-                                            color: Colors.grey[600],
+                                            color: AppTheme.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -3011,9 +3011,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             margin: const EdgeInsets.only(bottom: 12),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: Colors.grey[50],
+                              color: AppTheme.inputBackground,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.grey[200]!),
+                              border: Border.all(color: AppTheme.borderColor),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3025,7 +3025,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
-                                      color: Colors.grey[700],
+                                      color: AppTheme.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -3137,7 +3137,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Widget _buildImageErrorWidget() {
     return Container(
       height: 250,
-      color: Colors.grey[100],
+      color: AppTheme.inputBackground,
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -3145,13 +3145,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Icon(
               Icons.broken_image_rounded,
               size: 64,
-              color: Colors.grey[400],
+              color: AppTheme.textSecondary,
             ),
             const SizedBox(height: 12),
             Text(
               'Failed to load image',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: AppTheme.textSecondary,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -3160,7 +3160,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Text(
               'The image file may be corrupted',
               style: TextStyle(
-                color: Colors.grey[500],
+                color: AppTheme.textSecondary,
                 fontSize: 12,
               ),
             ),
@@ -3198,7 +3198,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               Text(
                 path,
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                   fontSize: 11,
                 ),
                 textAlign: TextAlign.center,
@@ -3283,14 +3283,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   'Geometry: ${_currentProject.geometryType.toString().split('.').last.toUpperCase()}',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.grey[700],
+                    color: AppTheme.textPrimary,
                   ),
                 ),
                 Text(
                   'Fields: ${_currentProject.formFields.length}',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Colors.grey[700],
+                    color: AppTheme.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -3298,9 +3298,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   constraints: const BoxConstraints(maxHeight: 300),
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: AppTheme.inputBackground,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey[300]!),
+                    border: Border.all(color: AppTheme.borderColor),
                   ),
                   child: SingleChildScrollView(
                     child: SelectableText(
@@ -3308,7 +3308,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       style: TextStyle(
                         fontSize: 11,
                         fontFamily: 'monospace',
-                        color: Colors.grey[800],
+                        color: AppTheme.textPrimary,
                       ),
                     ),
                   ),

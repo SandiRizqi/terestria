@@ -494,7 +494,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                   child: Text(
                     'No form fields yet. Tap "Add Field" to create one.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(color: AppTheme.textSecondary),
                   ),
                 )
               else
@@ -527,7 +527,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                                 padding:
                                     const EdgeInsets.symmetric(horizontal: 6),
                                 child: Icon(Icons.drag_indicator_rounded,
-                                    color: Colors.grey[400]),
+                                    color: AppTheme.textSecondary),
                               ),
                             ),
                       onTap: isEditing ? null : () => _editFormField(index),
@@ -566,7 +566,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   InputDecoration _inputDecoration(String hint) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: BorderSide(color: AppTheme.borderColor),
     );
     return InputDecoration(
       hintText: hint,

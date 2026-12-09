@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
@@ -209,13 +210,13 @@ class _PendingLogoutDialogState extends State<_PendingLogoutDialog> {
               const SizedBox(height: 6),
               Text('Tracking sessions are not synced — save them first from '
                   'the Active Tracking panel.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary)),
             ],
             if (d.drafts > 0) ...[
               const SizedBox(height: 6),
               Text('Drafts are points and form values that were not saved as '
                   'records yet — open the project to save them.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary)),
             ],
             const SizedBox(height: 12),
             SizedBox(

@@ -313,7 +313,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
         decoration: BoxDecoration(
           color: AppTheme.cardBackground,
-          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          border: Border(top: BorderSide(color: AppTheme.borderColor)),
         ),
         child: Row(
           children: [
@@ -403,12 +403,12 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
 
     if (_filteredProjects.isEmpty && _searchController.text.isNotEmpty) {
       return _centered([
-        Icon(Icons.search_off, size: 48, color: Colors.grey[400]),
+        Icon(Icons.search_off, size: 48, color: AppTheme.textSecondary),
         const SizedBox(height: 12),
         Text(
           'No projects found for "${_searchController.text}"',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+          style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
         ),
       ]);
     }

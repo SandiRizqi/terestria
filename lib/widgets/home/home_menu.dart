@@ -84,7 +84,7 @@ class HomeMenuCard extends StatelessWidget {
                 ? null
                 : BoxDecoration(
                     borderRadius: radius,
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(color: AppTheme.borderColor),
                   ),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             // Skala turun bila teks sistem diperbesar (tak pernah overflow).

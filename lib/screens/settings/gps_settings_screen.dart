@@ -386,8 +386,8 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
           subtitle: subtitle == null ? null : Text(subtitle,
               style: const TextStyle(fontSize: 12)),
           trailing: Text(label,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, color: AppTheme.primaryColor)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: AppTheme.primaryText)),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

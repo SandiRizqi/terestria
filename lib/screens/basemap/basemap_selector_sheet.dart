@@ -126,7 +126,7 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
                   child: Text(
                     'No basemaps yet.\nAdd one with the "Manage" button.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+                    style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                   ),
                 ),
               )

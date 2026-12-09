@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../models/form_field_model.dart';
 import '../../models/geo_data_model.dart';
@@ -272,10 +273,10 @@ class _ConflictResolutionSheetState extends State<ConflictResolutionSheet> {
               const SizedBox(height: 8),
               for (final c in changes.take(4))
                 Text('• $c',
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey[800])),
+                    style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary)),
               if (changes.length > 4)
                 Text('…and ${changes.length - 4} more',
-                    style: TextStyle(fontSize: 12.5, color: Colors.grey[700])),
+                    style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary)),
             ],
             if (error != null) ...[
               const SizedBox(height: 8),

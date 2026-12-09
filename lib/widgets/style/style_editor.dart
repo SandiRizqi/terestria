@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 
 import '../../models/feature_style.dart';
@@ -206,7 +207,7 @@ class StyleSectionLabel extends StatelessWidget {
       style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Colors.grey[600],
+          color: AppTheme.textSecondary,
           letterSpacing: 0.4));
 }
 
@@ -223,7 +224,7 @@ class _ColorRow extends StatelessWidget {
           padding:
               const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey[300]!),
+              border: Border.all(color: AppTheme.borderColor),
               borderRadius: BorderRadius.circular(8)),
           child: Row(children: [
             Container(
@@ -231,7 +232,7 @@ class _ColorRow extends StatelessWidget {
               decoration: BoxDecoration(
                   color: color,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: Colors.grey[400]!)),
+                  border: Border.all(color: AppTheme.textSecondary)),
             ),
             const SizedBox(width: 12),
             Text(
@@ -240,7 +241,7 @@ class _ColorRow extends StatelessWidget {
                   fontFamily: 'monospace', fontSize: 13),
             ),
             const Spacer(),
-            Icon(Icons.colorize, size: 18, color: Colors.grey[600]),
+            Icon(Icons.colorize, size: 18, color: AppTheme.textSecondary),
           ]),
         ),
       );
@@ -296,9 +297,9 @@ class StylePreview extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         height: 70,
         decoration: BoxDecoration(
-            color: Colors.grey[100],
+            color: AppTheme.inputBackground,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey[300]!)),
+            border: Border.all(color: AppTheme.borderColor)),
         child: Center(
             child: CustomPaint(
                 size: const Size(200, 50),

@@ -16,7 +16,7 @@ class ProjectSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: BorderSide(color: AppTheme.borderColor),
     );
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
@@ -90,10 +90,10 @@ class ProjectFilterChips extends StatelessWidget {
       selected: active,
       showCheckmark: false,
       onSelected: (_) => onSelected(value),
-      selectedColor: AppTheme.textPrimary,
+      selectedColor: AppTheme.inkFill,
       backgroundColor: AppTheme.cardBackground,
       side: BorderSide(
-          color: active ? AppTheme.textPrimary : Colors.grey.shade300),
+          color: active ? AppTheme.inkFill : AppTheme.borderColor),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       labelStyle: TextStyle(
         fontWeight: FontWeight.w600,

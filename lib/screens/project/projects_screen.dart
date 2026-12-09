@@ -481,7 +481,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: AppTheme.cardBackground,
                   foregroundColor: AppTheme.textPrimary,
-                  side: BorderSide(color: Colors.grey.shade300),
+                  side: BorderSide(color: AppTheme.borderColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -620,13 +620,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           Icon(
             isFiltering ? Icons.search_off : Icons.folder_open,
             size: 100,
-            color: Colors.grey[400],
+            color: AppTheme.textSecondary,
           ),
           const SizedBox(height: 16),
           Text(
             isFiltering ? 'No Projects Found' : 'No Projects Yet',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                 ),
           ),
           const SizedBox(height: 8),
@@ -635,7 +635,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 ? 'Try a different search or filter'
                 : 'Create your first project to start collecting geospatial data',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey[500]),
+            style: TextStyle(color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 24),
           if (!isFiltering)

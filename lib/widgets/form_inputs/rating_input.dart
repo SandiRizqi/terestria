@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 /// Skala 1–5: lima bintang yang bisa diketuk; ketuk bintang yang sedang
 /// terpilih lagi untuk mengosongkan. [onChanged] null = baca-saja (mis. nilai
@@ -24,7 +25,7 @@ class RatingInput extends StatelessWidget {
                 : () => onChanged!(value == i ? null : i),
             icon: Icon(
               i <= current ? Icons.star_rounded : Icons.star_border_rounded,
-              color: i <= current ? Colors.amber.shade700 : Colors.grey.shade500,
+              color: i <= current ? Colors.amber.shade700 : AppTheme.textSecondary,
               size: 30,
             ),
           ),
@@ -33,7 +34,7 @@ class RatingInput extends StatelessWidget {
           child: Text(
             value == null ? 'Not rated' : '$value / 5',
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 13, color: AppTheme.textPrimary),
           ),
         ),
       ],

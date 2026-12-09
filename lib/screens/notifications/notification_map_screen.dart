@@ -539,7 +539,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       final passed    = all.sublist(0, _currentSegment + 1);
       final remaining = all.sublist(_currentSegment);
       return [
-        Polyline(points: passed,    color: Colors.grey.shade400, strokeWidth: 5),
+        Polyline(points: passed,    color: AppTheme.textSecondary, strokeWidth: 5),
         Polyline(
           points:      remaining,
           color:       Colors.blue.shade600,
@@ -1107,7 +1107,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                     const SizedBox(width: 8),
                     InkWell(
                       onTap: () => setState(() => _selectedProperties = null),
-                      child: Icon(Icons.close, size: 18, color: Colors.grey[600]),
+                      child: Icon(Icons.close, size: 18, color: AppTheme.textSecondary),
                     ),
                   ],
                 ),
@@ -1117,13 +1117,13 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 child: _selectedProperties!.isEmpty
                     ? Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text('No properties', style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+                        child: Text('No properties', style: TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
                       )
                     : ListView.separated(
                         shrinkWrap: true,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         itemCount: _selectedProperties!.length,
-                        separatorBuilder: (_, __) => Divider(height: 1, color: Colors.grey[200]),
+                        separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.borderColor),
                         itemBuilder: (_, i) {
                           final entry = _selectedProperties!.entries.elementAt(i);
                           return Padding(
@@ -1133,7 +1133,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                               children: [
                                 SizedBox(
                                   width: 100,
-                                  child: Text(entry.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[700])),
+                                  child: Text(entry.key, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
                                 ),
                                 Expanded(child: Text(entry.value?.toString() ?? 'null', style: const TextStyle(fontSize: 12))),
                               ],
@@ -1208,7 +1208,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                     '${_routeResult!.formattedDistance}  •  ${_routeResult!.formattedTime}',
                     style: TextStyle(
                       fontSize: 11,
-                      color:    _isNavigating ? Colors.white70 : Colors.grey.shade600,
+                      color:    _isNavigating ? Colors.white70 : AppTheme.textSecondary,
                     ),
                   ),
                 ],
@@ -1262,7 +1262,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color:        Colors.white.withValues(alpha: 0.2),
+                    color:        AppTheme.cardBackground.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Row(
@@ -1326,12 +1326,12 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
         color:        Colors.black.withValues(alpha: 0.65),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-          SizedBox(width: 10),
-          Text('Calculating route...', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
+          SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.cardBackground)),
+          const SizedBox(width: 10),
+          const Text('Calculating route...', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
         ],
       ),
     );
@@ -1343,7 +1343,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       decoration: BoxDecoration(
         color:        Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(12),
-        border:       Border.all(color: Colors.white.withValues(alpha: 0.15)),
+        border:       Border.all(color: AppTheme.cardBackground.withValues(alpha: 0.15)),
       ),
       child: Text(
         widget.title,
@@ -1363,20 +1363,20 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       context:         context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
-        decoration: const BoxDecoration(
-          color:        Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color:        AppTheme.cardBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 8),
-              Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
+              Container(width: 40, height: 4, decoration: BoxDecoration(color: AppTheme.borderColor, borderRadius: BorderRadius.circular(2))),
               const SizedBox(height: 16),
               const Text('Export Data', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              Text('Choose format to export', style: TextStyle(fontSize: 13, color: Colors.grey[600])),
+              Text('Choose format to export', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
               const SizedBox(height: 16),
               _buildExportTile(Icons.code,       'GeoJSON',          '.geojson', Colors.green,  () { Navigator.pop(ctx); _exportGeoJson(); }),
               _buildExportTile(Icons.public,     'KML',              '.kml',     Colors.blue,   () { Navigator.pop(ctx); _exportKML(); }),
@@ -1398,7 +1398,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
         child: Icon(icon, color: color, size: 22),
       ),
       title:    Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text('Export as $ext file', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+      subtitle: Text('Export as $ext file', style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
       trailing: const Icon(Icons.chevron_right),
       onTap:    onTap,
     );
@@ -1658,7 +1658,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 Text('Error Loading Map Data',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.red[700])),
                 const SizedBox(height: 8),
-                Text(_parseError!, style: TextStyle(fontSize: 14, color: Colors.grey[600]), textAlign: TextAlign.center),
+                Text(_parseError!, style: TextStyle(fontSize: 14, color: AppTheme.textSecondary), textAlign: TextAlign.center),
               ],
             ),
           ),
@@ -1781,9 +1781,9 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           ),
 
           // ── CENTER CROSSHAIR ───────────────────────────────────────────────
-          const Center(
+          Center(
             child: IgnorePointer(
-              child: Icon(Icons.location_searching, size: 40, color: Colors.black87),
+              child: Icon(Icons.location_searching, size: 40, color: AppTheme.textPrimary),
             ),
           ),
 
@@ -1838,7 +1838,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
             child: FloatingActionButton(
               heroTag:         'nmapUserLocation',
               mini:            true,
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.cardBackground,
               elevation:       6,
               onPressed: () {
                 if (_currentLocation != null) {
@@ -1850,7 +1850,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                   _showSnackBar('Location not available');
                 }
               },
-              child: const Icon(Icons.my_location, color: AppTheme.primaryColor),
+              child: Icon(Icons.my_location, color: AppTheme.primaryText),
             ),
           ),
 
@@ -1861,7 +1861,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
             child: FloatingActionButton(
               heroTag:         'nmapExport',
               mini:            true,
-              backgroundColor: Colors.white,
+              backgroundColor: AppTheme.cardBackground,
               elevation:       6,
               onPressed:       _showExportDialog,
               child: const Icon(Icons.ios_share, color: Colors.deepPurple),
@@ -1885,7 +1885,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                   width:  44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color:  Colors.white,
+                    color:  AppTheme.cardBackground,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
                   ),
@@ -1976,12 +1976,12 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                     color:        Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
-                      SizedBox(width: 8),
-                      Text('Preparing routing engine...', style: TextStyle(color: Colors.white, fontSize: 12)),
+                      SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.cardBackground)),
+                      const SizedBox(width: 8),
+                      const Text('Preparing routing engine...', style: TextStyle(color: Colors.white, fontSize: 12)),
                     ],
                   ),
                 ),
@@ -2046,7 +2046,7 @@ class _CompassPainter extends CustomPainter {
       ..close();
     canvas.drawPath(northPath, northPaint);
 
-    final southPaint = Paint()..color = Colors.grey.shade400..style = PaintingStyle.fill;
+    final southPaint = Paint()..color = AppTheme.textSecondary..style = PaintingStyle.fill;
     final southPath  = Path()
       ..moveTo(cx, cy + r * 0.68)
       ..lineTo(cx - r * 0.18, cy)
@@ -2056,7 +2056,7 @@ class _CompassPainter extends CustomPainter {
     canvas.drawPath(southPath, southPaint);
 
     canvas.drawCircle(Offset(cx, cy), r * 0.12, Paint()..color = Colors.white);
-    canvas.drawCircle(Offset(cx, cy), r * 0.12, Paint()..color = Colors.grey.shade400..style = PaintingStyle.stroke..strokeWidth = 1);
+    canvas.drawCircle(Offset(cx, cy), r * 0.12, Paint()..color = AppTheme.textSecondary..style = PaintingStyle.stroke..strokeWidth = 1);
 
     final tp = TextPainter(
       text: const TextSpan(text: 'N', style: TextStyle(color: Colors.red, fontSize: 8, fontWeight: FontWeight.bold)),
@@ -2119,7 +2119,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
             Container(
               margin: const EdgeInsets.only(top: 12, bottom: 4),
               width:  40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: AppTheme.borderColor, borderRadius: BorderRadius.circular(2)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
@@ -2137,7 +2137,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                       children: [
                         const Text('GeoJSON Layers', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                         Text('${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
-                            style: TextStyle(fontSize: 11, color: Colors.grey[600])),
+                            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                       ],
                     ),
                   ),
@@ -2152,9 +2152,9 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.layers_outlined, size: 48, color: Colors.grey[400]),
+                          Icon(Icons.layers_outlined, size: 48, color: AppTheme.textSecondary),
                           const SizedBox(height: 12),
-                          Text('No layers available', style: TextStyle(color: Colors.grey[600], fontSize: 14)),
+                          Text('No layers available', style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
                         ],
                       ),
                     )
@@ -2180,9 +2180,9 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                           ),
                           title: Text(layer.name,
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                                  color: layer.isActive ? Colors.black87 : Colors.grey[500])),
+                                  color: layer.isActive ? Colors.black87 : AppTheme.textSecondary)),
                           subtitle: Text(layer.geometryType.toUpperCase(),
-                              style: TextStyle(fontSize: 10, color: Colors.grey[500])),
+                              style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
                           trailing: isLoading
                               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.teal))
                               : Switch(

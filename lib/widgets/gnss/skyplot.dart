@@ -47,7 +47,7 @@ class _SkyplotPainter extends CustomPainter {
     final grid = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = Colors.grey.shade300;
+      ..color = AppTheme.borderColor;
     for (final el in [0, 30, 60]) {
       canvas.drawCircle(c, r * (90 - el) / 90, grid);
     }

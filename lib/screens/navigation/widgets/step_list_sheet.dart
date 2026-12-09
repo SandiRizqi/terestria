@@ -51,9 +51,9 @@ class _StepListSheet extends StatelessWidget {
       expand: false,
       builder: (context, scrollController) {
         return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: Column(
             children: [
@@ -63,7 +63,7 @@ class _StepListSheet extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: AppTheme.borderColor,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -72,8 +72,8 @@ class _StepListSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                 child: Row(
                   children: [
-                    const Icon(Icons.list_alt_rounded,
-                        color: AppTheme.primaryGreen, size: 22),
+                    Icon(Icons.list_alt_rounded,
+                        color: AppTheme.primaryText, size: 22),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -157,7 +157,7 @@ class _StepTile extends StatelessWidget {
     final color = isCurrent
         ? AppTheme.primaryGreen
         : isDone
-            ? Colors.grey.shade400
+            ? AppTheme.textSecondary
             : AppTheme.textPrimary;
 
     return Container(
@@ -173,7 +173,7 @@ class _StepTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: isCurrent
                   ? AppTheme.primaryGreen.withValues(alpha: 0.12)
-                  : Colors.grey.shade100,
+                  : AppTheme.inputBackground,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(maneuverIcon(step.sign), color: color, size: 22),

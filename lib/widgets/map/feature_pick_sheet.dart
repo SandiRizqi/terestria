@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
@@ -65,7 +66,7 @@ class FeaturePickSheet extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 2),
                   Text('Choose one to open.',
-                      style: TextStyle(fontSize: 13, color: Colors.grey[700])),
+                      style: TextStyle(fontSize: 13, color: AppTheme.textPrimary)),
                 ],
               ),
             ),

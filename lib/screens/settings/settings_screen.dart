@@ -348,8 +348,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: AppTheme.primaryGreen.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.gps_fixed,
-                      color: AppTheme.primaryColor, size: 20),
+                  child: Icon(Icons.gps_fixed,
+                      color: AppTheme.primaryText, size: 20),
                 ),
                 title: const Text('GPS & Location Accuracy',
                     style: TextStyle(fontWeight: FontWeight.w600)),
@@ -552,7 +552,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: AppTheme.primaryGreen.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Icon(Icons.crop_square, color: AppTheme.primaryColor, size: 20),
+        child: Icon(Icons.crop_square, color: AppTheme.primaryText, size: 20),
       ),
       title: const Text('Area Unit', style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(_settings.areaUnit.name),
@@ -569,7 +569,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: AppTheme.primaryGreen.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Icon(Icons.straighten, color: AppTheme.primaryColor, size: 20),
+        child: Icon(Icons.straighten, color: AppTheme.primaryText, size: 20),
       ),
       title: const Text('Length Unit', style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(_settings.lengthUnit.name),
@@ -655,7 +655,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         decoration: BoxDecoration(
           color: color,
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.grey[200]!, width: 3),
+          border: Border.all(color: AppTheme.borderColor, width: 3),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.1),

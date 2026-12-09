@@ -96,7 +96,7 @@ class _SatRow extends StatelessWidget {
                           child: LinearProgressIndicator(
                             minHeight: 10,
                             value: (g.cn0 / SnrBars.maxCn0).clamp(0, 1),
-                            backgroundColor: Colors.grey.shade200,
+                            backgroundColor: AppTheme.borderColor,
                             color: colorOfCn0(g.cn0),
                           ),
                         ),

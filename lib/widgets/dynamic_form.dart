@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import '../models/form_field_model.dart';
 import '../models/geo_data_model.dart';
@@ -416,7 +417,7 @@ class _DynamicFormState extends State<DynamicForm>
                           size: 20,
                           color: pinned
                               ? Colors.amber.shade700
-                              : Colors.grey.shade400,
+                              : AppTheme.textSecondary,
                         ),
                       ),
                     ),
@@ -505,7 +506,7 @@ class _DynamicFormState extends State<DynamicForm>
       icon: Icon(
         pinned ? Icons.push_pin : Icons.push_pin_outlined,
         size: 20,
-        color: pinned ? Colors.amber.shade700 : Colors.grey.shade400,
+        color: pinned ? Colors.amber.shade700 : AppTheme.textSecondary,
       ),
     );
   }
@@ -535,7 +536,7 @@ class _DynamicFormState extends State<DynamicForm>
           border: Border.all(
             color: state.hasError
                 ? Theme.of(context).colorScheme.error
-                : (pinned ? Colors.amber.shade300 : Colors.grey.shade400),
+                : (pinned ? Colors.amber.shade300 : AppTheme.textSecondary),
             width: pinned ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(4),
@@ -548,7 +549,7 @@ class _DynamicFormState extends State<DynamicForm>
                 Expanded(
                   child: Text(field.label + (field.required ? ' *' : ''),
                       style: TextStyle(
-                          fontSize: 13, color: Colors.grey.shade700)),
+                          fontSize: 13, color: AppTheme.textPrimary)),
                 ),
                 if (widget.projectId != null) _pinButton(field.label),
               ],
@@ -708,7 +709,7 @@ class _DynamicFormState extends State<DynamicForm>
                       size: 20,
                       color: pinned
                           ? Colors.amber.shade700
-                          : Colors.grey.shade400,
+                          : AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -787,7 +788,7 @@ class _DynamicFormState extends State<DynamicForm>
                     child: Icon(
                       pinned ? Icons.push_pin : Icons.push_pin_outlined,
                       size: 20,
-                      color: pinned ? Colors.amber.shade700 : Colors.grey.shade400,
+                      color: pinned ? Colors.amber.shade700 : AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -903,7 +904,7 @@ class _DynamicFormState extends State<DynamicForm>
                                 size: 20,
                                 color: pinned
                                     ? Colors.amber.shade700
-                                    : Colors.grey.shade400,
+                                    : AppTheme.textSecondary,
                               ),
                             ),
                           ),
@@ -999,7 +1000,7 @@ class _DynamicFormState extends State<DynamicForm>
                       size: 20,
                       color: pinned
                           ? Colors.amber.shade700
-                          : Colors.grey.shade400,
+                          : AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -1154,7 +1155,7 @@ class _DynamicFormState extends State<DynamicForm>
                           size: 20,
                           color: pinned
                               ? Colors.amber.shade700
-                              : Colors.grey.shade400,
+                              : AppTheme.textSecondary,
                         ),
                       ),
                     ),
@@ -1267,10 +1268,10 @@ class _CaseSegment extends StatelessWidget {
           padding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: active ? primary : Colors.grey.shade100,
+            color: active ? primary : AppTheme.inputBackground,
             borderRadius: radius,
             border: Border.all(
-              color: active ? primary : Colors.grey.shade300,
+              color: active ? primary : AppTheme.borderColor,
               width: 1,
             ),
           ),
@@ -1280,7 +1281,7 @@ class _CaseSegment extends StatelessWidget {
               fontSize: 11,
               fontWeight:
                   active ? FontWeight.w700 : FontWeight.w400,
-              color: active ? Colors.white : Colors.grey.shade600,
+              color: active ? Colors.white : AppTheme.textSecondary,
               letterSpacing: label == 'ABC' ? 0.5 : 0,
             ),
           ),
@@ -1372,11 +1373,11 @@ class _QRScannerScreenState extends State<_QRScannerScreen> {
                 color: Colors.black.withOpacity(0.7),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
+              child: Text(
                 'Position the QR code within the frame',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.cardBackground,
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                 ),

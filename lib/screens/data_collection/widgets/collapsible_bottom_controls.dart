@@ -101,8 +101,8 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         backgroundColor: color,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: Colors.grey[300],
-        disabledForegroundColor: Colors.grey[600],
+        disabledBackgroundColor: AppTheme.borderColor,
+        disabledForegroundColor: AppTheme.textSecondary,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       );
@@ -157,7 +157,7 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
             minimumSize: const Size(0, _buttonHeight),
             padding: EdgeInsets.zero,
             foregroundColor: color,
-            side: BorderSide(color: enabled ? color : Colors.grey[300]!),
+            side: BorderSide(color: enabled ? color : AppTheme.borderColor),
             shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14)),
           ),
@@ -227,7 +227,7 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: Colors.grey[300],
+                color: AppTheme.borderColor,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -242,7 +242,7 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
     final card = DecoratedBox(
       key: CollapsibleBottomControls.cardKey,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(

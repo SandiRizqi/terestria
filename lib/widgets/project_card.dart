@@ -252,7 +252,7 @@ class _ProjectCardState extends State<ProjectCard>
       decoration: BoxDecoration(
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.borderColor),
       ),
       child: Material(
         color: Colors.transparent,
@@ -365,7 +365,7 @@ class _ProjectCardState extends State<ProjectCard>
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading:
-                const Icon(Icons.group_outlined, color: AppTheme.primaryGreen),
+                Icon(Icons.group_outlined, color: AppTheme.primaryText),
             title: Text(_canManageCollectors()
                 ? 'Manage collectors'
                 : 'View collectors'),
@@ -412,7 +412,7 @@ class _ProjectCardState extends State<ProjectCard>
   /// kuning, bahaya merah — warna dari AppTheme.
   Widget _tag(String label, TagTone tone) {
     final (bg, fg) = switch (tone) {
-      TagTone.neutral => (Colors.grey.shade100, AppTheme.textPrimary),
+      TagTone.neutral => (AppTheme.inputBackground, AppTheme.textPrimary),
       TagTone.success => (
           AppTheme.successColor.withValues(alpha: 0.14),
           AppTheme.darkGreen,

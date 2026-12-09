@@ -649,21 +649,21 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: AppTheme.inputBackground,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey[300]!),
+                  border: Border.all(color: AppTheme.borderColor),
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'You can revoke it at any time:',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                     ),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text(
                       'Settings → Apps → Terestria → Permissions → Location → "Allow only while using the app"',
-                      style: TextStyle(fontSize: 12, color: Colors.black87),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary),
                     ),
                   ],
                 ),
@@ -2614,9 +2614,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: AppTheme.inputBackground,
                     border: Border(
-                      top: BorderSide(color: Colors.grey[200]!),
+                      top: BorderSide(color: AppTheme.borderColor),
                     ),
                     borderRadius: const BorderRadius.vertical(
                       bottom: Radius.circular(20),
@@ -2748,7 +2748,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                             '${photoPaths.length} photo${photoPaths.length > 1 ? "s" : ""}',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey[600],
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -2861,12 +2861,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         // Non-photo form fields
         if (data.formData.entries.any((entry) =>
             !_isPhotoField(entry.key) && !_isOssField(entry.key))) ...[
-          const Row(
+          Row(
             children: [
               Icon(Icons.description_outlined,
-                  size: 20, color: AppTheme.primaryColor),
-              SizedBox(width: 8),
-              Text('Form Data',
+                  size: 20, color: AppTheme.primaryText),
+              const SizedBox(width: 8),
+              const Text('Form Data',
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
             ],
           ),
@@ -2879,9 +2879,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               margin: const EdgeInsets.only(bottom: 12),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: AppTheme.inputBackground,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey[200]!),
+                border: Border.all(color: AppTheme.borderColor),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -2893,7 +2893,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                       style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey[700]),
+                          color: AppTheme.textPrimary),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -2911,11 +2911,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         ],
 
         // Location info
-        const Row(
+        Row(
           children: [
-            Icon(Icons.my_location, size: 20, color: AppTheme.primaryColor),
-            SizedBox(width: 8),
-            Text('Location Points',
+            Icon(Icons.my_location, size: 20, color: AppTheme.primaryText),
+            const SizedBox(width: 8),
+            const Text('Location Points',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           ],
         ),
@@ -2929,15 +2929,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           ),
           child: Row(
             children: [
-              const Icon(Icons.location_on,
-                  color: AppTheme.primaryColor, size: 20),
+              Icon(Icons.location_on,
+                  color: AppTheme.primaryText, size: 20),
               const SizedBox(width: 8),
               Text(
                 '${data.points.length} point${data.points.length > 1 ? "s" : ""} recorded',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryColor),
+                    color: AppTheme.primaryText),
               ),
             ],
           ),
@@ -3329,7 +3329,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             border: Border.all(color: Colors.white, width: 1.5),
           ),
           child: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black87),
+            icon: Icon(Icons.arrow_back, color: AppTheme.textPrimary),
             onPressed: () async {
               // Use didPopRoute logic for consistent behavior
               final canPop = !(await didPopRoute());
@@ -3343,7 +3343,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         title: Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.95),
+            color: AppTheme.cardBackground.withOpacity(0.95),
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
@@ -3363,7 +3363,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               Icon(
                 _getGeometryIcon(),
                 size: 18,
-                color: AppTheme.primaryColor,
+                color: AppTheme.primaryText,
               ),
               const SizedBox(width: 8),
               Text(
@@ -3389,7 +3389,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             height: 40,
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.85),
+              color: AppTheme.cardBackground.withOpacity(0.85),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: Colors.grey.withOpacity(0.2),
@@ -3409,7 +3409,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             height: 40,
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.cardBackground,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
@@ -3471,7 +3471,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               height: 40,
               margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.cardBackground,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
@@ -3503,7 +3503,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               decoration: BoxDecoration(
                 color: _canSaveData()
                     ? Colors.green // Hijau jika memenuhi syarat
-                    : Colors.grey[300], // Abu-abu jika belum memenuhi syarat
+                    : AppTheme.borderColor, // Abu-abu jika belum memenuhi syarat
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: _canSaveData()
                     ? [
@@ -3526,7 +3526,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                   size: 20,
                   color: _canSaveData()
                       ? Colors.white // Putih jika enabled
-                      : Colors.grey[600], // Abu-abu tua jika disabled
+                      : AppTheme.textSecondary, // Abu-abu tua jika disabled
                 ),
                 padding: EdgeInsets.zero,
                 onPressed: _canSaveData()
@@ -3568,7 +3568,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               // Show loading overlay when getting location
               if (_isLoadingLocation) {
                 return Container(
-                  color: Colors.white,
+                  color: AppTheme.cardBackground,
                   child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -4072,7 +4072,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     final meetsReq =
         loc != null && _locationService.pointMeetsCurrentRequirement(loc);
     final accColor = loc == null
-        ? Colors.grey.shade600
+        ? AppTheme.textSecondary
         : (meetsReq ? Colors.green.shade700 : Colors.orange.shade800);
     final accText = acc == null
         ? '± — m'
@@ -4097,7 +4097,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         ? AppTheme.primaryColor
         : _isTracking
             ? (_isPaused ? Colors.orange : Colors.red)
-            : Colors.grey.shade700;
+            : AppTheme.textPrimary;
 
     final quality = isEmlid
         ? '${_locationService.currentProvider == LocationProvider.rawGnss ? 'Phone RTK' : 'RTK'} '
@@ -4111,8 +4111,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
     return Container(
       decoration: AppTheme.getCardDecoration.copyWith(
-        color: Colors.white.withOpacity(0.96),
-        border: Border.all(color: Colors.white, width: 1.5),
+        color: AppTheme.cardBackground.withOpacity(0.96),
+        border: Border.all(color: AppTheme.cardBackground, width: 1.5),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -4146,10 +4146,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                   child: Text(
                     '${_collectedPoints.length} '
                     'point${_collectedPoints.length == 1 ? '' : 's'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
-                      color: AppTheme.primaryColor,
+                      color: AppTheme.primaryText,
                     ),
                   ),
                 ),
@@ -4178,9 +4178,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                   ),
                   child: Text(
                     quality,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Colors.white,
+                      color: AppTheme.cardBackground,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -4227,7 +4227,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               const SizedBox(height: 4),
               Text(
                 'Tap the map to add points',
-                style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                style: TextStyle(fontSize: 13, color: AppTheme.textPrimary),
               ),
             ],
           ],
@@ -4253,7 +4253,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   Widget _buildImageErrorWidget() {
     return Container(
       height: 250,
-      color: Colors.grey[100],
+      color: AppTheme.inputBackground,
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -4261,13 +4261,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             Icon(
               Icons.broken_image_rounded,
               size: 64,
-              color: Colors.grey[400],
+              color: AppTheme.textSecondary,
             ),
             const SizedBox(height: 12),
             Text(
               'Failed to load image',
               style: TextStyle(
-                color: Colors.grey[600],
+                color: AppTheme.textSecondary,
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
               ),
@@ -4276,7 +4276,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             Text(
               'The image file may be corrupted',
               style: TextStyle(
-                color: Colors.grey[500],
+                color: AppTheme.textSecondary,
                 fontSize: 12,
               ),
             ),
@@ -4314,7 +4314,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               Text(
                 path,
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                   fontSize: 11,
                 ),
                 textAlign: TextAlign.center,
@@ -4423,9 +4423,9 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
       maxChildSize: 0.85,
       minChildSize: 0.25,
       builder: (_, scrollCtrl) => Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        decoration: BoxDecoration(
+          color: AppTheme.cardBackground,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Column(
           children: [
@@ -4435,7 +4435,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: AppTheme.borderColor,
                   borderRadius: BorderRadius.circular(2)),
             ),
             // Header
@@ -4464,7 +4464,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                         Text(
                           '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
                           style: TextStyle(
-                              fontSize: 11, color: Colors.grey[600]),
+                              fontSize: 11, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -4485,15 +4485,15 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.layers_outlined,
-                              size: 48, color: Colors.grey[400]),
+                              size: 48, color: AppTheme.textSecondary),
                           const SizedBox(height: 12),
                           Text('No layers available',
                               style: TextStyle(
-                                  color: Colors.grey[600], fontSize: 14)),
+                                  color: AppTheme.textSecondary, fontSize: 14)),
                           const SizedBox(height: 4),
                           Text('Import GeoJSON layers from the Layers menu',
                               style: TextStyle(
-                                  color: Colors.grey[400], fontSize: 12)),
+                                  color: AppTheme.textSecondary, fontSize: 12)),
                         ],
                       ),
                     )
@@ -4538,7 +4538,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                               fontWeight: FontWeight.w600,
                               color: layer.isActive
                                   ? Colors.black87
-                                  : Colors.grey[500],
+                                  : AppTheme.textSecondary,
                             ),
                           ),
                           subtitle: Row(
@@ -4566,14 +4566,14 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                                   const SizedBox(width: 6),
                                   Icon(Icons.label_outline,
                                       size: 11,
-                                      color: Colors.grey[500]),
+                                      color: AppTheme.textSecondary),
                                   const SizedBox(width: 2),
                                   Flexible(
                                     child: Text(
                                       layer.labelField!,
                                       style: TextStyle(
                                           fontSize: 10,
-                                          color: Colors.grey[500]),
+                                          color: AppTheme.textSecondary),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -4581,7 +4581,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                             ],
                           ),
                           trailing: isLoading
-                              ? SizedBox(
+                              ? const SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(

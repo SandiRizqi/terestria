@@ -155,7 +155,7 @@ class FormFieldCard extends StatelessWidget {
         color: AppTheme.cardBackground,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.grey.shade200),
+          side: BorderSide(color: AppTheme.borderColor),
         ),
         child: InkWell(
           onTap: onTap,
@@ -252,7 +252,7 @@ class DashedAddButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      painter: _DashedBorderPainter(color: AppTheme.primaryGreen, radius: 16),
+      painter: const _DashedBorderPainter(color: AppTheme.primaryGreen, radius: 16),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -263,14 +263,14 @@ class DashedAddButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.add_rounded, color: AppTheme.primaryGreen),
+                Icon(Icons.add_rounded, color: AppTheme.primaryText),
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.primaryGreen,
+                    color: AppTheme.primaryText,
                   ),
                 ),
               ],

@@ -426,12 +426,12 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: AppTheme.cardBackground.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.storage,
-                      color: Colors.white,
+                      color: AppTheme.cardBackground,
                       size: 28,
                     ),
                   ),
@@ -465,7 +465,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               const SizedBox(height: 20),
               Container(
                 height: 1,
-                color: Colors.white.withOpacity(0.3),
+                color: AppTheme.cardBackground.withOpacity(0.3),
               ),
               const SizedBox(height: 16),
               Row(
@@ -480,7 +480,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   Container(
                     width: 1,
                     height: 40,
-                    color: Colors.white.withOpacity(0.3),
+                    color: AppTheme.cardBackground.withOpacity(0.3),
                   ),
                   Expanded(
                     child: _buildStatItem(
@@ -492,7 +492,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   Container(
                     width: 1,
                     height: 40,
-                    color: Colors.white.withOpacity(0.3),
+                    color: AppTheme.cardBackground.withOpacity(0.3),
                   ),
                   Expanded(
                     child: _buildStatItem(
@@ -513,7 +513,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                     label: const Text('Clear All TMS Cache',
                         style: TextStyle(fontWeight: FontWeight.w700)),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppTheme.cardBackground,
                       foregroundColor: AppTheme.primaryGreen,
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
@@ -576,7 +576,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
-                color: Colors.grey[600],
+                color: AppTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 8),
@@ -584,7 +584,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               'Add basemaps to see cache information',
               style: TextStyle(
                 fontSize: 14,
-                color: Colors.grey[500],
+                color: AppTheme.textSecondary,
               ),
             ),
           ],
@@ -692,7 +692,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                             Container(
                               width: 1,
                               height: 30,
-                              color: Colors.grey[300],
+                              color: AppTheme.borderColor,
                             ),
                             Expanded(
                               child: _buildInfoRow(
@@ -707,7 +707,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                           const SizedBox(height: 8),
                           Container(
                             height: 1,
-                            color: Colors.grey[200],
+                            color: AppTheme.borderColor,
                           ),
                           const SizedBox(height: 8),
                           Row(
@@ -715,14 +715,14 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                               Icon(
                                 Icons.access_time,
                                 size: 16,
-                                color: Colors.grey[600],
+                                color: AppTheme.textSecondary,
                               ),
                               const SizedBox(width: 6),
                               Text(
                                 'Last modified: ${_formatDate(cacheInfo!.lastModified!)}',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey[600],
+                                  color: AppTheme.textSecondary,
                                 ),
                               ),
                             ],
@@ -777,7 +777,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                     Icon(
                       Icons.info_outline,
                       size: 16,
-                      color: Colors.grey[600],
+                      color: AppTheme.textSecondary,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -785,7 +785,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                         'No cache yet. Cache will be created when you use this basemap.',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Colors.grey[700],
+                          color: AppTheme.textPrimary,
                         ),
                       ),
                     ),
@@ -803,7 +803,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(icon, size: 18, color: Colors.grey[600]),
+        Icon(icon, size: 18, color: AppTheme.textSecondary),
         const SizedBox(width: 6),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -812,7 +812,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               label,
               style: TextStyle(
                 fontSize: 11,
-                color: Colors.grey[600],
+                color: AppTheme.textSecondary,
               ),
             ),
             Text(

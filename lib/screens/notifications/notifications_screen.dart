@@ -328,7 +328,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         'No notifications yet',
                         style: TextStyle(
                           fontSize: 18,
-                          color: Colors.grey[700],
+                          color: AppTheme.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -337,7 +337,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         'You\'ll see notifications here when you receive them',
                         style: TextStyle(
                           fontSize: 14,
-                          color: Colors.grey[500],
+                          color: AppTheme.textSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -387,9 +387,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         color: Colors.red,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
-        child: const Icon(
+        child: Icon(
           Icons.delete,
-          color: Colors.white,
+          color: AppTheme.cardBackground,
           size: 32,
         ),
       ),
@@ -553,7 +553,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 20),
                   decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: AppTheme.borderColor,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -565,9 +565,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   color: AppTheme.primaryGreen.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications,
-                  color: AppTheme.primaryGreen,
+                  color: AppTheme.primaryText,
                   size: 48,
                 ),
               ),
@@ -588,7 +588,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 DateFormat('EEEE, dd MMMM yyyy • HH:mm').format(notification.receivedAt),
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey[600],
+                  color: AppTheme.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -597,7 +597,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: AppTheme.inputBackground,
                   borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
                 ),
                 child: Text(
@@ -624,7 +624,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         if (loadingProgress == null) return child;
                         return Container(
                           height: 200,
-                          color: Colors.grey[100],
+                          color: AppTheme.inputBackground,
                           child: Center(
                             child: CircularProgressIndicator(
                               value: loadingProgress.expectedTotalBytes != null
@@ -802,7 +802,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.grey[100],
+          color: AppTheme.inputBackground,
           borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
         ),
         child: Column(
@@ -826,7 +826,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       entry.value.toString(),
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey[700],
+                        color: AppTheme.textPrimary,
                       ),
                     ),
                   ),

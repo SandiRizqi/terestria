@@ -178,9 +178,9 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                   labelText: 'Field Label',
                   border: const OutlineInputBorder(),
                   filled: _selectedType == FieldType.photo,
-                  fillColor: _selectedType == FieldType.photo ? Colors.grey[100] : null,
+                  fillColor: _selectedType == FieldType.photo ? AppTheme.inputBackground : null,
                   helperText: _selectedType == FieldType.photo ? 'Photo field label is fixed to "Photo"' : null,
-                  helperStyle: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                  helperStyle: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
                 ),
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -235,7 +235,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                           Icon(
                             Icons.lock,
                             size: 16,
-                            color: Colors.grey[400],
+                            color: AppTheme.textSecondary,
                           ),
                         ],
                       ],

@@ -171,7 +171,7 @@ class _AttributeFormSheetState extends State<AttributeFormSheet> {
                     ),
                     Text('${widget.points.length} points',
                         style: TextStyle(
-                            fontSize: 13, color: Colors.grey.shade700)),
+                            fontSize: 13, color: AppTheme.textPrimary)),
                   ],
                 ),
               ),

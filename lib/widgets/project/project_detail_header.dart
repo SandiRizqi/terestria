@@ -79,15 +79,15 @@ class ProjectStatsRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppTheme.cardBackground,
         borderRadius: BorderRadius.circular(_cardRadius),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: AppTheme.borderColor),
       ),
       child: IntrinsicHeight(
         child: Row(
           children: [
             _cell('Type', type),
-            VerticalDivider(width: 1, color: Colors.grey.shade200),
+            VerticalDivider(width: 1, color: AppTheme.borderColor),
             _cell('Records', '$records'),
-            VerticalDivider(width: 1, color: Colors.grey.shade200),
+            VerticalDivider(width: 1, color: AppTheme.borderColor),
             _cell('Fields', '$fields'),
           ],
         ),
@@ -193,7 +193,7 @@ class SyncPendingBanner extends StatelessWidget {
           FilledButton(
             onPressed: isOnline && !isSyncing ? onSync : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppTheme.textPrimary,
+              backgroundColor: AppTheme.inkFill,
               minimumSize: const Size(0, 44),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
@@ -224,7 +224,7 @@ class DataSearchBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: Colors.grey.shade300),
+      borderSide: BorderSide(color: AppTheme.borderColor),
     );
     return Row(
       children: [
@@ -408,9 +408,9 @@ class _SelectRecordsButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppTheme.cardBackground,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: AppTheme.borderColor),
           ),
           child: InkWell(
             onTap: onPressed,
@@ -429,7 +429,7 @@ class _SelectRecordsButton extends StatelessWidget {
                     ? Colors.white
                     : enabled
                         ? AppTheme.textSecondary
-                        : Colors.grey.shade400,
+                        : AppTheme.textSecondary,
               ),
             ),
           ),

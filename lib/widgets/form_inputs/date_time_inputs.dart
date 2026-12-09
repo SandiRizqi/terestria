@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 
 import '../../utils/field_values.dart';
 
@@ -129,7 +130,7 @@ class _PickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = Colors.grey.shade600;
+    final muted = AppTheme.textSecondary;
     return Row(
       children: [
         Expanded(

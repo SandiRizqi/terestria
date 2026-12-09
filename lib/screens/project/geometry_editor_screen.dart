@@ -305,7 +305,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
             points: widget.type == GeometryType.polygon
                 ? [...original, original.first]
                 : original,
-            color: Colors.grey.shade700.withOpacity(0.7),
+            color: AppTheme.textPrimary.withOpacity(0.7),
             strokeWidth: 2,
             pattern: StrokePattern.dashed(segments: const [8, 6]),
           ),
@@ -388,7 +388,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
     );
     return Material(
       elevation: 8,
-      color: Colors.white,
+      color: AppTheme.cardBackground,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -575,13 +575,13 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
               ],
             ),
             // Crosshair: posisi tujuan "Move here" / "Insert".
-            const IgnorePointer(
+            IgnorePointer(
               child: Center(
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Icon(Icons.add, size: 44, color: Colors.white),
-                    Icon(Icons.add, size: 36, color: Colors.black87),
+                    const Icon(Icons.add, size: 44, color: Colors.white),
+                    Icon(Icons.add, size: 36, color: AppTheme.textPrimary),
                   ],
                 ),
               ),
@@ -592,7 +592,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
               child: FloatingActionButton.small(
                 heroTag: 'geometry-editor-location',
                 tooltip: 'Go to my location',
-                backgroundColor: Colors.white,
+                backgroundColor: AppTheme.cardBackground,
                 foregroundColor: AppTheme.primaryColor,
                 onPressed: _goToMyLocation,
                 child: _locating

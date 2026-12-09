@@ -85,7 +85,7 @@ class ProjectRulesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = TextStyle(fontSize: 12, color: Colors.grey[700]);
+    final muted = TextStyle(fontSize: 12, color: AppTheme.textPrimary);
     final selected = [
       for (final id in validUniqueFieldIds(fields, uniqueFieldIds))
         fields.firstWhere((f) => f.id == id),

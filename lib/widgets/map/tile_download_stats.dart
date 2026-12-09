@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import 'dart:async';
 import '../../services/tile_download_manager.dart';
 
@@ -84,8 +85,8 @@ class _TileDownloadStatsState extends State<TileDownloadStats> {
               ),
               child: Text(
                 successRate,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.cardBackground,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),

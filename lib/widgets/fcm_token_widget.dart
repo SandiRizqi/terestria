@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import '../services/firebase_messaging_service.dart';
 
@@ -53,7 +54,7 @@ class FCMTokenWidget extends StatelessWidget {
               fcmToken,
               style: TextStyle(
                 fontSize: 11,
-                color: Colors.grey[700],
+                color: AppTheme.textPrimary,
                 fontFamily: 'monospace',
               ),
               maxLines: 3,
@@ -64,7 +65,7 @@ class FCMTokenWidget extends StatelessWidget {
               'Use this token for testing in the Firebase Console',
               style: TextStyle(
                 fontSize: 12,
-                color: Colors.grey[600],
+                color: AppTheme.textSecondary,
                 fontStyle: FontStyle.italic,
               ),
             ),

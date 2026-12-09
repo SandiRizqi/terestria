@@ -355,7 +355,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                         'Select the minimum and maximum zoom levels to download',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey[600],
+                          color: AppTheme.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -491,7 +491,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                                     child: CircularProgressIndicator(
                                       value: _downloadProgress,
                                       strokeWidth: 8,
-                                      backgroundColor: Colors.grey[200],
+                                      backgroundColor: AppTheme.borderColor,
                                       valueColor: const AlwaysStoppedAnimation<Color>(
                                         AppTheme.primaryColor,
                                       ),
@@ -499,10 +499,10 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                                   ),
                                   Text(
                                     '${(_downloadProgress * 100).toStringAsFixed(0)}%',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 24,
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.primaryColor,
+                                      color: AppTheme.primaryText,
                                     ),
                                   ),
                                 ],
@@ -522,7 +522,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                               'Please keep the app open',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey[600],
+                                color: AppTheme.textSecondary,
                               ),
                             ),
                           ],
@@ -538,7 +538,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: AppTheme.inputBackground,
                 borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(20),
                 ),
@@ -624,7 +624,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                   title,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[600],
+                    color: AppTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),

@@ -70,7 +70,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
     final resultRow = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(_iconFor(c.mode), size: 16, color: AppTheme.primaryGreen),
+        Icon(_iconFor(c.mode), size: 16, color: AppTheme.primaryText),
         const SizedBox(width: AppTheme.spacingSmall),
         Expanded(
           child: Text(
@@ -156,10 +156,10 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
               ),
               child: Text(
                 '${i + 1}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.primaryGreen,
+                  color: AppTheme.primaryText,
                 ),
               ),
             ),
@@ -259,8 +259,8 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
                 ),
               ),
               if (active)
-                const Icon(Icons.check_rounded,
-                    size: 18, color: AppTheme.primaryGreen),
+                Icon(Icons.check_rounded,
+                    size: 18, color: AppTheme.primaryText),
             ],
           ),
         ),
@@ -315,7 +315,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
   }) =>
       Material(
         key: key,
-        color: Colors.white,
+        color: AppTheme.cardBackground,
         shape: const CircleBorder(),
         elevation: 2,
         child: InkWell(

@@ -157,12 +157,12 @@ class GeoDataListTile extends StatelessWidget {
         },
         itemBuilder: (context) => [
           if (onEdit != null)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'edit',
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.edit_rounded, color: AppTheme.primaryColor),
-                title: Text('Edit'),
+                leading: Icon(Icons.edit_rounded, color: AppTheme.primaryText),
+                title: const Text('Edit'),
               ),
             ),
           if (onDelete != null)

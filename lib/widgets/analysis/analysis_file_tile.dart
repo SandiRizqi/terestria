@@ -111,7 +111,7 @@ class AnalysisFileTile extends StatelessWidget {
                     label: const Text('Share'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.textPrimary,
-                      side: BorderSide(color: Colors.grey.shade300),
+                      side: BorderSide(color: AppTheme.borderColor),
                       minimumSize: const Size(0, 44),
                       shape: buttonShape,
                     ),
