@@ -27,6 +27,8 @@ class GpsSettings {
   static const double outlierKMin = 0, outlierKMax = 10;
   static const double stationaryFactorMin = 0, stationaryFactorMax = 5;
   static const double kalmanQMin = 0.1, kalmanQMax = 20;
+  static const int phoneRtkMinSatsMin = 4, phoneRtkMinSatsMax = 12;
+  static const int phoneRtkMinSatsDefault = 5;
 
   // ─── Field ───────────────────────────────────────────────────────────────
   final double maxAccuracyMeters;
@@ -50,6 +52,10 @@ class GpsSettings {
   final double kalmanQMetersPerSecond;
   final bool recordRawPositions;
 
+  /// Phone RTK: minimum satelit dengan carrier phase valid per epoch agar
+  /// HP dianggap layak (cek kemampuan).
+  final int phoneRtkMinSatellites;
+
   const GpsSettings({
     required this.maxAccuracyMeters,
     required this.goodFixThresholdMeters,
@@ -70,6 +76,7 @@ class GpsSettings {
     required this.warmupRequireGoodFix,
     required this.kalmanQMetersPerSecond,
     this.recordRawPositions = LocationConfig.recordRawPositions,
+    this.phoneRtkMinSatellites = phoneRtkMinSatsDefault,
   });
 
   /// Default dari konstanta terpusat [LocationConfig].
@@ -116,6 +123,7 @@ class GpsSettings {
     bool? warmupRequireGoodFix,
     double? kalmanQMetersPerSecond,
     bool? recordRawPositions,
+    int? phoneRtkMinSatellites,
   }) =>
       GpsSettings(
         maxAccuracyMeters: maxAccuracyMeters ?? this.maxAccuracyMeters,
@@ -149,6 +157,8 @@ class GpsSettings {
         kalmanQMetersPerSecond:
             kalmanQMetersPerSecond ?? this.kalmanQMetersPerSecond,
         recordRawPositions: recordRawPositions ?? this.recordRawPositions,
+        phoneRtkMinSatellites:
+            phoneRtkMinSatellites ?? this.phoneRtkMinSatellites,
       );
 
   Map<String, dynamic> toJson() => {
@@ -171,6 +181,7 @@ class GpsSettings {
         'warmupRequireGoodFix': warmupRequireGoodFix,
         'kalmanQMetersPerSecond': kalmanQMetersPerSecond,
         'recordRawPositions': recordRawPositions,
+        'phoneRtkMinSatellites': phoneRtkMinSatellites,
       };
 
   /// Baca dari JSON; field yang hilang memakai default, semua nilai di-clamp
@@ -234,6 +245,9 @@ class GpsSettings {
           kalmanQMin, kalmanQMax),
       recordRawPositions:
           (j['recordRawPositions'] as bool?) ?? d.recordRawPositions,
+      phoneRtkMinSatellites: _clampI(
+          integer('phoneRtkMinSatellites', d.phoneRtkMinSatellites),
+          phoneRtkMinSatsMin, phoneRtkMinSatsMax),
     );
   }
 

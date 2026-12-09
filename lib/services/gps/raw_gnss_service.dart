@@ -1,7 +1,9 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
+import '../gps_settings_service.dart';
 import 'gnss_status_model.dart';
 import 'raw_gnss_capability.dart';
 import 'rtk_solution.dart';
@@ -73,7 +75,25 @@ class RawGnssService {
   bool get isSupportedPlatform => _isAndroid;
 
   RawGnssCheck? _lastCheck;
-  RawGnssCheck? get lastCheck => _lastCheck;
+
+  /// Hasil cek terakhir, dinilai ulang dengan minimum satelit yang berlaku
+  /// sekarang (setelan bisa berubah setelah cek).
+  RawGnssCheck? get lastCheck {
+    final c = _lastCheck;
+    if (c == null) return null;
+    return RawGnssCheck(
+        c.capabilities,
+        evaluateRawGnss(c.capabilities,
+            isAndroid: _isAndroid, minSats: _minSats()),
+        c.checkedAt);
+  }
+
+  /// Minimum satelit ber-carrier phase (GPS settings → Phone RTK).
+  int Function() _minSats =
+      () => GpsSettingsService().settings.phoneRtkMinSatellites;
+
+  @visibleForTesting
+  set minSatsProvider(int Function() f) => _minSats = f;
 
   /// Probe native [probeSeconds] detik lalu nilai kelayakan HP.
   Future<RawGnssCheck> checkEligibility({int probeSeconds = 15}) async {
@@ -92,7 +112,9 @@ class RawGnssService {
           await invokeMap('capabilities', {'seconds': probeSeconds}) ?? {});
     }
     final check = RawGnssCheck(
-        caps, evaluateRawGnss(caps, isAndroid: _isAndroid), DateTime.now());
+        caps,
+        evaluateRawGnss(caps, isAndroid: _isAndroid, minSats: _minSats()),
+        DateTime.now());
     _lastCheck = check;
     return check;
   }

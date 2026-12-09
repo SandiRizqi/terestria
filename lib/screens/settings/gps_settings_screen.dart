@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
 import '../../models/settings/gps_settings.dart';
@@ -143,6 +145,22 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
                 onChanged: (v) => _save(_s.copyWith(maxRealisticSpeedKmh: v)),
               ),
             ]),
+            if (Platform.isAndroid) ...[
+              _sectionTitle('Phone RTK'),
+              _card([
+                _sliderTile(
+                  title: 'Minimum carrier-phase satellites',
+                  subtitle: 'Phone check needs at least this many satellites '
+                      'with carrier phase. 5 = Float possible, 8+ = Fix '
+                      'likely in open sky.',
+                  value: _s.phoneRtkMinSatellites.toDouble(),
+                  min: GpsSettings.phoneRtkMinSatsMin.toDouble(),
+                  max: GpsSettings.phoneRtkMinSatsMax.toDouble(),
+                  onChanged: (v) =>
+                      _save(_s.copyWith(phoneRtkMinSatellites: v.round())),
+                ),
+              ]),
+            ],
             _sectionTitle('Advanced'),
             TemplateGroupCard(
               margin: const EdgeInsets.symmetric(horizontal: 16),

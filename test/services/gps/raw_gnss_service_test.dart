@@ -31,7 +31,25 @@ void main() {
     expect(seen?.arguments, {'seconds': 7});
     expect(r.eligibility.eligible, isTrue);
     expect(r.capabilities.constellations, ['GPS', 'GAL']);
-    expect(svc.lastCheck, same(r));
+    expect(svc.lastCheck?.capabilities, same(r.capabilities));
+    expect(svc.lastCheck?.eligibility.eligible, isTrue);
+  });
+
+  test('lastCheck dinilai ulang dengan minimum satelit terbaru', () async {
+    messenger.setMockMethodCallHandler(channel, (call) async => {
+          'api': 34,
+          'hasRawMeasurements': true,
+          'hasCarrierPhase': true,
+          'adrValidRatio': 0.3,
+          'adrSats': 8,
+          'hasL5': false,
+          'epochs': 15,
+        });
+    var min = 5;
+    final svc = RawGnssService(isAndroid: true)..minSatsProvider = () => min;
+    expect((await svc.checkEligibility()).eligibility.eligible, isTrue);
+    min = 10;
+    expect(svc.lastCheck!.eligibility.eligible, isFalse);
   });
 
   test('bukan Android → tidak memanggil native, langsung not_android',

@@ -35,7 +35,8 @@ const int fullTrackingRequestApi = 31;
 /// kontinu (bukan sisa duty cycling).
 const double minAdrValidRatio = 0.5;
 
-/// Jumlah minimum satelit dengan carrier phase valid dalam satu epoch.
+/// Default jumlah minimum satelit dengan carrier phase valid dalam satu epoch
+/// (bisa diubah di GPS settings → Phone RTK).
 /// RTK butuh ≥ 4 satelit bersama base + 1 cadangan. Banyak HP (mis. Galaxy
 /// A07) hanya memberi ADR untuk sebagian konstelasi, jadi rasio rendah
 /// belum tentu berarti tidak bisa RTK.
@@ -103,7 +104,7 @@ class RawGnssEligibility {
 }
 
 RawGnssEligibility evaluateRawGnss(RawGnssCapabilities c,
-    {required bool isAndroid}) {
+    {required bool isAndroid, int minSats = minAdrSats}) {
   RawGnssEligibility no(RawGnssBlocker b, String msg) =>
       RawGnssEligibility._(false, b, const [], msg);
 
@@ -122,13 +123,13 @@ RawGnssEligibility evaluateRawGnss(RawGnssCapabilities c,
   final dutyCycled =
       c.api >= dutyCycleFromApi && c.api < fullTrackingRequestApi;
   final ratioOk = c.adrValidRatio >= minAdrValidRatio;
-  final satsOk = c.adrSats >= minAdrSats;
+  final satsOk = c.adrSats >= minSats;
   final carrierOk = c.hasCarrierPhase && (satsOk || ratioOk);
   if (!carrierOk) {
     if (c.hasCarrierPhase && c.adrSats > 0 && !dutyCycled) {
       return no(
           RawGnssBlocker.noCarrierPhase,
-          'Only ${c.adrSats} satellites reported carrier phase ($minAdrSats '
+          'Only ${c.adrSats} satellites reported carrier phase ($minSats '
           'needed). Stand under open sky for a minute with "Force full GNSS '
           'measurements" on, then check again.');
     }

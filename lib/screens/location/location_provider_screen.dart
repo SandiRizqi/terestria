@@ -296,6 +296,31 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
         } else {
           throw Exception('Failed to get phone GPS location');
         }
+      } else if (_selectedProvider == LocationProvider.rawGnss) {
+        // Phone RTK: mesin baru jalan setelah Save — jangan tes jalur Emlid.
+        final rtk = _locationService.phoneRtk;
+        if (!rtk.isRunning ||
+            _locationService.currentProvider != LocationProvider.rawGnss) {
+          setState(() => _isTesting = false);
+          _showError('Phone RTK is not running yet. Tap Save to start it, '
+              'then test again.');
+          return;
+        }
+        _locationSubscription = rtk.points.listen((location) {
+          if (!mounted) return;
+          setState(() {
+            _currentLocation = location;
+            _fixStatus = location.fixQuality;
+            _satelliteCount = location.satelliteCount?.toString();
+            _isTesting = false;
+          });
+        });
+        await Future.delayed(const Duration(seconds: 5));
+        if (mounted && _currentLocation == null) {
+          setState(() => _isTesting = false);
+          _showError('No Phone RTK position yet. Stand under open sky and '
+              'wait a minute, then test again.');
+        }
       } else {
         // Test Emlid GPS - get continuous stream
         _locationSubscription = _locationService.trackEmlidLocation().listen(
@@ -348,7 +373,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     // Phone RTK: HP tanpa raw GNSS / carrier phase ditolak dengan alasan.
     if (_selectedProvider == LocationProvider.rawGnss) {
       final card = _phoneRtkKey.currentState;
-      var check = card?.check ?? RawGnssService.instance.lastCheck;
+      // lastCheck dinilai ulang dengan minimum satelit di GPS settings.
+      var check = RawGnssService.instance.lastCheck ?? card?.check;
       if (check == null) {
         _showSuccess('Checking this phone for Phone RTK (about 15 s)…');
         try {

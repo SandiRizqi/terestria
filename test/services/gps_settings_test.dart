@@ -12,6 +12,14 @@ void main() {
       expect(d.maxLastKnownAgeSeconds, LocationConfig.maxLastKnownAgeSeconds);
     });
 
+    test('phoneRtkMinSatellites: default 5, round-trip, di-clamp 4–12', () {
+      expect(GpsSettings.defaults().phoneRtkMinSatellites, 5);
+      final s = GpsSettings.defaults().copyWith(phoneRtkMinSatellites: 8);
+      expect(GpsSettings.fromJson(s.toJson()).phoneRtkMinSatellites, 8);
+      expect(GpsSettings.fromJson({'phoneRtkMinSatellites': 1}).phoneRtkMinSatellites, 4);
+      expect(GpsSettings.fromJson({'phoneRtkMinSatellites': 40}).phoneRtkMinSatellites, 12);
+    });
+
     test('toJson → fromJson round-trip', () {
       final s = GpsSettings.defaults().copyWith(
         maxAccuracyMeters: 42,

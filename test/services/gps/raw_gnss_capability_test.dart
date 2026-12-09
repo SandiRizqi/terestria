@@ -100,6 +100,14 @@ void main() {
       expect(e.message, contains('open sky'));
     });
 
+    test('minimum satelit bisa diatur (setelan GPS)', () {
+      final c = caps(api: 35, adrRatio: 0.29, adrSats: 8);
+      expect(evaluateRawGnss(c, isAndroid: true, minSats: 8).eligible, isTrue);
+      final e = evaluateRawGnss(c, isAndroid: true, minSats: 10);
+      expect(e.eligible, isFalse);
+      expect(e.message, contains('(10 needed)'));
+    });
+
     test('native lama tanpa adrSats → aturan rasio lama', () {
       final c = RawGnssCapabilities.fromMap({
         'api': 33,
