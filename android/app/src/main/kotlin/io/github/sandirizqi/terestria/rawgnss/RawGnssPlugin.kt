@@ -2,6 +2,7 @@ package io.github.sandirizqi.terestria.rawgnss
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.GnssMeasurement
 import android.location.GnssMeasurementsEvent
@@ -9,6 +10,7 @@ import android.location.GnssStatus
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -28,6 +30,9 @@ import io.flutter.plugin.common.MethodChannel.Result
  *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
  *     — rahasia kecil terenkripsi Keystore (SecureStore)
+ *   developerSettings() → {api, developerOptions, forceFullGnss?} — forceFullGnss
+ *     tidak ada bila HP menolak app membacanya
+ *   openSettings({screen: 'developer' | 'about'}) → true bila layar terbuka
  * EventChannel: .../raw_gnss/solution → solusi per epoch (RtkEngine)
  * EventChannel: .../raw_gnss/satellites → {t, sats: [...]} 1 Hz (SatelliteStream)
  *
@@ -108,6 +113,9 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 result.success(mapOf("running" to false))
             }
             "rtkRunning" -> result.success(mapOf("running" to rtk.isRunning))
+            "developerSettings" -> result.success(developerSettings())
+            "openSettings" -> result.success(
+                mapOf("opened" to openSettings(call.argument<String>("screen") ?: "developer")))
             "secureWrite", "secureRead", "secureDelete" -> {
                 val name = call.argument<String>("name")
                 if (name == null || !name.matches(Regex("[A-Za-z0-9_.-]{1,64}"))) {
@@ -150,6 +158,38 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             }
             else -> result.notImplemented()
         }
+    }
+
+    /** Status Developer options & "Force full GNSS measurements". */
+    private fun developerSettings(): Map<String, Any> {
+        val cr = context.contentResolver
+        val out = mutableMapOf<String, Any>(
+            "api" to Build.VERSION.SDK_INT,
+            "developerOptions" to
+                (Settings.Global.getInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1)
+        )
+        // Kunci tersembunyi (Settings.Global.ENABLE_GNSS_RAW_MEAS_FULL_TRACKING);
+        // sebagian HP menolak app membacanya → tidak dilaporkan.
+        try {
+            val v = Settings.Global.getString(cr, "enable_gnss_raw_meas_full_tracking")
+            out["forceFullGnss"] = v == "1"
+        } catch (_: Throwable) {
+        }
+        return out
+    }
+
+    /** Buka layar Developer options / About phone; cadangan: Settings utama. */
+    private fun openSettings(screen: String): Boolean {
+        val action = if (screen == "about") Settings.ACTION_DEVICE_INFO_SETTINGS
+        else Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS
+        for (a in listOf(action, Settings.ACTION_SETTINGS)) {
+            try {
+                context.startActivity(Intent(a).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Throwable) {
+            }
+        }
+        return false
     }
 
     private fun hasFineLocation() =

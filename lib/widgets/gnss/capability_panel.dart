@@ -4,6 +4,7 @@ import '../../services/gps/raw_gnss_capability.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
 import '../common/template_parts.dart';
+import 'force_full_gnss_card.dart';
 
 /// Panel "Phone capability": jalankan probe dan tampilkan hasilnya.
 class CapabilityPanel extends StatefulWidget {
@@ -58,6 +59,7 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
             style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 12),
+          const ForceFullGnssCard(),
           if (c != null) ...[
             _Verdict(c.eligibility),
             const SizedBox(height: 12),

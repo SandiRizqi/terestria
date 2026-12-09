@@ -1,3 +1,4 @@
+import 'force_full_gnss_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -149,6 +150,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const ForceFullGnssCard(),
         _eligibility(),
         const SizedBox(height: 12),
         TemplateGroupCard(

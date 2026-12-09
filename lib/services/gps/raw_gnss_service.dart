@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../gps_settings_service.dart';
 import 'gnss_status_model.dart';
+import 'force_full_gnss.dart';
 import 'raw_gnss_capability.dart';
 import 'rtk_solution.dart';
 
@@ -117,6 +118,27 @@ class RawGnssService {
         DateTime.now());
     _lastCheck = check;
     return check;
+  }
+
+  /// Status Developer options & "Force full GNSS measurements" beserta API
+  /// Android; null di luar Android.
+  Future<({DeveloperGnssStatus status, int api})?> developerSettings() async {
+    if (!_isAndroid) return null;
+    final m = await invokeMap('developerSettings') ?? const {};
+    final api = m['api'];
+    return (
+      status: DeveloperGnssStatus.fromMap(m),
+      api: api is num ? api.toInt() : 0,
+    );
+  }
+
+  /// Buka layar Settings untuk [action]. False bila tidak ada yang terbuka.
+  Future<bool> openSettings(GuideAction action) async {
+    if (!_isAndroid) return false;
+    final m = await invokeMap('openSettings', {
+      'screen': action == GuideAction.openAboutPhone ? 'about' : 'developer',
+    });
+    return m?['opened'] == true;
   }
 
   Stream<RtkSolution>? _solutions;
