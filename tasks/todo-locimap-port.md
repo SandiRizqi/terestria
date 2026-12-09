@@ -121,7 +121,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Depends: G0
   - Files: `lib/services/geo_data_store.dart`, `lib/services/database_service.dart`, tests
 
-- [ ] **G2 Skema v9 + migrasi + cadangan** ⚠️ risiko tinggi
+- [x] **G2 Skema v9 + migrasi + cadangan** ⚠️ risiko tinggi — ✅ disetujui user 2026-12-09 ("kerjakan task sisanya"). `geo_data_geometry` + view `geo_data_full`; migrasi create-copy-drop-rename di transaksi `onUpgrade` dengan cek jumlah baris; statistik dihitung saat migrasi dan setiap tulis; tulis/hapus kedua tabel dalam satu transaksi. Cadangan `geoform.db.pre-v9.bak` (+ `-wal`/`-journal` bila ada) dihapus setelah v9 terbuka dan setiap record punya koordinat terbaca; bila ada baris rusak cadangan disimpan (terhapus saat reset logout). `deleteProject` kini juga menghapus konflik sync project itu (review opsional #3). Skema v8 dibekukan di `test/support/schema_v8.dart` (dicek identik dengan kode v8 sebelum diubah). 9 test migrasi + 4 test statistik.
   - Acceptance: tabel `geo_data_geometry` 1:1 dengan statistik; `geo_data` dibangun ulang tanpa
     `points`; migrasi dalam transaksi; salinan `<db>.pre-v9.bak` dibuat sebelum upgrade dan dihapus
     setelah v9 terbuka dan semua record terbaca; instalasi baru = skema upgrade.

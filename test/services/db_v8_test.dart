@@ -27,8 +27,8 @@ Project _project({double? minAccuracy, List<String> uniqueFields = const []}) =>
     );
 
 void main() {
-  test('versi DB naik ke 8', () {
-    expect(DatabaseService.schemaVersion, 8);
+  test('versi DB minimal 8 (v9: koordinat di tabel sendiri, lihat db_v9_migration_test)', () {
+    expect(DatabaseService.schemaVersion, 9);
   });
 
   test('migrasi v8 idempoten: kolom aturan hanya ditambah bila belum ada', () {

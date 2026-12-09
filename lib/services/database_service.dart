@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import '../models/project_model.dart';
@@ -34,7 +36,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static Database? _database;
-  static const int _databaseVersion = 8;
+  static const int _databaseVersion = 9;
 
   /// Versi skema DB (dicantumkan di info log diagnostik).
   static const int schemaVersion = _databaseVersion;
@@ -85,13 +87,72 @@ class DatabaseService {
 
   Future<Database> _initDatabase() async {
     String path = join(await getDatabasesPath(), _databaseName);
-    
-    return await openDatabase(
+    await _backupBeforeGeometrySplit(path);
+    debugBeforeOpen?.call();
+
+    final db = await openDatabase(
       path,
       version: _databaseVersion,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
+    await _dropBackupWhenReadable(db, path);
+    return db;
+  }
+
+  /// Test: dipanggil setelah salinan cadangan dibuat, sebelum DB dibuka.
+  @visibleForTesting
+  static void Function()? debugBeforeOpen;
+
+  /// Berkas cadangan DB sebelum upgrade ke v9 (tasks/spec-locimap-port.md P4). Ikut terhapus saat
+  /// reset logout karena namanya diawali [databaseName].
+  static String backupPath(String path) => '$path.pre-v9.bak';
+
+  /// Berkas pendamping SQLite yang bisa memuat perubahan yang belum masuk berkas utama.
+  static const _sidecars = ['-wal', '-journal'];
+
+  /// Salin berkas DB versi lama sebelum dibuka sebagai v9. Gagal menyalin tidak menghentikan
+  /// app: upgrade sendiri berjalan di transaksi, jadi gagal = DB tetap v8.
+  Future<void> _backupBeforeGeometrySplit(String path) async {
+    try {
+      if (!await databaseExists(path)) return;
+      final old = await openReadOnlyDatabase(path);
+      final version = await old.getVersion();
+      await old.close();
+      if (version >= 9 || version == 0) return;
+      final backup = backupPath(path);
+      await File(path).copy(backup);
+      for (final suffix in _sidecars) {
+        final side = File('$path$suffix');
+        if (side.existsSync()) await side.copy('$backup$suffix');
+      }
+      logInfo('Database v$version copied before the geometry split', tag: 'DB');
+    } catch (e) {
+      logWarn('Could not copy the database before upgrading: $e', tag: 'DB');
+    }
+  }
+
+  /// Hapus cadangan setelah v9 terbuka dan setiap record punya koordinat yang terbaca. Bila ada
+  /// record yang tak terbaca, cadangan disimpan untuk diperiksa (dihapus saat reset logout).
+  Future<void> _dropBackupWhenReadable(Database db, String path) async {
+    final backup = File(backupPath(path));
+    try {
+      if (!backup.existsSync()) return;
+      final unreadable = await GeoDataStore(db).unreadableCount();
+      if (unreadable > 0) {
+        logWarn('$unreadable record(s) unreadable after the upgrade; keeping ${backup.path}',
+            tag: 'DB');
+        return;
+      }
+      backup.deleteSync();
+      for (final suffix in _sidecars) {
+        final side = File('${backup.path}$suffix');
+        if (side.existsSync()) side.deleteSync();
+      }
+      logInfo('Database upgrade verified; copy removed', tag: 'DB');
+    } catch (e) {
+      logWarn('Could not check or remove the database copy: $e', tag: 'DB');
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -114,38 +175,9 @@ class DatabaseService {
       )
     ''');
 
-    // GeoData Table
-    await db.execute('''
-      CREATE TABLE geo_data (
-        id TEXT PRIMARY KEY,
-        projectId TEXT NOT NULL,
-        formData TEXT NOT NULL,
-        points TEXT NOT NULL,
-        createdAt INTEGER NOT NULL,
-        updatedAt INTEGER NOT NULL,
-        isSynced INTEGER DEFAULT 0,
-        syncedAt INTEGER,
-        collectedBy TEXT NOT NULL,
-        serverUpdatedAt INTEGER,
-        lastSyncError TEXT,
-        style TEXT,
-        FOREIGN KEY (projectId) REFERENCES projects(id) ON DELETE CASCADE
-      )
-    ''');
+    // Record: atribut dan koordinat di dua tabel (tasks/spec-locimap-port.md P4).
+    await GeoDataStore.createTables(db);
 
-    // Create indexes for better performance
-    await db.execute('''
-      CREATE INDEX idx_geo_data_projectId ON geo_data(projectId)
-    ''');
-    
-    await db.execute('''
-      CREATE INDEX idx_geo_data_createdAt ON geo_data(createdAt)
-    ''');
-    
-    await db.execute('''
-      CREATE INDEX idx_geo_data_isSynced ON geo_data(isSynced)
-    ''');
-    
     await db.execute('''
       CREATE INDEX idx_projects_isSynced ON projects(isSynced)
     ''');
@@ -307,6 +339,11 @@ class DatabaseService {
         await db.execute(
             'ALTER TABLE projects ADD COLUMN $column ${types[column]}');
       }
+    }
+
+    if (oldVersion < 9) {
+      // Koordinat pindah ke tabel sendiri (tasks/spec-locimap-port.md P4).
+      await GeoDataStore.migrateToV9(db);
     }
   }
 

@@ -28,16 +28,18 @@ class _FakeExecutor implements DatabaseExecutor {
 }
 
 void main() {
-  test('menghapus record dan konfliknya; mengembalikan jumlah record', () async {
+  test('menghapus record, geometrinya (DB v9) dan konfliknya; mengembalikan jumlah record', () async {
     final db = _FakeExecutor();
     final count = await deleteGeoDataRows(db, ['a', 'b']);
 
     expect(count, 2);
-    expect(db.deletes.map((d) => d.table), ['geo_data', 'sync_conflicts']);
+    expect(db.deletes.map((d) => d.table), ['geo_data', 'geo_data_geometry', 'sync_conflicts']);
     expect(db.deletes[0].where, 'id IN (?, ?)');
     expect(db.deletes[0].args, ['a', 'b']);
-    expect(db.deletes[1].where, 'geoDataId IN (?, ?)');
-    expect(db.deletes[1].args, ['a', 'b']);
+    for (final d in db.deletes.skip(1)) {
+      expect(d.where, 'geoDataId IN (?, ?)');
+      expect(d.args, ['a', 'b']);
+    }
   });
 
   test('banyak id dipecah per 500 (batas parameter SQLite)', () async {
