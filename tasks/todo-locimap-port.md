@@ -6,7 +6,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
 
 ## P1 Kompas
 
-- [ ] **C1 Sensor & matematika**
+- [x] **C1 Sensor & matematika** — ✅ angles, WMM2025 (semua nilai uji NOAA lolos), tilt, barometric_altitude, HeadingSource/MotionSource, `sensors_plus ^7.1.1`, `NSMotionUsageDescription`. `compass_status` + test barometer pindah ke C2 (butuh `compass_state`/controller).
   - Acceptance: `angles` (normalisasi, rata-rata melingkar), WMM2025 (deklinasi + kuat medan),
     `tilt` (pitch/roll), `barometric_altitude`, `compass_status` (ok/needsCalibration/interference/
     unavailable), antarmuka `HeadingSource`/`MotionSource`/`PressureSource` + implementasi nyata.

@@ -60,6 +60,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Terestria needs location access to collect geospatial survey data</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Terestria reads the barometer to show air pressure and smoother altitude on the compass.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Terestria needs photo library access to attach images to survey data</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
