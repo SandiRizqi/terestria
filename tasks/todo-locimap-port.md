@@ -54,7 +54,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
 
 ## P2 Keamanan
 
-- [ ] **S1 Token login di Keystore/Keychain**
+- [x] **S1 Token login di Keystore/Keychain** — ✅ `AuthService.secureStorage` (flutter_secure_storage 10, iOS first_unlock_this_device); token lama di prefs + `user_data` dipindah lalu dihapus; gagal baca → null (login ulang); logout/Reset App menghapus. `test/flutter_test_config.dart` memakai storage tiruan di memori.
   - Acceptance: `flutter_secure_storage` (iOS `first_unlock_this_device`); baca pertama memindahkan
     `auth_token` dan token di `user_data`, lalu keduanya dihapus dari prefs; logout & Reset App
     menghapus token; gagal baca → dianggap belum login.

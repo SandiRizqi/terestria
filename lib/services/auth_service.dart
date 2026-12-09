@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_model.dart';
@@ -17,6 +18,17 @@ class AuthService {
   static const String _isLoggedInKey = 'is_logged_in';
 
   final _scopeTopicService = ScopeTopicService();
+
+  /// Token login di Keychain (iOS) / Keystore (Android), bukan SharedPreferences yang bisa
+  /// terbaca dari backup atau HP yang di-root (tasks/spec-locimap-port.md P2). iOS: tetap terbaca
+  /// oleh sync latar setelah HP dibuka sekali, dan tidak ikut pindah ke HP lain.
+  static const FlutterSecureStorage defaultSecureStorage = FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
+  );
+
+  /// Bisa diganti di test (mis. penyimpanan yang rusak).
+  @visibleForTesting
+  static FlutterSecureStorage secureStorage = defaultSecureStorage;
 
   // Singleton pattern untuk memastikan satu instance
   static final AuthService _instance = AuthService._internal();
@@ -36,9 +48,49 @@ class AuthService {
       return _cachedToken;
     }
     
-    final prefs = await SharedPreferences.getInstance();
-    _cachedToken = prefs.getString(_tokenKey);
+    try {
+      await _migrateLegacyToken();
+      _cachedToken = await secureStorage.read(key: _tokenKey);
+    } catch (e) {
+      // Keystore/Keychain tak terbaca (mis. setelah restore HP): anggap belum login, user
+      // diminta login ulang. Data lokal tidak disentuh.
+      logWarn('Login token could not be read from secure storage: $e', tag: 'AUTH');
+      _cachedToken = null;
+    }
     return _cachedToken;
+  }
+
+  /// Versi lama menyimpan token di SharedPreferences (kunci sendiri dan di dalam JSON
+  /// user). Dipindah ke secure storage sekali, lalu dihapus dari sana.
+  Future<void> _migrateLegacyToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    var legacy = prefs.getString(_tokenKey);
+    final userJson = prefs.getString(_userKey);
+    Map<String, dynamic>? userMap;
+    if (userJson != null) {
+      final decoded = jsonDecode(userJson);
+      if (decoded is Map<String, dynamic> && decoded.containsKey('token')) {
+        userMap = decoded;
+        legacy ??= decoded['token'] as String?;
+      }
+    }
+    if (legacy == null && userMap == null) return;
+    if (legacy != null && await secureStorage.read(key: _tokenKey) == null) {
+      await secureStorage.write(key: _tokenKey, value: legacy);
+    }
+    await prefs.remove(_tokenKey);
+    if (userMap != null) {
+      userMap.remove('token');
+      await prefs.setString(_userKey, jsonEncode(userMap));
+    }
+    logInfo('Moved the login token to secure storage', tag: 'AUTH');
+  }
+
+  /// Test: lupakan token dan user di memori, seperti app yang baru dibuka.
+  @visibleForTesting
+  void debugClearCache() {
+    _cachedToken = null;
+    _cachedUser = null;
   }
 
   // Get user (prioritas dari cache, lalu dari storage)
@@ -47,11 +99,12 @@ class AuthService {
       return _cachedUser;
     }
     
+    final token = await getToken(); // juga memindah token versi lama
     final prefs = await SharedPreferences.getInstance();
     final userJson = prefs.getString(_userKey);
-    
+
     if (userJson != null) {
-      _cachedUser = User.fromJson(jsonDecode(userJson));
+      _cachedUser = User.fromJson(jsonDecode(userJson)).copyWith(token: token);
       return _cachedUser;
     }
     return null;
@@ -293,9 +346,11 @@ class AuthService {
   // Save credentials locally
   Future<void> _saveCredentials(User user) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userKey, jsonEncode(user.toJson()));
+    // Token hanya di secure storage, tidak ikut JSON user di SharedPreferences.
+    final userMap = user.toJson()..remove('token');
+    await prefs.setString(_userKey, jsonEncode(userMap));
     if (user.token != null) {
-      await prefs.setString(_tokenKey, user.token!);
+      await secureStorage.write(key: _tokenKey, value: user.token!);
       _cachedToken = user.token; // Update cache
     }
     await prefs.setBool(_isLoggedInKey, true);
@@ -326,8 +381,7 @@ class AuthService {
   // dipakai reset app agar prefs (daftar topic) tak dihapus sebelum cleanup.
   Future<void> logout({bool waitForCleanup = false}) async {
     // 1. Ambil token sebelum cache dihapus (butuh untuk FCM cleanup)
-    final tokenToDeactivate = _cachedToken ??
-        (await SharedPreferences.getInstance()).getString(_tokenKey);
+    final tokenToDeactivate = await getToken();
 
     // 2. Clear local state DULU — ini yang membuat logout terasa instan
     _cachedToken = null;
@@ -336,7 +390,12 @@ class AuthService {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userKey);
-    await prefs.remove(_tokenKey);
+    await prefs.remove(_tokenKey); // versi lama
+    try {
+      await secureStorage.delete(key: _tokenKey);
+    } catch (e) {
+      logWarn('Login token could not be removed from secure storage: $e', tag: 'AUTH');
+    }
     await prefs.setBool(_isLoggedInKey, false);
 
     // 3. FCM cleanup jalan di background (fire-and-forget), tidak blokir UI
