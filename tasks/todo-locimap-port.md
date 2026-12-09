@@ -1,0 +1,150 @@
+# Todo: Port fitur LociMap
+
+Spec `tasks/spec-locimap-port.md` · Plan `tasks/plan-locimap-port.md`.
+Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue / 29 warning,
+`grep -rniE "locimap|LociMap" lib` kosong, satu commit per task.
+
+## P1 Kompas
+
+- [ ] **C1 Sensor & matematika**
+  - Acceptance: `angles` (normalisasi, rata-rata melingkar), WMM2025 (deklinasi + kuat medan),
+    `tilt` (pitch/roll), `barometric_altitude`, `compass_status` (ok/needsCalibration/interference/
+    unavailable), antarmuka `HeadingSource`/`MotionSource`/`PressureSource` + implementasi nyata.
+    `sensors_plus` ditambahkan; iOS `NSMotionUsageDescription` (teks Terestria).
+  - Verify: test unit (nilai referensi NOAA WMM, 359°→1°, ambang kalibrasi/gangguan); `flutter build apk --debug`.
+  - Files: `lib/services/compass/{heading_source,motion_source,wmm,wmm2025_cof,tilt,barometric_altitude,compass_status}.dart`, `lib/utils/angles.dart`, `pubspec.yaml`, `ios/Runner/Info.plist`, `test/compass/*`
+
+- [ ] **C2 Controller, posisi, format, prefs**
+  - Acceptance: `CompassController` + `CompassState` (heading magnetik/sejati, akurasi, status, tilt,
+    tekanan, ketinggian); `PositionReadout` dari Phone RTK / Emlid / Phone GPS dengan aturan NA;
+    `coordinate_formats` Decimal/DM/DMS/UTM (UTM via `prj_projection.dart`); `CompassPrefs`.
+  - Verify: test controller dengan sumber palsu; test format; test sumber posisi (RTK streaming vs stale → GPS HP).
+  - Depends: C1
+  - Files: `lib/services/compass/{compass_controller,compass_state,position_readout,compass_prefs}.dart`, `lib/utils/coordinate_formats.dart`, tests
+
+- [ ] **C3 Layar Compass dari menu utama**
+  - Acceptance: item **Compass** di menu; dial, kotak angka dua kolom, pilihan format & utara
+    (diingat), banner kalibrasi/gangguan; warna `AppTheme` Terestria; NA berwarna sekunder.
+  - Verify: test widget layar (NA, banner, ganti format); test menu entry; golden sementara terang.
+  - Depends: C2
+  - Files: `lib/screens/compass/compass_screen.dart`, `lib/widgets/compass/{compass_dial,compass_panel,compass_readouts,compass_status_banner}.dart`, `lib/screens/menu_screen.dart`, tests
+
+- [ ] **C4 Sheet dari peta collect & navigasi**
+  - Acceptance: tombol buka kompas sebagai sheet di layar collect dan navigasi; `CompassButton` jarum
+    utara peta tetap ada dan tetap berfungsi.
+  - Verify: test sheet; test layar collect yang sudah ada tetap hijau.
+  - Depends: C3
+  - Files: `lib/widgets/compass/compass_sheet.dart`, `data_collection_screen.dart`, `navigation_screen.dart`, tests
+
+- [ ] **C5 Arah & jarak ke tujuan**
+  - Acceptance: tujuan dari koordinat ketikan atau record project (garis/poligon = centroid);
+    panah tujuan di dial, jarak dan azimuth tujuan; hapus tujuan.
+  - Verify: test `compass_target` (bearing/jarak), test kartu tujuan.
+  - Depends: C3
+  - Files: `lib/services/compass/compass_target.dart`, `lib/widgets/compass/target_picker.dart`, `compass_panel.dart`, tests
+
+- [ ] **C6 Kunci azimuth/kemiringan → form, clinometer**
+  - Acceptance: kunci, salin, isi ke field `number`/`decimal`/`text` record yang sedang dibuat; field
+    terakhir diingat per project; tab clinometer dengan kunci yang sama.
+  - Verify: test lock bar, test clinometer, test isi ke form di layar collect; test aksesibilitas terang/gelap.
+  - Depends: C4
+  - Files: `lib/widgets/compass/{azimuth_lock_bar,clinometer_view}.dart`, `compass_panel.dart`, `compass_prefs.dart`, `data_collection_screen.dart`, tests
+
+### Checkpoint P1 — uji user di HP
+
+## P2 Keamanan
+
+- [ ] **S1 Token login di Keystore/Keychain**
+  - Acceptance: `flutter_secure_storage` (iOS `first_unlock_this_device`); baca pertama memindahkan
+    `auth_token` dan token di `user_data`, lalu keduanya dihapus dari prefs; logout & Reset App
+    menghapus token; gagal baca → dianggap belum login.
+  - Verify: test migrasi token (prefs lama → secure, prefs bersih), test logout/reset, test gagal baca.
+  - Files: `lib/services/auth_service.dart`, `lib/services/auth_token_store.dart`, `lib/services/app_reset/app_reset_service.dart`, `pubspec.yaml`, `test/flutter_test_config.dart`, tests
+
+- [ ] **S2 Backup Android dimatikan**
+  - Acceptance: `android:allowBackup="false"` + `android:dataExtractionRules="@xml/data_extraction_rules"`
+    yang mengecualikan cloud-backup dan device-transfer.
+  - Verify: `flutter build apk --debug`; cek manifest hasil merge.
+  - Files: `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/xml/data_extraction_rules.xml`
+
+### Checkpoint P2 — update APK di atas versi lama tetap login
+
+## P3 Dark mode
+
+- [ ] **D1 Setting Theme System/Light/Dark**
+  - Acceptance: `AppSettings.themeMode`; `darkMode` lama → Dark/Light; tanpa setting → System;
+    Settings menampilkan pilihan tiga nilai; `MaterialApp.themeMode` mengikuti.
+  - Verify: test model (migrasi bool), test SettingsService, test widget Settings.
+  - Files: `lib/models/settings/app_settings.dart`, `lib/services/settings_service.dart`, `lib/screens/settings/settings_screen.dart`, `lib/main.dart`, tests
+
+- [ ] **D2 Token AppTheme ikut mode**
+  - Acceptance: `AppTheme.darkMode` notifier mengikuti mode efektif (termasuk System + kecerahan
+    sistem); token layar jadi getter; `LightPalette` const untuk `ThemeData`; ganti mode membangun ulang
+    seluruh widget tanpa kehilangan state. Kode masih terkompilasi (`const` yang rusak dihapus di file
+    yang perlu saja).
+  - Verify: test token terang/gelap; test ganti mode mempertahankan isian TextField.
+  - Depends: D1
+  - Files: `lib/theme/app_theme.dart`, `lib/main.dart`, `lib/services/settings_service.dart`, file yang gagal kompilasi karena `const`
+
+- [ ] **D3 Sweep layar collect, navigasi, peta, tracking**
+  - Acceptance: tidak ada `Colors.white`/`grey[..]` terang hard-coded sebagai latar/teks; tombol &
+    overlay peta terbaca di dua mode; peringatan merah tetap merah di mode terang.
+  - Verify: golden sementara terang/gelap (collect, navigasi, panel tracking).
+  - Depends: D2
+  - Files: `lib/screens/data_collection/*`, `lib/screens/navigation/*`, `lib/widgets/map/*`, `lib/widgets/collection/*`
+
+- [ ] **D4 Sweep layar project, layers, basemap, settings, notifikasi, dialog**
+  - Acceptance: sama dengan D3 untuk kelompok layar ini; sheet transparan tanpa drag handle nyasar.
+  - Verify: golden sementara terang/gelap (detail project, layers, basemap, settings, notifikasi).
+  - Depends: D2
+  - Files: `lib/screens/{project,layers,basemap,settings,notifications,profile,readiness}/*`, `lib/widgets/*`
+
+- [ ] **D5 Cek akhir**
+  - Acceptance: golden semua layar utama terang/gelap dilihat; sisa warna diperbaiki; `test/_tmp` dihapus.
+  - Depends: D3, D4
+
+### Checkpoint P3 — user cek dark mode di HP
+
+## P4 Database v9
+
+- [ ] **G0 Test SQLite sungguhan**
+  - Acceptance: `sqflite_common_ffi` (dev); `test/support/sqlite_db.dart` membuka DB in-memory dengan
+    `_onCreate`/`_onUpgrade` asli.
+  - Verify: test contoh simpan/baca `GeoData` di SQLite sungguhan.
+  - Files: `pubspec.yaml`, `test/support/sqlite_db.dart`, `lib/services/database_service.dart` (hook test bila perlu)
+
+- [ ] **G1 Satu pintu GeoDataStore (skema v8)**
+  - Acceptance: semua SQL `geo_data` pindah ke `GeoDataStore` (`put`, `putIfUnchanged`, `deleteIds`,
+    `deleteProject`, `clearAll`, `full`, `attributes`); `DatabaseService` memanggilnya; perilaku sama.
+    Test penjaga: `'geo_data'` di `lib/` hanya di pintu dan migrasi.
+  - Verify: seluruh test DB yang ada hijau + test penjaga.
+  - Depends: G0
+  - Files: `lib/services/geo_data_store.dart`, `lib/services/database_service.dart`, tests
+
+- [ ] **G2 Skema v9 + migrasi + cadangan** ⚠️ risiko tinggi
+  - Acceptance: tabel `geo_data_geometry` 1:1 dengan statistik; `geo_data` dibangun ulang tanpa
+    `points`; migrasi dalam transaksi; salinan `<db>.pre-v9.bak` dibuat sebelum upgrade dan dihapus
+    setelah v9 terbuka dan semua record terbaca; instalasi baru = skema upgrade.
+  - Verify: test migrasi v8→v9 (titik, garis, poligon, 20k titik, belum ter-sync, baris rusak, konflik);
+    test skema instalasi baru == hasil upgrade; test statistik geometri.
+  - Depends: G1
+  - Files: `lib/services/database_service.dart`, `lib/services/geo_data_store.dart`, `lib/utils/geometry_stats.dart`, tests
+
+### Checkpoint P4-A — user uji upgrade dari APK lama berisi data (WAJIB)
+
+- [ ] **G3 Daftar record & hitungan tanpa koordinat**
+  - Acceptance: detail project memuat record ringkas (jumlah titik, panjang, luas tanpa `points`);
+    "N record could not be opened" tetap bekerja.
+  - Depends: G2
+  - Files: `lib/screens/project/project_detail_screen.dart`, `lib/widgets/geo_data_list_item.dart`, `lib/services/storage_service.dart`, tests
+
+- [ ] **G4 Peta per area layar**
+  - Acceptance: collect dan navigasi memuat record yang kotak batasnya beririsan dengan area layar
+    (+margin), memuat ulang saat peta berhenti digeser; record baru/diubah langsung tampil.
+  - Depends: G2
+  - Files: `data_collection_screen.dart`, `navigation_screen.dart`, `geo_data_store.dart`, tests
+
+- [ ] **G5 Versi 4.6.0** — hanya setelah user setuju rilis
+  - Files: `pubspec.yaml` (baris `version:` saja)
+
+### Checkpoint P4-B — project besar cepat, tanpa regresi peta/sync/ekspor
