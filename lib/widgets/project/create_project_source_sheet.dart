@@ -33,7 +33,7 @@ Future<CreateProjectSource?> showCreateProjectSourceSheet(BuildContext context) 
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
+            Text(
               'Create Project',
               style: TextStyle(
                 fontSize: 24,
@@ -42,7 +42,7 @@ Future<CreateProjectSource?> showCreateProjectSourceSheet(BuildContext context) 
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'How would you like to create your project?',
               style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
             ),
@@ -146,7 +146,7 @@ class _SourceOption extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
@@ -155,7 +155,7 @@ class _SourceOption extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       description,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 13.5, color: AppTheme.textSecondary),
                     ),
                   ],

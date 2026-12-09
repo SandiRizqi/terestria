@@ -3569,12 +3569,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               if (_isLoadingLocation) {
                 return Container(
                   color: Colors.white,
-                  child: const Center(
+                  child: Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 16),
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 16),
                         Text(
                           'Getting your location...',
                           style: TextStyle(

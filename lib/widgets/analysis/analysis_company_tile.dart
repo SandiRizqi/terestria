@@ -37,7 +37,7 @@ class AnalysisCompanyTile extends StatelessWidget {
                 children: [
                   Text(
                     company.compName,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary),
@@ -47,21 +47,21 @@ class AnalysisCompanyTile extends StatelessWidget {
                     company.compGroup.isNotEmpty
                         ? '${company.compGroup} • ${company.fileCount} file${company.fileCount == 1 ? '' : 's'}'
                         : '${company.fileCount} file${company.fileCount == 1 ? '' : 's'}',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, color: AppTheme.textSecondary),
                   ),
                   if (updated.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       'Updated $updated',
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 11.5, color: AppTheme.textSecondary),
                     ),
                   ],
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
+            Icon(Icons.chevron_right_rounded,
                 color: AppTheme.textSecondary),
           ],
         ),

@@ -27,7 +27,7 @@ class ProjectSearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: 'Search projects...',
           prefixIcon:
-              const Icon(Icons.search_rounded, color: AppTheme.textSecondary),
+              Icon(Icons.search_rounded, color: AppTheme.textSecondary),
           suffixIcon: value.text.isEmpty
               ? null
               : IconButton(

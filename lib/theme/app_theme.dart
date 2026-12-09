@@ -1,6 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+/// Warna layar mode terang, tetap `const` untuk [AppTheme.lightTheme] dan nilai bawaan.
+abstract final class LightPalette {
+  static const Color textPrimary = Color(0xFF1F2937);
+  static const Color textSecondary = Color(0xFF6B7280);
+  static const Color cardBackground = Colors.white;
+  static const Color scaffoldBackground = Color(0xFFF9FAFB);
+  static const Color inputBackground = Color(0xFFF3F4F6);
+  static const Color borderColor = Color(0xFFE5E7EB);
+  static const Color primarySoft = Color(0xFFDCFCE7);
+  static const Color warningSoft = Color(0xFFFEF3C7);
+}
+
+/// Bangun ulang seluruh widget, untuk token [AppTheme] yang dibaca saat build (ganti mode gelap).
+void rebuildAllElements() {
+  final root = WidgetsBinding.instance.rootElement;
+  if (root == null) return;
+  void visit(Element e) {
+    e.markNeedsBuild();
+    e.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+}
+
 class AppTheme {
   // Modern Green Color Palette
   static const Color primaryGreen = Color.fromARGB(255, 1, 130, 50); // Emerald Green
@@ -17,21 +41,29 @@ class AppTheme {
   static const Color successColor = Color(0xFF10B981);
   static const Color warningColor = Color(0xFFF59E0B);
   
+  // ── Mode gelap (tasks/spec-locimap-port.md P3) ──
+  /// Mode gelap yang tampil, diatur [SettingsService] dari Settings → Theme. Token layar di bawah
+  /// membaca nilai ini, jadi layar yang memakai `AppTheme.textPrimary`, `AppTheme.cardBackground`,
+  /// … ikut gelap. Saat berubah, `main.dart` membangun ulang seluruh widget ([rebuildAllElements]).
+  static final ValueNotifier<bool> darkMode = ValueNotifier(false);
+  static bool get isDark => darkMode.value;
+  static Color _pick(Color light, Color dark) => darkMode.value ? dark : light;
+
   // Text Colors
-  static const Color textPrimary = Color(0xFF1F2937);
-  static const Color textSecondary = Color(0xFF6B7280);
+  static Color get textPrimary => _pick(LightPalette.textPrimary, const Color(0xFFF3F4F6));
+  static Color get textSecondary => _pick(LightPalette.textSecondary, _darkTextSecondary);
   static const Color textLight = Colors.white;
-  
+
   // Background Colors
-  static const Color cardBackground = Colors.white;
-  static const Color scaffoldBackground = Color(0xFFF9FAFB);
-  static const Color inputBackground = Color(0xFFF3F4F6);
+  static Color get cardBackground => _pick(LightPalette.cardBackground, _darkCard);
+  static Color get scaffoldBackground => _pick(LightPalette.scaffoldBackground, _darkBackground);
+  static Color get inputBackground => _pick(LightPalette.inputBackground, _darkInput);
   /// Garis tipis kartu dan pemisah.
-  static const Color borderColor = Color(0xFFE5E7EB);
+  static Color get borderColor => _pick(LightPalette.borderColor, _darkBorder);
   /// Latar lembut warna utama / peringatan (chip, kotak terpilih).
-  static const Color primarySoft = Color(0xFFDCFCE7);
-  static const Color warningSoft = Color(0xFFFEF3C7);
-  
+  static Color get primarySoft => _pick(LightPalette.primarySoft, const Color(0xFF14361F));
+  static Color get warningSoft => _pick(LightPalette.warningSoft, const Color(0xFF3B2A0A));
+
   // Map Colors
   static const Color pointColor = Color(0xFFEF4444); // Red
   static const Color lineColor = Color(0xFF3B82F6); // Blue
@@ -65,7 +97,7 @@ class AppTheme {
       brightness: Brightness.light,
     ),
     useMaterial3: true,
-    scaffoldBackgroundColor: scaffoldBackground,
+    scaffoldBackgroundColor: LightPalette.scaffoldBackground,
     textTheme: GoogleFonts.interTextTheme().copyWith(
       displayLarge: GoogleFonts.inter(fontWeight: FontWeight.w700),
       displayMedium: GoogleFonts.inter(fontWeight: FontWeight.w700),
@@ -104,7 +136,7 @@ class AppTheme {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadiusMedium),
       ),
-      color: cardBackground,
+      color: LightPalette.cardBackground,
       shadowColor: Colors.black.withOpacity(0.1),
     ),
     
@@ -123,7 +155,7 @@ class AppTheme {
         borderSide: const BorderSide(color: primaryGreen, width: 2),
       ),
       filled: true,
-      fillColor: inputBackground,
+      fillColor: LightPalette.inputBackground,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: spacingMedium,
         vertical: spacingMedium,
@@ -195,7 +227,7 @@ class AppTheme {
     // Dialog Theme
     dialogTheme: DialogThemeData(
       elevation: elevationHigh,
-      backgroundColor: cardBackground,
+      backgroundColor: LightPalette.cardBackground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadiusLarge),
       ),
@@ -204,7 +236,7 @@ class AppTheme {
     // Bottom Sheet Theme
     bottomSheetTheme: const BottomSheetThemeData(
       elevation: elevationHigh,
-      backgroundColor: cardBackground,
+      backgroundColor: LightPalette.cardBackground,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(borderRadiusLarge),

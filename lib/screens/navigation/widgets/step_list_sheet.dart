@@ -75,7 +75,7 @@ class _StepListSheet extends StatelessWidget {
                     const Icon(Icons.list_alt_rounded,
                         color: AppTheme.primaryGreen, size: 22),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Directions',
                         style: TextStyle(
@@ -87,7 +87,7 @@ class _StepListSheet extends StatelessWidget {
                     ),
                     Text(
                       '${route.formattedDistance} • ${route.formattedTime}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.textSecondary,
@@ -100,7 +100,7 @@ class _StepListSheet extends StatelessWidget {
               // Steps
               Expanded(
                 child: instructions.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           'No directions for this route',
                           style: TextStyle(color: AppTheme.textSecondary),

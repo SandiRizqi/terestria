@@ -243,7 +243,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                         color: Color.lerp(color, Colors.black, 0.3))),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 14, color: AppTheme.textPrimary)),
               ],
             ),
@@ -275,7 +275,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                       Row(children: [
                         Expanded(
                           child: Text(item.title,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   color: AppTheme.textPrimary)),
@@ -284,7 +284,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                       ]),
                       const SizedBox(height: 4),
                       Text(item.detail,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 14, color: AppTheme.textSecondary)),
                     ],
                   ),

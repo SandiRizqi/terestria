@@ -57,7 +57,7 @@ Widget _row(String label, String value, {Color? color}) => Padding(
           SizedBox(
             width: 120,
             child: Text(label,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, color: AppTheme.textSecondary)),
           ),
           Expanded(
@@ -96,7 +96,7 @@ class RtkSolutionPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = solution;
     if (s == null) {
-      return _card('Solution', const [
+      return _card('Solution', [
         Text(
             'No Phone RTK solution yet. Select Phone RTK in Location Provider '
             'and stand under open sky.',
@@ -187,7 +187,7 @@ class RtkCorrectionsPanel extends StatelessWidget {
       ]);
     }
     if (s == null) {
-      return _card('Corrections', const [
+      return _card('Corrections', [
         Text(
             'Correction stream (NTRIP) and base details appear here when '
             'Phone RTK runs.',
@@ -234,7 +234,7 @@ class RtkCorrectionsPanel extends StatelessWidget {
             ),
           _card('RTCM messages', [
             if (msgs.isEmpty)
-              const Text('None received yet.',
+              Text('None received yet.',
                   style:
                       TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
             for (final m in msgs)

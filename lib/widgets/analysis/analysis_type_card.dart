@@ -27,7 +27,7 @@ class AnalysisTypeCard extends StatelessWidget {
                 children: [
                   Text(
                     type.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.textPrimary,
@@ -37,7 +37,7 @@ class AnalysisTypeCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       type.description,
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 12.5, color: AppTheme.textSecondary),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -46,12 +46,12 @@ class AnalysisTypeCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.business_rounded,
+                      Icon(Icons.business_rounded,
                           size: 14, color: AppTheme.textSecondary),
                       const SizedBox(width: 4),
                       Text(
                         '${type.companyCount} PT',
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.textSecondary),
@@ -61,7 +61,7 @@ class AnalysisTypeCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
+            Icon(Icons.chevron_right_rounded,
                 color: AppTheme.textSecondary),
           ],
         ),

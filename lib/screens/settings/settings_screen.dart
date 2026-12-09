@@ -416,8 +416,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Kalimat pengantar (dulu banner hijau "App Preferences").
   Widget _buildHeader() {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(20, 4, 20, 18),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
       child: Text(
         'Customize units, colors, and appearance',
         style: TextStyle(color: AppTheme.textSecondary, fontSize: 14),
@@ -799,7 +799,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Visual Settings Preview',
             style: TextStyle(
               fontSize: 16,

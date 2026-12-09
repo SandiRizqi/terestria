@@ -198,7 +198,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   /// Menu ⋮: About & Logout (sama seperti di AppBar lama).
   Widget _buildMenuButton(BuildContext context) {
     return PopupMenuButton<String>(
-      icon: const Icon(Icons.more_vert, color: AppTheme.textPrimary),
+      icon: Icon(Icons.more_vert, color: AppTheme.textPrimary),
       tooltip: 'More',
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -231,7 +231,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -274,11 +274,11 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Logout',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,

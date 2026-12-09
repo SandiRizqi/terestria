@@ -312,13 +312,13 @@ class _LayersScreenState extends State<LayersScreen> {
                   color: AppTheme.primaryGreen,
                   size: 80),
               const SizedBox(height: 18),
-              const Text('No Layers Yet',
+              Text('No Layers Yet',
                   style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.textPrimary)),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                   'Import a GeoJSON, zipped Shapefile, GPX, or KML file\n'
                   'to add a layer',
                   textAlign: TextAlign.center,
@@ -359,7 +359,7 @@ class _LayersScreenState extends State<LayersScreen> {
                 Text(layer.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                         color: AppTheme.textPrimary)),
@@ -368,12 +368,12 @@ class _LayersScreenState extends State<LayersScreen> {
                   _TypeBadge(type: layer.geometryType, color: color),
                   if (layer.labelField != null) ...[
                     const SizedBox(width: 6),
-                    const Icon(Icons.label_outline,
+                    Icon(Icons.label_outline,
                         size: 13, color: AppTheme.textSecondary),
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(layer.labelField!,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12, color: AppTheme.textSecondary),
                           overflow: TextOverflow.ellipsis),
                     ),
@@ -486,7 +486,7 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
                     color: AppTheme.primaryColor, size: 22),
                 const SizedBox(width: 10),
                 Text(widget.isNew ? 'New Layer' : 'Edit Layer',
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.textPrimary)),

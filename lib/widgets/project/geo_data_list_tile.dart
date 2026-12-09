@@ -101,7 +101,7 @@ class GeoDataListTile extends StatelessWidget {
                       recordTitle(geoData, project),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.textPrimary,
@@ -112,7 +112,7 @@ class GeoDataListTile extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppTheme.textSecondary,
                       ),
@@ -147,7 +147,7 @@ class GeoDataListTile extends StatelessWidget {
 
   Widget _actionsMenu() => PopupMenuButton<String>(
         tooltip: 'Record actions',
-        icon: const Icon(Icons.more_vert, color: AppTheme.textSecondary),
+        icon: Icon(Icons.more_vert, color: AppTheme.textSecondary),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
         ),

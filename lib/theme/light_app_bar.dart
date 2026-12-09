@@ -17,17 +17,17 @@ AppBar lightAppBar({
   double? titleSpacing,
   double? leadingWidth,
 }) {
-  const iconTheme = IconThemeData(color: AppTheme.textPrimary);
+  final iconTheme = IconThemeData(color: AppTheme.textPrimary);
   return AppBar(
     backgroundColor: AppTheme.scaffoldBackground,
     foregroundColor: AppTheme.textPrimary,
     surfaceTintColor: Colors.transparent,
-    systemOverlayStyle: SystemUiOverlayStyle.dark,
+    systemOverlayStyle: AppTheme.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
     elevation: 0,
     scrolledUnderElevation: 0,
     iconTheme: iconTheme,
     actionsIconTheme: iconTheme,
-    titleTextStyle: const TextStyle(
+    titleTextStyle: TextStyle(
       color: AppTheme.textPrimary,
       fontSize: 22,
       fontWeight: FontWeight.w800,

@@ -99,7 +99,7 @@ class ProjectRulesSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Project rules',
           style: TextStyle(
             fontSize: 16,

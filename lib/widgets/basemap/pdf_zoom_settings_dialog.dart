@@ -79,7 +79,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Adjust these settings based on your needs:',
               style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
             ),
@@ -91,7 +91,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Lower zoom = more overview, less detail',
               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
             ),
@@ -122,7 +122,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Higher zoom = more detail, larger size',
               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
             ),
@@ -150,7 +150,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Higher DPI = better quality, slower processing',
               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
             ),
@@ -254,7 +254,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '💡 Recommended: Zoom 13-16 (balanced), 13-18 (detailed), 13-22 (maximum detail).',
               style: TextStyle(
                 fontSize: 11,

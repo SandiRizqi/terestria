@@ -176,7 +176,7 @@ class FormFieldCard extends StatelessWidget {
                               field.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.textPrimary,
@@ -201,7 +201,7 @@ class FormFieldCard extends StatelessWidget {
                         fieldCardSubtitle(field, isUniqueKey: isUniqueKey),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppTheme.textSecondary),
                       ),
                     ],

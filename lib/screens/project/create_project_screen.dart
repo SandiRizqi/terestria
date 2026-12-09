@@ -591,7 +591,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               'FORM FIELDS · ${_formFields.length}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.6,
@@ -602,7 +602,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
           if (isEditing)
             Flexible(child: _lockedBadge())
           else if (_formFields.length > 1)
-            const Text(
+            Text(
               'Drag to reorder',
               style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
             ),

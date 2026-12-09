@@ -144,6 +144,8 @@ class _TerestriaAppState extends State<TerestriaApp>
   @override
   void initState() {
     super.initState();
+    // Token AppTheme dibaca saat build: ganti mode gelap = bangun ulang semua.
+    AppTheme.darkMode.addListener(rebuildAllElements);
     WidgetsBinding.instance.addObserver(this);
     logDebug('✅ App lifecycle observer added', tag: 'APP');
 
@@ -178,6 +180,7 @@ class _TerestriaAppState extends State<TerestriaApp>
 
   @override
   void dispose() {
+    AppTheme.darkMode.removeListener(rebuildAllElements);
     WidgetsBinding.instance.removeObserver(this);
     logDebug('🗑️ App lifecycle observer removed', tag: 'APP');
     super.dispose();

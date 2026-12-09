@@ -59,7 +59,7 @@ class AnalysisFileTile extends StatelessWidget {
                     children: [
                       Text(
                         file.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
                             color: AppTheme.textPrimary),
@@ -74,7 +74,7 @@ class AnalysisFileTile extends StatelessWidget {
                           Expanded(
                             child: Text(
                               subtitleParts.join(' • '),
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12.5,
                                   color: AppTheme.textSecondary),
                             ),

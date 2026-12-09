@@ -159,7 +159,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
               const Text('NTRIP caster',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Default: InaCORS (BIG). Register at nrtk.big.go.id. Your '
                 'password is stored encrypted on this phone only.',
                 style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
@@ -344,7 +344,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
               ? 'Tap "Load list" after entering your account to see mountpoints.'
               : '${rtcm.length} RTCM 3 mountpoints'
                   '${_tableAt == null ? '' : ' · updated ${_tableAt!.toLocal().toString().substring(0, 16)}'}',
-          style: const TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+          style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
         ),
         if (auto != null && auto.tooFar && _locked == null)
           const Padding(

@@ -71,7 +71,7 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
             // ── Header ──────────────────────────────────────────────────────
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Choose basemap',
                     style: TextStyle(
@@ -87,15 +87,15 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
                   child: InkWell(
                     onTap: _openManagement,
                     borderRadius: BorderRadius.circular(14),
-                    child: const Padding(
+                    child: Padding(
                       padding:
-                          EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.settings_rounded,
                               size: 18, color: AppTheme.textPrimary),
-                          SizedBox(width: 6),
+                          const SizedBox(width: 6),
                           Text(
                             'Manage',
                             style: TextStyle(
@@ -167,7 +167,7 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
                                   basemap.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     color: AppTheme.textPrimary,
@@ -175,7 +175,7 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
                                 ),
                                 Text(
                                   _typeLabel(basemap),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     color: AppTheme.textSecondary,
                                   ),

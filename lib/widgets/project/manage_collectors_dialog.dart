@@ -236,8 +236,8 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
           close: true,
           actions: [
             if (!_canManage)
-              const Padding(
-                padding: EdgeInsets.only(right: 16),
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
                 child: Center(
                   child: StatusPill(
                       label: 'View only', color: AppTheme.textSecondary),
@@ -254,7 +254,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                 children: [
                   TextSpan(
                     text: widget.project.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppTheme.textPrimary,
                     ),
@@ -262,7 +262,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                   const TextSpan(text: '.'),
                 ],
               ),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14.5,
                 height: 1.4,
                 color: AppTheme.textSecondary,
@@ -275,7 +275,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
             const SizedBox(height: 18),
             Text(
               'COLLECTORS · ${_currentCollectors.length}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,
@@ -336,7 +336,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                   username,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.textPrimary,
@@ -346,7 +346,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, color: AppTheme.textSecondary),
                   ),
                 ],
@@ -393,7 +393,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   )
-                : const Icon(Icons.search_rounded,
+                : Icon(Icons.search_rounded,
                     color: AppTheme.textSecondary),
             suffixIcon: query.isNotEmpty
                 ? IconButton(
@@ -416,8 +416,8 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
 
         // Info hint
         if (query.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8, left: 4),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, left: 4),
             child: Text(
               'Type to search users. Only users from search results can be added.',
               style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
@@ -454,7 +454,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
             child: Center(
               child: Text(
                 'No users found for "$query"',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13, color: AppTheme.textSecondary),
               ),
             ),
@@ -494,7 +494,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
                     '@${user.username}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, color: AppTheme.textSecondary),
                   ),
               ],

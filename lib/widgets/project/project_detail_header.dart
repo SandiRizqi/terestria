@@ -41,7 +41,7 @@ class ProjectDetailTitle extends StatelessWidget {
           name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 20,
             height: 1.2,
             fontWeight: FontWeight.w800,
@@ -53,7 +53,7 @@ class ProjectDetailTitle extends StatelessWidget {
           who == null || who.isEmpty
               ? 'Updated $updated'
               : 'Created by $who · updated $updated',
-          style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+          style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
         ),
       ],
     );
@@ -103,7 +103,7 @@ class ProjectStatsRow extends StatelessWidget {
           child: Row(
             children: [
               Text(label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11, color: AppTheme.textSecondary)),
               const SizedBox(width: 5),
               Flexible(
@@ -111,7 +111,7 @@ class ProjectStatsRow extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.textPrimary,
@@ -174,7 +174,7 @@ class SyncPendingBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.textPrimary,
@@ -183,7 +183,7 @@ class SyncPendingBanner extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, color: AppTheme.textSecondary),
                 ),
               ],
@@ -236,7 +236,7 @@ class DataSearchBar extends StatelessWidget {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Search data...',
-                prefixIcon: const Icon(Icons.search_rounded,
+                prefixIcon: Icon(Icons.search_rounded,
                     color: AppTheme.textSecondary),
                 suffixIcon: value.text.isEmpty
                     ? null
@@ -293,7 +293,7 @@ class DataSearchBar extends StatelessWidget {
                   child: Text(
                     '$activeFilterCount',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.textPrimary,
@@ -352,7 +352,7 @@ class RecordsHeaderRow extends StatelessWidget {
                       : _plural(totalCount, 'record', 'records'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.textSecondary,

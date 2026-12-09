@@ -829,12 +829,12 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                       color: AppTheme.warningColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.lightbulb_outline,
+                        const Icon(Icons.lightbulb_outline,
                             size: 18, color: AppTheme.warningColor),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             'Tip: Make sure your phone is connected to the RTK WiFi. '
@@ -1391,7 +1391,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.textPrimary,
@@ -1400,7 +1400,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppTheme.textSecondary,
                   ),

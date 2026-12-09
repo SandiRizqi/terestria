@@ -1,4 +1,4 @@
-// Token AppTheme akan menjadi getter yang ikut mode gelap (tasks/todo-locimap-port.md D2), jadi
+// Token AppTheme adalah getter yang ikut mode gelap (tasks/spec-locimap-port.md P3), jadi
 // widget di sini sengaja tidak const.
 // ignore_for_file: prefer_const_constructors
 

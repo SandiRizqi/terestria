@@ -53,7 +53,7 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
           const Text('Phone capability',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Listens to raw GNSS for up to 15 seconds. Stand outdoors with a clear sky.',
             style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),
@@ -108,7 +108,7 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
         child: Row(children: [
           Expanded(
               child: Text(k,
-                  style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary))),
+                  style: TextStyle(fontSize: 13, color: AppTheme.textSecondary))),
           Flexible(
               child: Text(v,
                   textAlign: TextAlign.right,

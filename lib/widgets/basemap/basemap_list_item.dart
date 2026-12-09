@@ -83,7 +83,7 @@ class BasemapListItem extends StatelessWidget {
           basemap.name,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: AppTheme.textPrimary,
@@ -94,7 +94,7 @@ class BasemapListItem extends StatelessWidget {
           _subtitle(),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
+          style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary),
         ),
         if (basemap.isPdfProcessing) ...[
           const SizedBox(height: 8),
@@ -111,7 +111,7 @@ class BasemapListItem extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             basemap.urlTemplate,
-            style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+            style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -140,7 +140,7 @@ class BasemapListItem extends StatelessWidget {
           message,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11.5,
             color: AppTheme.textSecondary,
             fontStyle: FontStyle.italic,

@@ -359,7 +359,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       const EdgeInsets.fromLTRB(20, 0, 20, 6),
                                   child: Text(
                                     '$_unreadCount unread',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
                                       color: AppTheme.textSecondary,
@@ -496,7 +496,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.access_time,
                           size: 14,
                           color: AppTheme.textSecondary,
@@ -504,7 +504,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         const SizedBox(width: 4),
                         Text(
                           timeAgo,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             color: AppTheme.textSecondary,
                           ),
@@ -565,7 +565,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   color: AppTheme.primaryGreen.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
+                child: const Icon(
                   Icons.notifications,
                   color: AppTheme.primaryGreen,
                   size: 48,
@@ -575,7 +575,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               // Title
               Text(
                 notification.title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.textPrimary,
@@ -602,7 +602,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
                 child: Text(
                   notification.body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     color: AppTheme.textPrimary,
                     height: 1.5,
@@ -790,7 +790,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (otherEntries.isEmpty) return [];
 
     return [
-      const Text(
+      Text(
         'Additional Data',
         style: TextStyle(
           fontSize: 16,
@@ -815,7 +815,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 children: [
                   Text(
                     '${entry.key}: ',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textPrimary,

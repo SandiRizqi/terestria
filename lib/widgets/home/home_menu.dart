@@ -15,7 +15,7 @@ class HomeSectionLabel extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.8,

@@ -182,14 +182,14 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
               ),
               const SizedBox(height: 6),
               Text(title,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.textPrimary)),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, color: AppTheme.textSecondary)),
               ],
             ],

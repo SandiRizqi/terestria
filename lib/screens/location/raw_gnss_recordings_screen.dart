@@ -115,9 +115,9 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
         child: sessions == null
             ? const Center(child: CircularProgressIndicator())
             : sessions.isEmpty
-                ? const Center(
+                ? Center(
                     child: Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(24),
                     child: Text(
                       'No recordings yet. Use the record button on GNSS Status.',
                       textAlign: TextAlign.center,
@@ -128,7 +128,7 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     children: [
                       Text('${sessions.length} recording(s) · ${_size(total)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 12, color: AppTheme.textSecondary)),
                       const SizedBox(height: 8),
                       for (final s in sessions)

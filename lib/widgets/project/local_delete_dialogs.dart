@@ -41,7 +41,7 @@ Future<bool> confirmDeleteSelected(
               danger: true,
             ),
           const SizedBox(height: 4),
-          const Text(_serverNote,
+          Text(_serverNote,
               style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary)),
         ],
       ),

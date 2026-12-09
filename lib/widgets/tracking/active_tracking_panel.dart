@@ -141,7 +141,7 @@ class ActiveTrackingBanner extends StatelessWidget {
                           Flexible(
                             child: Text(
                               'Tracking ${manager.activeCount}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppTheme.textPrimary,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
@@ -153,7 +153,7 @@ class ActiveTrackingBanner extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         text,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -164,7 +164,7 @@ class ActiveTrackingBanner extends StatelessWidget {
                         namesText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AppTheme.textSecondary, fontSize: 12),
                       ),
                     ],
@@ -200,7 +200,7 @@ class ActiveTrackingBanner extends StatelessWidget {
                         children: [
                           Text(
                             text,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppTheme.textPrimary,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -211,18 +211,18 @@ class ActiveTrackingBanner extends StatelessWidget {
                             namesText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                                 color: AppTheme.textSecondary, fontSize: 12),
                           ),
                         ],
                       ),
                     ),
-                    const Text('Manage',
+                    Text('Manage',
                         style: TextStyle(
                             color: AppTheme.textSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600)),
-                    const Icon(Icons.chevron_right,
+                    Icon(Icons.chevron_right,
                         size: 18, color: AppTheme.textSecondary),
                   ],
                 ),
@@ -449,7 +449,7 @@ class _ActiveTrackingPanelState extends State<ActiveTrackingPanel> {
                   if (summary != null) ...[
                     const SizedBox(height: 2),
                     Text(summary,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 13, color: AppTheme.textSecondary)),
                   ],
                 ],
@@ -457,16 +457,16 @@ class _ActiveTrackingPanelState extends State<ActiveTrackingPanel> {
             ),
             const Divider(height: 1),
             if (sessions.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(28),
+              Padding(
+                padding: const EdgeInsets.all(28),
                 child: Column(
                   children: [
                     Icon(Icons.route_outlined,
                         size: 36, color: AppTheme.textSecondary),
-                    SizedBox(height: 8),
-                    Text('No project is tracking right now.',
+                    const SizedBox(height: 8),
+                    const Text('No project is tracking right now.',
                         textAlign: TextAlign.center),
-                    SizedBox(height: 4),
+                    const SizedBox(height: 4),
                     Text('Start tracking from a project\'s data collection screen.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
@@ -679,7 +679,7 @@ class _Metric extends StatelessWidget {
           Icon(icon, size: 13, color: AppTheme.textSecondary),
           const SizedBox(width: 3),
           Text(text,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12, color: AppTheme.textSecondary)),
         ],
       );

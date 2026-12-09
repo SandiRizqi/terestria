@@ -15,10 +15,11 @@ import 'support/fakes.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  // Mode gelap diuji setelah token AppTheme ikut mode (tasks/todo-locimap-port.md D2).
-  for (final dark in [false]) {
+  for (final dark in [false, true]) {
     testWidgets('compass screen meets the accessibility guidelines (${dark ? 'dark' : 'light'})', (tester) async {
       final handle = tester.ensureSemantics();
+      AppTheme.darkMode.value = dark;
+      addTearDown(() => AppTheme.darkMode.value = false);
       CompassTargetStore.current.value = const CompassTarget(label: 'Patok 12', points: [LatLng(-6.29, 106.73)]);
       addTearDown(() => CompassTargetStore.current.value = null);
       tester.view.physicalSize = const Size(390, 1500);

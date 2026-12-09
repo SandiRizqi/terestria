@@ -552,8 +552,8 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
               child: InkWell(
                 onTap: _openCacheManagement,
                 borderRadius: BorderRadius.circular(14),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Text(
                     'Cache',
                     style: TextStyle(
@@ -603,7 +603,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
       separatorBuilder: (_, index) => SizedBox(height: index == 0 ? 12 : 10),
       itemBuilder: (context, index) {
         if (index == 0) {
-          return const Text(
+          return Text(
             'Add TMS basemaps or upload GeoPDF maps',
             style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
           );

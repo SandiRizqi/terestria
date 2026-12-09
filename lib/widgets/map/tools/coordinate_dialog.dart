@@ -105,7 +105,7 @@ class _CoordinateDialogState extends State<_CoordinateDialog> {
             decoration: _decoration('Longitude', '106.827153', _lonError),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Decimal degrees. You can paste "lat, lon" into Latitude.',
             style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),

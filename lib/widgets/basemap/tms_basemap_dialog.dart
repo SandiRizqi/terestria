@@ -137,7 +137,7 @@ class TmsBasemapFormState extends State<TmsBasemapForm> {
             'Zoom range',
             trailing: Text(
               'Min $_minZoom · Max $_maxZoom',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -171,10 +171,10 @@ class TmsBasemapFormState extends State<TmsBasemapForm> {
         color: AppTheme.primaryGreen.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          const Row(
             children: [
               Icon(Icons.info_outline, size: 16, color: AppTheme.primaryGreen),
               SizedBox(width: 8),

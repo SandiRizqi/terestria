@@ -31,7 +31,7 @@ class HomeHeader extends StatelessWidget {
             children: [
               Text(
                 greeting,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
                   color: AppTheme.textSecondary,
@@ -42,7 +42,7 @@ class HomeHeader extends StatelessWidget {
                 name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 24,
                   height: 1.15,
                   fontWeight: FontWeight.w800,
@@ -50,7 +50,7 @@ class HomeHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              const Text(
+              Text(
                 'Agricultural & Environmental Mapping',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

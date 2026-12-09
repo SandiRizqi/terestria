@@ -244,7 +244,7 @@ class FormSectionLabel extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.textSecondary,
@@ -306,7 +306,7 @@ class TemplateSectionLabel extends StatelessWidget {
         padding: padding,
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             letterSpacing: 0.8,
@@ -347,7 +347,7 @@ class TemplateSearchField extends StatelessWidget {
         decoration: InputDecoration(
           hintText: hintText,
           prefixIcon:
-              const Icon(Icons.search_rounded, color: AppTheme.textSecondary),
+              Icon(Icons.search_rounded, color: AppTheme.textSecondary),
           suffixIcon: value.text.isEmpty
               ? null
               : IconButton(

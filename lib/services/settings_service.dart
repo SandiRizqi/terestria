@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import '../models/settings/app_settings.dart';
+import '../theme/app_theme.dart';
 import 'tracking/tracking_session_manager.dart';
 
 import '../utils/app_logger.dart';
@@ -37,6 +38,7 @@ class SettingsService extends ChangeNotifier {
       ThemeMode.light => false,
       ThemeMode.system => platformBrightness() == Brightness.dark,
     };
+    AppTheme.darkMode.value = isDark.value;
   }
 
   // Initialize settings from storage

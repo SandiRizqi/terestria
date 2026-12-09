@@ -322,7 +322,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
                 '${_selectedIds.length} selected',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                   color: AppTheme.textPrimary,
@@ -473,7 +473,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
                   '${_typeLabel(project.geometryType)} · by ${project.createdBy}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12.5, color: AppTheme.textSecondary),
                 ),
                 if (project.description.isNotEmpty) ...[
@@ -482,14 +482,14 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
                     project.description,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12, color: AppTheme.textSecondary),
                   ),
                 ],
                 const SizedBox(height: 4),
                 Text(
                   '${project.formFields.length} fields · ${project.dataCount} data',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.textSecondary,

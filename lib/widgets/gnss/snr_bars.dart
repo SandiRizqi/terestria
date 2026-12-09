@@ -21,8 +21,8 @@ class SnrBars extends StatelessWidget {
         return ra != rb ? ra.compareTo(rb) : a.prn.compareTo(b.prn);
       });
     if (sorted.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
+      return Padding(
+        padding: const EdgeInsets.all(24),
         child: Text('No satellites in view yet.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppTheme.textSecondary)),
@@ -88,7 +88,7 @@ class _SatRow extends StatelessWidget {
                       SizedBox(
                           width: 34,
                           child: Text(g.band,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 10, color: AppTheme.textSecondary))),
                       Expanded(
                         child: ClipRRect(

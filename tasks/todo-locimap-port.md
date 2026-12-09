@@ -77,7 +77,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Verify: test model (migrasi bool), test SettingsService, test widget Settings.
   - Files: `lib/models/settings/app_settings.dart`, `lib/services/settings_service.dart`, `lib/screens/settings/settings_screen.dart`, `lib/main.dart`, tests
 
-- [ ] **D2 Token AppTheme ikut mode**
+- [x] **D2 Token AppTheme ikut mode** — ✅ `AppTheme.darkMode` + 8 token layar jadi getter (`LightPalette` const untuk `lightTheme`); `SettingsService` mengatur `AppTheme.darkMode`; `rebuildAllElements` di main. `const` pembungkus dihapus otomatis di 51 file (skrip, tanpa perubahan lain); `lightAppBar` status bar terang di mode gelap. Test a11y kompas sekarang terang + gelap. Analyze 395.
   - Acceptance: `AppTheme.darkMode` notifier mengikuti mode efektif (termasuk System + kecerahan
     sistem); token layar jadi getter; `LightPalette` const untuk `ThemeData`; ganti mode membangun ulang
     seluruh widget tanpa kehilangan state. Kode masih terkompilasi (`const` yang rusak dihapus di file

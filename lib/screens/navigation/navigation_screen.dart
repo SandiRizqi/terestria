@@ -1812,11 +1812,11 @@ class _ProjectSelectorSheet extends StatelessWidget {
                         color: AppTheme.primaryGreen, size: 20),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Project Data',
+                        const Text('Project Data',
                             style: TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w700)),
                         Text('Display project data on map',
@@ -1850,8 +1850,8 @@ class _ProjectSelectorSheet extends StatelessWidget {
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
               child: projects.isEmpty
-                  ? const Padding(
-                      padding: EdgeInsets.all(24),
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
                       child: Text('No projects available',
                           style: TextStyle(color: AppTheme.textSecondary)),
                     )

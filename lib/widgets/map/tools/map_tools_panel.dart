@@ -75,7 +75,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
         Expanded(
           child: Text(
             c.resultText(settings),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
               color: AppTheme.textPrimary,
@@ -83,7 +83,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
           ),
         ),
         if (editableResult)
-          const Icon(Icons.edit_outlined,
+          Icon(Icons.edit_outlined,
               size: 16, color: AppTheme.textSecondary),
       ],
     );
@@ -167,14 +167,14 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
             Expanded(
               child: Text(
                 formatCoordinate(c.points[i]),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   color: AppTheme.textPrimary,
-                  fontFeatures: [FontFeature.tabularFigures()],
+                  fontFeatures: [const FontFeature.tabularFigures()],
                 ),
               ),
             ),
-            const Icon(Icons.edit_outlined,
+            Icon(Icons.edit_outlined,
                 size: 14, color: AppTheme.textSecondary),
           ],
         ),

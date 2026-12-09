@@ -86,7 +86,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : user == null
-              ? const Center(
+              ? Center(
                   child: Text(
                     'No user data available',
                     style: TextStyle(
@@ -121,7 +121,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     user.username,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 22,
                                       fontWeight: FontWeight.w800,
                                       color: AppTheme.textPrimary,
@@ -131,7 +131,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       user.fullName!,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 15,
                                         color: AppTheme.textSecondary,
                                       ),
@@ -198,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
       child: Text(
         title.toUpperCase(),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
@@ -233,7 +233,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Flexible(
                         child: Text(
                           label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             color: AppTheme.textSecondary,
                             fontWeight: FontWeight.w600,

@@ -286,7 +286,7 @@ class _ProjectCardState extends State<ProjectCard>
                             widget.project.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.textPrimary,
@@ -296,7 +296,7 @@ class _ProjectCardState extends State<ProjectCard>
                           Text(
                             projectSubtitle(widget.project, widget.stats,
                                 widget.now ?? DateTime.now()),
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 13, color: AppTheme.textSecondary),
                           ),
                           if (widget.project.description.isNotEmpty) ...[
@@ -305,7 +305,7 @@ class _ProjectCardState extends State<ProjectCard>
                               widget.project.description,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                   fontSize: 12, color: AppTheme.textSecondary),
                             ),
                           ],
@@ -345,7 +345,7 @@ class _ProjectCardState extends State<ProjectCard>
     final canEdit = _canEditProject();
     return PopupMenuButton<String>(
       tooltip: 'Project actions',
-      icon: const Icon(Icons.more_vert, color: AppTheme.textSecondary),
+      icon: Icon(Icons.more_vert, color: AppTheme.textSecondary),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
       ),

@@ -1812,7 +1812,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       children: [
                         const Icon(Icons.tune_rounded, size: 20, color: AppTheme.primaryGreen),
                         const SizedBox(width: 10),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Filter Data',
                             style: TextStyle(
@@ -2190,7 +2190,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         const SizedBox(width: 7),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: AppTheme.textPrimary,

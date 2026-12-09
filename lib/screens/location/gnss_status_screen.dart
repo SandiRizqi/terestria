@@ -366,7 +366,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
                   const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           Text(label,
               style:
-                  const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+                  TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
         ]),
       );
 
@@ -375,7 +375,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
         runSpacing: 4,
         alignment: WrapAlignment.center,
         children: [
-          const Text('● used   ○ not used',
+          Text('● used   ○ not used',
               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
           Text(
               '— elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',

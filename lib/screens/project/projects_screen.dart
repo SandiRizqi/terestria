@@ -456,7 +456,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       backgroundColor: AppTheme.scaffoldBackground,
       // Bar terang seperti template: judul besar + Push all.
       appBar: lightAppBar(
-        title: const Text(
+        title: Text(
           'Projects',
           style: TextStyle(
             fontSize: 26,
