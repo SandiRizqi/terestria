@@ -2738,10 +2738,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                         children: [
                           Text(
                             entry.key,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1F2937),
+                              color: AppTheme.textPrimary,
                             ),
                           ),
                           Text(

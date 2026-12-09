@@ -684,7 +684,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
                   final isSaved = downloadedIds.contains(c.id);
                   return ListTile(
                     leading: Icon(Icons.alt_route_rounded,
-                        color: c.hasData ? AppTheme.primaryGreen : Colors.grey),
+                        color: c.hasData ? AppTheme.primaryGreen : AppTheme.textSecondary),
                     title:
                         Text(c.name.isNotEmpty ? c.name : 'Company #${c.id}'),
                     subtitle: Text(c.hasData
@@ -778,7 +778,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
                       return ListTile(
                         leading: Icon(Icons.map_rounded,
                             color:
-                                isActive ? AppTheme.primaryGreen : Colors.grey),
+                                isActive ? AppTheme.primaryGreen : AppTheme.textSecondary),
                         title: Text(d.name),
                         subtitle: isActive ? const Text('Currently active') : null,
                         trailing: IconButton(

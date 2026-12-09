@@ -226,7 +226,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                             displayName,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: isDisabled ? Colors.grey : null,
+                              color: isDisabled ? AppTheme.textSecondary : null,
                             ),
                           ),
                         ),

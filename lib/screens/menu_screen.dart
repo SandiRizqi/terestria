@@ -465,7 +465,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               Text('Terestria'),
             ],
           ),
-          content: const SingleChildScrollView(
+          content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -474,17 +474,17 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   'Version ${ApiConfig.appVersion}',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey,
+                    color: AppTheme.textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                SizedBox(height: 16),
-                Text(
+                const SizedBox(height: 16),
+                const Text(
                   'Agricultural and Environmental Mapping App',
                   style: TextStyle(fontWeight: FontWeight.bold),
                 ),
-                SizedBox(height: 12),
-                Text(
+                const SizedBox(height: 12),
+                const Text(
                   'A professional geospatial data collection platform designed for agricultural and environmental field surveys.',
                 ),
                 SizedBox(height: 12),

@@ -291,7 +291,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   children: [
                     Icon(
                       Icons.delete_sweep,
-                      color: _notifications.isNotEmpty ? Colors.red : Colors.grey,
+                      color: _notifications.isNotEmpty ? Colors.red : AppTheme.textSecondary,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
@@ -299,7 +299,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       child: Text(
                       'Delete All',
                       style: TextStyle(
-                        color: _notifications.isNotEmpty ? Colors.red : Colors.grey,
+                        color: _notifications.isNotEmpty ? Colors.red : AppTheme.textSecondary,
                       ),
                     ),
                     ),

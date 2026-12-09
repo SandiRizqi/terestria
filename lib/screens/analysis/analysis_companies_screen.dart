@@ -221,17 +221,17 @@ class _EmptyView extends StatelessWidget {
     return ListView(
       children: [
         SizedBox(height: MediaQuery.of(context).size.height * 0.3),
-        Center(
+        const Center(
           child: IconTile(
               icon: Icons.business_outlined,
               color: AppTheme.primaryGreen,
               size: 72),
         ),
         const SizedBox(height: 12),
-        const Center(
+        Center(
           child: Text(
             'No companies for this type yet',
-            style: TextStyle(fontSize: 15, color: Colors.grey),
+            style: TextStyle(fontSize: 15, color: AppTheme.textSecondary),
           ),
         ),
       ],

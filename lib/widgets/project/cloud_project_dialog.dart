@@ -391,10 +391,10 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
     }
 
     if (_cloudProjects.isEmpty) {
-      return _centered(const [
-        Icon(Icons.cloud_off, size: 64, color: Colors.grey),
-        SizedBox(height: 16),
-        Text(
+      return _centered([
+        Icon(Icons.cloud_off, size: 64, color: AppTheme.textSecondary),
+        const SizedBox(height: 16),
+        const Text(
           'No projects available',
           style: TextStyle(fontSize: 16),
         ),

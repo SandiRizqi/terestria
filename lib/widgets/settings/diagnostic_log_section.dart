@@ -259,8 +259,8 @@ class _DiagnosticLogSectionState extends State<DiagnosticLogSection> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.arrow_forward_ios_rounded,
-                        size: 16, color: Colors.grey),
+                    : Icon(Icons.arrow_forward_ios_rounded,
+                        size: 16, color: AppTheme.textSecondary),
                 onTap: _sharing ? null : () => _share(tileContext),
               ),
             ),

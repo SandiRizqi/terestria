@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show compute;
@@ -844,9 +845,9 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                         File(photo.localPath),
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stack) =>
-                            const Center(
+                            Center(
                           child: Icon(Icons.broken_image,
-                              color: Colors.grey),
+                              color: AppTheme.textSecondary),
                         ),
                       ),
                     ),

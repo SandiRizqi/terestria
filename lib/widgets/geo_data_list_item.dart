@@ -136,10 +136,10 @@ class GeoDataListItem extends StatelessWidget {
                             children: [
                               Text(
                                 _getTitle(),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1F2937),
+                                  color: AppTheme.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -243,9 +243,9 @@ class GeoDataListItem extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 _formatFormValue(entry.key, entry.value),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
-                                  color: Color(0xFF1F2937),
+                                  color: AppTheme.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

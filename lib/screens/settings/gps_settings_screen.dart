@@ -339,12 +339,12 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
                 ),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 'Changes apply automatically when tracking next starts. '
                 'Tap the button above to apply now.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
             ),
           ],

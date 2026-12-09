@@ -1836,8 +1836,8 @@ class _ProjectSelectorSheet extends StatelessWidget {
             const Divider(height: 1),
             // None option
             ListTile(
-              leading: const Icon(Icons.do_not_disturb_rounded,
-                  color: Colors.grey),
+              leading: Icon(Icons.do_not_disturb_rounded,
+                  color: AppTheme.textSecondary),
               title: const Text('— None —',
                   style: TextStyle(fontSize: 13)),
               trailing: selectedProject == null
@@ -1870,7 +1870,7 @@ class _ProjectSelectorSheet extends StatelessWidget {
                             Icons.folder_rounded,
                             color: isSelected
                                 ? AppTheme.primaryGreen
-                                : Colors.grey,
+                                : AppTheme.textSecondary,
                           ),
                           title: Text(
                             p.name,

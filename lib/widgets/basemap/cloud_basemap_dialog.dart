@@ -378,15 +378,15 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
     }
 
     if (_cloudBasemaps.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.cloud_off, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Text(
+              Icon(Icons.cloud_off, size: 64, color: AppTheme.textSecondary),
+              const SizedBox(height: 16),
+              const Text(
                 'No basemaps available',
                 style: TextStyle(fontSize: 16),
               ),

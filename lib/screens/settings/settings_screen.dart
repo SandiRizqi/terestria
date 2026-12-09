@@ -356,8 +356,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: const Text(
                     'Accuracy filter, smoothing, static-noise, speed',
                     style: TextStyle(fontSize: 12)),
-                trailing: const Icon(Icons.arrow_forward_ios_rounded,
-                    size: 16, color: Colors.grey),
+                trailing: Icon(Icons.arrow_forward_ios_rounded,
+                    size: 16, color: AppTheme.textSecondary),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -390,8 +390,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'Projects, records, unsent photos and unsaved tracks '
                       'as one ZIP (GeoJSON inside)',
                       style: TextStyle(fontSize: 12)),
-                  trailing: const Icon(Icons.ios_share_rounded,
-                      size: 18, color: Colors.grey),
+                  trailing: Icon(Icons.ios_share_rounded,
+                      size: 18, color: AppTheme.textSecondary),
                   onTap: () => createAndShareBackup(tileContext),
                 ),
               ),
@@ -556,7 +556,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       title: const Text('Area Unit', style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(_settings.areaUnit.name),
-      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+      trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.textSecondary),
       onTap: () => _showAreaUnitDialog(),
     );
   }
@@ -573,7 +573,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       title: const Text('Length Unit', style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(_settings.lengthUnit.name),
-      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+      trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.textSecondary),
       onTap: () => _showLengthUnitDialog(),
     );
   }
@@ -667,7 +667,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+      trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.textSecondary),
       onTap: onTap,
     );
   }
@@ -714,7 +714,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       title: const Text('PDF DPI', style: TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text('${_settings.pdfDpi} DPI - ${_getDpiDescription()}'),
-      trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+      trailing: Icon(Icons.arrow_forward_ios_rounded, size: 16, color: AppTheme.textSecondary),
       onTap: () => _showPdfDpiDialog(),
     );
   }

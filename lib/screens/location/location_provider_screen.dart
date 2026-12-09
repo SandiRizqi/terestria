@@ -602,9 +602,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               'Select a common IP or enter manually:',
-              style: TextStyle(fontSize: 13, color: Colors.grey),
+              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
             ),
             const SizedBox(height: 16),
             _buildIPOption('192.168.42.1', 'Emlid Hotspot (default)'),
@@ -667,7 +667,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: Colors.grey),
+              Icon(Icons.chevron_right, color: AppTheme.textSecondary),
             ],
           ),
         ),
@@ -1425,8 +1425,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.grey,
+          style: TextStyle(
+            color: AppTheme.textSecondary,
             fontSize: 13,
           ),
         ),

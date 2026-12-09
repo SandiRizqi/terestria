@@ -1216,23 +1216,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Pull with Filter',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Filter fields, check count, then download',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -1258,23 +1258,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Pull Since Date',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Download data updated after a date',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -1300,23 +1300,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Push to Server',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Upload geodata to cloud',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -1344,23 +1344,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Project Info',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'View project details',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -1388,11 +1388,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          const Text(
                             'Clear Local Data',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
@@ -1400,12 +1400,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               color: AppTheme.errorColor,
                             ),
                           ),
-                          SizedBox(height: 2),
+                          const SizedBox(height: 2),
                           Text(
                             'Remove records from this phone only',
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey,
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -2341,7 +2341,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             color: _currentProject.description.isNotEmpty 
-                                ? const Color(0xFF374151) 
+                                ? AppTheme.textPrimary 
                                 : AppTheme.textSecondary,
                             height: 1.5,
                           ),
@@ -2400,10 +2400,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               const SizedBox(width: 12),
                               Text(
                                 _currentProject.createdBy!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF374151),
+                                  color: AppTheme.textPrimary,
                                 ),
                               ),
                             ],
@@ -2451,10 +2451,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                             children: [
                                               Text(
                                                 field.label,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   fontSize: 14,
                                                   fontWeight: FontWeight.w600,
-                                                  color: Color(0xFF374151),
+                                                  color: AppTheme.textPrimary,
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
@@ -2536,7 +2536,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                     icon: Icons.fingerprint_outlined,
                                     label: 'Project ID',
                                     value: _currentProject.id.substring(0, 8) + '...',
-                                    iconColor: Colors.grey,
+                                    iconColor: AppTheme.textSecondary,
                                   ),
                                 ),
                                 IconButton(
@@ -2659,10 +2659,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF6B7280),
+                      color: AppTheme.textSecondary,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -2713,10 +2713,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF374151),
+              color: AppTheme.textPrimary,
             ),
             textAlign: TextAlign.right,
           ),
@@ -2866,10 +2866,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                       children: [
                                         Text(
                                           entry.key,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w600,
-                                            color: Color(0xFF1F2937),
+                                            color: AppTheme.textPrimary,
                                           ),
                                         ),
                                         Text(
@@ -2995,12 +2995,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               color: Theme.of(context).primaryColor,
                             ),
                             const SizedBox(width: 8),
-                            const Text(
+                            Text(
                               'Form Data',
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
-                                color: Color(0xFF1F2937),
+                                color: AppTheme.textPrimary,
                               ),
                             ),
                           ],
@@ -3035,9 +3035,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   child: Text(
                                     recordValueText(
                                         entry.key, entry.value, _currentProject),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
-                                      color: Color(0xFF1F2937),
+                                      color: AppTheme.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -3057,12 +3057,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             color: Theme.of(context).primaryColor,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
+                          Text(
                             'Location Points',
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1F2937),
+                              color: AppTheme.textPrimary,
                             ),
                           ),
                         ],

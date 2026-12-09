@@ -817,10 +817,10 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
             ),
             Text(
               value,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1F2937),
+                color: AppTheme.textPrimary,
               ),
             ),
           ],

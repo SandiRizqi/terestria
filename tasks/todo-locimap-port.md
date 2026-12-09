@@ -152,6 +152,6 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
 ## Perbaikan hasil review (2026-12-09)
 
 - [x] **R1 Tombol Compass di peta terlihat di mode gelap** — ikon `LightPalette.textPrimary` (tombol peta selalu putih); test penjaga `test/widgets/map_tool_button_colors_test.dart`.
-- [ ] **R2 Teks hex gelap tertinggal di kartu gelap** — `Color(0xFF1F2937/374151/4B5563/6B7280)` → token teks.
-- [ ] **R3 Teks `Colors.grey` / `black45`** → `AppTheme.textSecondary`.
+- [x] **R2 Teks hex gelap tertinggal di kartu gelap** — ✅ `Color(0xFF1F2937/374151)` → `textPrimary`, `0xFF4B5563/6B7280` → `textSecondary`.
+- [x] **R3 Teks `Colors.grey`** → ✅ `AppTheme.textSecondary` (45 tempat bersama R2). `Colors.black45` adalah scrim impor OSM, sengaja tetap. Test penjaga `test/theme/hard_coded_text_colors_test.dart`.
 - [ ] **R4 Token dari versi lama menang saat migrasi** — downgrade lalu upgrade tidak memakai token user lain.
