@@ -322,6 +322,9 @@ class AppTheme {
       brightness: Brightness.dark,
       surface: _darkSurface,
     ),
+    // Tanpa ini Material memakai colorScheme.surface (warna kartu) sebagai
+    // primaryColor tema gelap, jadi `Theme.of(context).primaryColor` hilang.
+    primaryColor: primaryGreen,
     useMaterial3: true,
     scaffoldBackgroundColor: _darkBackground,
     textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).copyWith(

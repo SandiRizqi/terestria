@@ -52,6 +52,16 @@ void main() {
     expect(AppTheme.inkFill, isNot(AppTheme.cardBackground));
   });
 
+  test('Theme.primaryColor stays green in dark mode, not the card colour', () {
+    // Material memakai colorScheme.surface sebagai primaryColor tema gelap bila
+    // tidak diisi: ikon & teks `Theme.of(context).primaryColor` hilang di kartu.
+    // Lewat kode sumber: membangun ThemeData memuat font Inter dari jaringan.
+    final src = File('lib/theme/app_theme.dart').readAsStringSync();
+    final dark = src.substring(src.indexOf('static ThemeData darkTheme'));
+    final darkData = dark.substring(0, dark.indexOf('\n  );'));
+    expect(RegExp(r'^    primaryColor: primaryGreen,', multiLine: true).hasMatch(darkData), isTrue);
+  });
+
   test('the light ThemeData only uses the const light palette', () {
     final src = File('lib/theme/app_theme.dart').readAsStringSync();
     final light = src.substring(src.indexOf('static ThemeData lightTheme'), src.indexOf('static ThemeData darkTheme'));
