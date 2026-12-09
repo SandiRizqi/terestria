@@ -12,6 +12,9 @@ import 'package:flutter_compass/flutter_compass.dart';
 import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
+import '../../services/compass/compass_target.dart';
+import '../../widgets/compass/compass_panel.dart' show CompassFormTarget;
+import '../../widgets/compass/compass_sheet.dart';
 import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/layer_label_marker.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
@@ -2382,7 +2385,31 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
   }
 
+  /// Menunggu user mengetuk record sebagai tujuan kompas (tasks/spec-locimap-port.md P1 K4).
+  bool _pickingCompassTarget = false;
+
+  void _openCompass() => showCompassSheet(
+        context,
+        onPickRecord: () {
+          setState(() => _pickingCompassTarget = true);
+          showInfoFeedback(context, 'Tap a record on the map to set it as the compass target.');
+        },
+        // Azimuth/kemiringan terkunci masuk ke isian record yang sedang dikumpulkan (draft, K5).
+        form: CompassFormTarget(
+          projectId: widget.project.id,
+          fields: widget.project.formFields,
+          onValue: (field, value) {
+            setState(() => _formData[field.label] = value);
+            _scheduleDraftSave();
+          },
+        ),
+      );
+
   void _onMapTap(TapPosition tapPosition, LatLng point) {
+    if (_pickingCompassTarget) {
+      unawaited(_selectFeatureAt(point));
+      return;
+    }
     if (_collectionMode == CollectionMode.drawing && !_isTracking) {
       _appendPoint(GeoPoint(
         latitude: point.latitude,
@@ -2427,7 +2454,19 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         ? hits.single
         : await showFeaturePickSheet(context,
             features: hits, project: widget.project, settings: settings);
-    if (picked != null && mounted) _onExistingDataTap(picked);
+    if (picked == null || !mounted) return;
+    if (_pickingCompassTarget) {
+      setState(() => _pickingCompassTarget = false);
+      final target = compassTargetFor(picked, widget.project);
+      if (target == null) {
+        showInfoFeedback(context, 'This record has no points to walk to.', warning: true);
+        return;
+      }
+      CompassTargetStore.current.value = target;
+      _openCompass();
+      return;
+    }
+    _onExistingDataTap(picked);
   }
 
   void _onExistingDataTap(GeoData data) {
@@ -3912,6 +3951,14 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             onResetToNorth: () {
               if (_headingUp) setState(() => _headingUp = false);
             },
+          ),
+
+          // Kompas lapangan: azimuth, posisi, dan kualitas GPS (tasks/spec-locimap-port.md P1 K3).
+          MapToolButton(
+            tooltip: 'Compass',
+            icon: Icons.navigation_outlined,
+            iconColor: AppTheme.textPrimary,
+            onPressed: _openCompass,
           ),
 
           // Mode Toggle (hanya line/polygon)

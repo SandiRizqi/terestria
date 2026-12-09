@@ -1,3 +1,7 @@
+// Token AppTheme akan menjadi getter yang ikut mode gelap (tasks/todo-locimap-port.md D2), jadi
+// widget di sini sengaja tidak const.
+// ignore_for_file: prefer_const_constructors
+
 import 'package:flutter/material.dart';
 
 import '../../services/compass/compass_state.dart';

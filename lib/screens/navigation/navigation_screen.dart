@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
+import '../../widgets/compass/compass_sheet.dart';
 import '../../widgets/map/compass_button.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geoform_app/config/api_config.dart';
@@ -897,6 +898,14 @@ class _NavigationScreenState extends State<NavigationScreen>
                 onResetToNorth: () {
                   if (_headingUp) setState(() => _headingUp = false);
                 },
+              ),
+
+              // Kompas lapangan: azimuth, posisi, dan kualitas GPS (tasks/spec-locimap-port.md P1 K3).
+              MapToolButton(
+                tooltip: 'Compass',
+                icon: Icons.navigation_outlined,
+                iconColor: AppTheme.textPrimary,
+                onPressed: () => showCompassSheet(context),
               ),
 
               // Layers with active-count badge

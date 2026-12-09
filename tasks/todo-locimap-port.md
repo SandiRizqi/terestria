@@ -29,21 +29,21 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Depends: C2
   - Files: `lib/screens/compass/compass_screen.dart`, `lib/widgets/compass/{compass_dial,compass_panel,compass_readouts,compass_status_banner}.dart`, `lib/screens/menu_screen.dart`, tests
 
-- [ ] **C4 Sheet dari peta collect & navigasi**
+- [x] **C4 Sheet dari peta collect & navigasi** — ✅ tombol **Compass** di layar collect dan navigasi membuka sheet; `CompassButton` dan heading-up tetap.
   - Acceptance: tombol buka kompas sebagai sheet di layar collect dan navigasi; `CompassButton` jarum
     utara peta tetap ada dan tetap berfungsi.
   - Verify: test sheet; test layar collect yang sudah ada tetap hijau.
   - Depends: C3
   - Files: `lib/widgets/compass/compass_sheet.dart`, `data_collection_screen.dart`, `navigation_screen.dart`, tests
 
-- [ ] **C5 Arah & jarak ke tujuan**
+- [x] **C5 Arah & jarak ke tujuan** — ✅ koordinat ketikan atau record (pilih record → ketuk di peta collect).
   - Acceptance: tujuan dari koordinat ketikan atau record project (garis/poligon = centroid);
     panah tujuan di dial, jarak dan azimuth tujuan; hapus tujuan.
   - Verify: test `compass_target` (bearing/jarak), test kartu tujuan.
   - Depends: C3
   - Files: `lib/services/compass/compass_target.dart`, `lib/widgets/compass/target_picker.dart`, `compass_panel.dart`, tests
 
-- [ ] **C6 Kunci azimuth/kemiringan → form, clinometer**
+- [x] **C6 Kunci azimuth/kemiringan → form, clinometer** — ✅ `CompassFormTarget` menulis ke `_formData` + simpan draft; widget kompas di-`ignore prefer_const` sampai D2.
   - Acceptance: kunci, salin, isi ke field `number`/`decimal`/`text` record yang sedang dibuat; field
     terakhir diingat per project; tab clinometer dengan kunci yang sama.
   - Verify: test lock bar, test clinometer, test isi ke form di layar collect; test aksesibilitas terang/gelap.
