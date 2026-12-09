@@ -3957,7 +3957,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           MapToolButton(
             tooltip: 'Compass',
             icon: Icons.navigation_outlined,
-            iconColor: AppTheme.textPrimary,
+            // Tombol peta selalu putih: ikon tetap gelap di mode gelap.
+            iconColor: LightPalette.textPrimary,
             onPressed: _openCompass,
           ),
 

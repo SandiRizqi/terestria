@@ -148,3 +148,10 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Files: `pubspec.yaml` (baris `version:` saja)
 
 ### Checkpoint P4-B — project besar cepat, tanpa regresi peta/sync/ekspor
+
+## Perbaikan hasil review (2026-12-09)
+
+- [x] **R1 Tombol Compass di peta terlihat di mode gelap** — ikon `LightPalette.textPrimary` (tombol peta selalu putih); test penjaga `test/widgets/map_tool_button_colors_test.dart`.
+- [ ] **R2 Teks hex gelap tertinggal di kartu gelap** — `Color(0xFF1F2937/374151/4B5563/6B7280)` → token teks.
+- [ ] **R3 Teks `Colors.grey` / `black45`** → `AppTheme.textSecondary`.
+- [ ] **R4 Token dari versi lama menang saat migrasi** — downgrade lalu upgrade tidak memakai token user lain.

@@ -904,7 +904,8 @@ class _NavigationScreenState extends State<NavigationScreen>
               MapToolButton(
                 tooltip: 'Compass',
                 icon: Icons.navigation_outlined,
-                iconColor: AppTheme.textPrimary,
+                // Tombol peta selalu putih: ikon tetap gelap di mode gelap.
+                iconColor: LightPalette.textPrimary,
                 onPressed: () => showCompassSheet(context),
               ),
 
