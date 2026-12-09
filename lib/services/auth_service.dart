@@ -61,7 +61,7 @@ class AuthService {
   }
 
   /// Versi lama menyimpan token di SharedPreferences (kunci sendiri dan di dalam JSON
-  /// user). Dipindah ke secure storage sekali, lalu dihapus dari sana.
+  /// user). Dipindah ke secure storage (menimpa isinya), lalu dihapus dari prefs.
   Future<void> _migrateLegacyToken() async {
     final prefs = await SharedPreferences.getInstance();
     var legacy = prefs.getString(_tokenKey);
@@ -75,7 +75,10 @@ class AuthService {
       }
     }
     if (legacy == null && userMap == null) return;
-    if (legacy != null && await secureStorage.read(key: _tokenKey) == null) {
+    // Hanya versi lama yang menulis token ke prefs (versi ini memindahkan lalu menghapusnya), jadi
+    // token di sana selalu yang terbaru, mis. setelah downgrade dan login user lain. Jangan
+    // pertahankan token lama di secure storage: user JSON di prefs sudah milik login yang baru.
+    if (legacy != null) {
       await secureStorage.write(key: _tokenKey, value: legacy);
     }
     await prefs.remove(_tokenKey);

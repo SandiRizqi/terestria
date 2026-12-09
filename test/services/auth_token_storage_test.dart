@@ -41,12 +41,19 @@ void main() {
     expect(user?.scope, [4]);
   });
 
-  test('a token already in secure storage wins over a leftover legacy one',
+  // Review #4: hanya versi lama yang menulis token ke preferences (versi ini memindahkannya lalu
+  // menghapusnya), jadi token di sana selalu lebih baru: downgrade, login user lain, lalu upgrade.
+  test('a token written by an older version after a downgrade replaces the stored one',
       () async {
-    await legacyPrefs();
-    FlutterSecureStorage.setMockInitialValues({'auth_token': 'tok-new'});
+    FlutterSecureStorage.setMockInitialValues({'auth_token': 'tok-a'});
+    final prefs = await legacyPrefs(); // user lain login di versi lama: tok-old
 
-    expect(await auth.getToken(), 'tok-new');
+    expect(await auth.getToken(), 'tok-old');
+    expect(await secure.read(key: 'auth_token'), 'tok-old');
+    expect(prefs.getString('auth_token'), isNull);
+
+    auth.debugClearCache();
+    expect((await auth.getUser())?.token, 'tok-old');
   });
 
   test('logout removes the token from secure storage and preferences',
