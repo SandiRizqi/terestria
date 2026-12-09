@@ -31,7 +31,11 @@ class GnssStatusScreen extends StatefulWidget {
   final ValueListenable<PhoneRtkStatus>? rtkStatus;
 
   const GnssStatusScreen(
-      {super.key, this.snapshots, this.onCheck, this.recordings, this.rtkStatus});
+      {super.key,
+      this.snapshots,
+      this.onCheck,
+      this.recordings,
+      this.rtkStatus});
 
   @override
   State<GnssStatusScreen> createState() => _GnssStatusScreenState();
@@ -74,8 +78,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
         _snap = s;
         _error = null;
       }),
-      onError: (Object e) => setState(() =>
-          _error = e is RawGnssException ? e.message : 'GNSS data is unavailable.'),
+      onError: (Object e) => setState(() => _error =
+          e is RawGnssException ? e.message : 'GNSS data is unavailable.'),
     );
     _refreshRecording();
     _rtk.addListener(_onRtk);
@@ -146,8 +150,11 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           ),
           const SizedBox(width: 8),
           TileIconButton(
-            icon: _rec.recording ? Icons.stop_circle_outlined : Icons.fiber_manual_record,
-            tooltip: _rec.recording ? 'Stop recording' : 'Record raw GNSS (RINEX)',
+            icon: _rec.recording
+                ? Icons.stop_circle_outlined
+                : Icons.fiber_manual_record,
+            tooltip:
+                _rec.recording ? 'Stop recording' : 'Record raw GNSS (RINEX)',
             onPressed: _recBusy ? null : _toggleRecording,
           ),
           const SizedBox(width: 16),
@@ -159,7 +166,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
               // Lima tab muat di 360 dp tanpa digulir.
               const TabBar(
                 labelPadding: EdgeInsets.symmetric(horizontal: 2),
-                labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                labelStyle:
+                    TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 unselectedLabelStyle: TextStyle(fontSize: 12),
                 labelColor: AppTheme.primaryGreen,
                 indicatorColor: AppTheme.primaryGreen,
@@ -178,26 +186,14 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
                         solution: _rtk.value.last,
                         fixPercent: _fixRatio.percent),
                   ]),
-                  _scroll([Skyplot(satellites: _shown), const SizedBox(height: 8), _skyLegend()]),
+                  _skyTab(),
                   _scroll([SnrBars(satellites: _shown)]),
                   _scroll([
                     ConstellationSummaryCard(snapshot: _snap),
                     const SizedBox(height: 12),
                     SatelliteTable(satellites: _shown),
                   ]),
-                  _scroll([
-                    RtkCorrectionsPanel(
-                      solution: _rtk.value.last,
-                      mountpoint: _rtk.value.mountpoint?.mountpoint.name,
-                      noCorrections: _rtk.value.state == PhoneRtkState.running &&
-                          _rtk.value.noCorrections,
-                    ),
-                    const SizedBox(height: 12),
-                    CapabilityPanel(
-                      onCheck: widget.onCheck ?? () => _svc.checkEligibility(),
-                      initial: widget.onCheck == null ? _svc.lastCheck : null,
-                    ),
-                  ]),
+                  _baseTab(),
                 ]),
               ),
             ],
@@ -207,6 +203,67 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
     );
   }
 
+  /// Skyplot sebesar ruang yang ada; ringkasan konstelasi mengisi sisa
+  /// layar. Lebar/landscape: skyplot kiri, ringkasan kanan.
+  Widget _skyTab() => LayoutBuilder(builder: (context, c) {
+        const pad = 16.0;
+        final wide =
+            c.maxWidth >= gnssTwoColumnWidth || c.maxWidth > c.maxHeight;
+        final summary = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _skyLegend(),
+            const SizedBox(height: 12),
+            ConstellationSummaryCard(snapshot: _snap),
+          ],
+        );
+        if (wide) {
+          final plot = (c.maxHeight - 2 * pad).clamp(160.0, c.maxWidth * 0.55);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(pad),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: plot, child: Skyplot(satellites: _shown)),
+                const SizedBox(width: pad),
+                Expanded(child: summary),
+              ],
+            ),
+          );
+        }
+        // Portrait: skyplot tidak lebih dari ~60 % tinggi tab.
+        final plot = (c.maxWidth - 2 * pad).clamp(160.0, c.maxHeight * 0.6);
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(pad, 12, pad, 24),
+          children: [
+            Center(
+                child:
+                    SizedBox(width: plot, child: Skyplot(satellites: _shown))),
+            const SizedBox(height: 12),
+            summary,
+          ],
+        );
+      });
+
+  /// Tab Base: kemampuan HP lebih dulu selama Phone RTK belum jalan.
+  Widget _baseTab() {
+    final running = _rtk.value.state == PhoneRtkState.running;
+    final corrections = RtkCorrectionsPanel(
+      solution: _rtk.value.last,
+      mountpoint: _rtk.value.mountpoint?.mountpoint.name,
+      noCorrections: running && _rtk.value.noCorrections,
+    );
+    final capability = CapabilityPanel(
+      onCheck: widget.onCheck ?? () => _svc.checkEligibility(),
+      initial: widget.onCheck == null ? _svc.lastCheck : null,
+    );
+    return _scroll([
+      ResponsiveCards(
+          children:
+              running ? [corrections, capability] : [capability, corrections]),
+    ]);
+  }
+
   Widget _scroll(List<Widget> children) => ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: children,
@@ -214,6 +271,23 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
 
   Widget _header() {
     final systems = _snap.byConstellation().keys.toList();
+    // Layar pendek (landscape): statistik + chip dalam satu baris.
+    final compact = MediaQuery.sizeOf(context).height < 500;
+    final chips = [
+      for (final sys in systems)
+        Padding(
+          padding: EdgeInsets.only(right: 6, top: compact ? 0 : 6),
+          child: FilterChip(
+            label: Text(constellationLabel[sys] ?? sys,
+                style: const TextStyle(fontSize: 12)),
+            visualDensity: VisualDensity.compact,
+            selected: _filter.contains(sys),
+            selectedColor: colorOfSystem(sys).withValues(alpha: 0.2),
+            onSelected: (on) =>
+                setState(() => on ? _filter.add(sys) : _filter.remove(sys)),
+          ),
+        ),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Column(
@@ -235,7 +309,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
                   child: Text(
                     'Recording ${_rec.sessionId ?? ''} · ${_rec.epochs} epochs'
                     '${_rec.startedAt == null ? '' : ' · ${_elapsed(_rec.startedAt!)}'}',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
               ]),
@@ -244,32 +319,35 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(_error!,
-                  style: const TextStyle(color: AppTheme.errorColor, fontSize: 13)),
+                  style: const TextStyle(
+                      color: AppTheme.errorColor, fontSize: 13)),
             ),
-          Row(children: [
-            _stat('Used', '${_snap.usedCount}'),
-            _stat('Tracked', '${_snap.trackedCount}'),
-            _stat('Dual-freq', '${_snap.dualFrequencyCount}'),
-          ]),
-          if (systems.isNotEmpty)
+          if (compact)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(children: [
-                for (final sys in systems)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6, top: 6),
-                    child: FilterChip(
-                      label: Text(constellationLabel[sys] ?? sys,
-                          style: const TextStyle(fontSize: 12)),
-                      visualDensity: VisualDensity.compact,
-                      selected: _filter.contains(sys),
-                      selectedColor: colorOfSystem(sys).withValues(alpha: 0.2),
-                      onSelected: (on) => setState(
-                          () => on ? _filter.add(sys) : _filter.remove(sys)),
-                    ),
-                  ),
+                Text(
+                  'Used ${_snap.usedCount} · Tracked ${_snap.trackedCount} · '
+                  'Dual-freq ${_snap.dualFrequencyCount}',
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(width: 12),
+                ...chips,
               ]),
-            ),
+            )
+          else ...[
+            Row(children: [
+              _stat('Used', '${_snap.usedCount}'),
+              _stat('Tracked', '${_snap.trackedCount}'),
+              _stat('Dual-freq', '${_snap.dualFrequencyCount}'),
+            ]),
+            if (systems.isNotEmpty)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: chips),
+              ),
+          ],
         ],
       ),
     );
@@ -284,9 +362,11 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
   Widget _stat(String label, String value) => Expanded(
         child: Column(children: [
           Text(value,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           Text(label,
-              style: const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
+              style:
+                  const TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
         ]),
       );
 
@@ -297,8 +377,10 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
         children: [
           const Text('● used   ○ not used',
               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-          Text('— elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',
-              style: const TextStyle(fontSize: 11, color: AppTheme.warningColor)),
+          Text(
+              '— elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',
+              style:
+                  const TextStyle(fontSize: 11, color: AppTheme.warningColor)),
         ],
       );
 }

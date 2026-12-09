@@ -4,6 +4,7 @@ import '../../services/gps/rtk_solution.dart';
 import '../../services/layer_import/prj_projection.dart' show utmZone;
 import '../../theme/app_theme.dart';
 import '../common/template_parts.dart';
+import 'gnss_style.dart' show ResponsiveCards;
 
 /// Selisih GPST − UTC (detik kabisat sejak 2017).
 const int gpsUtcLeapSeconds = 18;
@@ -56,7 +57,8 @@ Widget _row(String label, String value, {Color? color}) => Padding(
           SizedBox(
             width: 120,
             child: Text(label,
-                style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+                style: const TextStyle(
+                    fontSize: 13, color: AppTheme.textSecondary)),
           ),
           Expanded(
             child: Text(value,
@@ -75,7 +77,9 @@ Widget _card(String title, List<Widget> rows) => TemplateGroupCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+          Text(title,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           const SizedBox(height: 6),
           ...rows,
         ],
@@ -93,7 +97,8 @@ class RtkSolutionPanel extends StatelessWidget {
     final s = solution;
     if (s == null) {
       return _card('Solution', const [
-        Text('No Phone RTK solution yet. Select Phone RTK in Location Provider '
+        Text(
+            'No Phone RTK solution yet. Select Phone RTK in Location Provider '
             'and stand under open sky.',
             style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
       ]);
@@ -109,48 +114,53 @@ class RtkSolutionPanel extends StatelessWidget {
         Container(
           key: const Key('rtkStatus'),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
+          decoration: BoxDecoration(
+              color: color, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
             const Icon(Icons.gps_fixed, color: Colors.white),
             const SizedBox(width: 10),
             Expanded(
               child: Text(label == 'none' ? 'NO SOLUTION' : label.toUpperCase(),
                   style: const TextStyle(
-                      color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800)),
             ),
             if (fixPercent != null)
               Text('${_f(fixPercent!, 0)} % FIX',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700)),
           ]),
         ),
         const SizedBox(height: 12),
-        _card('Position (WGS84)', [
-          _row('Latitude', s.hasPosition ? _f(s.lat, 8) : '—'),
-          _row('Longitude', s.hasPosition ? _f(s.lon, 8) : '—'),
-          _row('Ellipsoid height', s.hasPosition ? '${_f(s.h, 3)} m' : '—'),
-          if (utm != null) ...[
-            _row('UTM zone', utm.label),
-            _row('Easting', '${_f(utm.easting, 3)} m'),
-            _row('Northing', '${_f(utm.northing, 3)} m'),
-          ],
-        ]),
-        const SizedBox(height: 12),
-        _card('Accuracy', [
-          _row('Horizontal (σ)', '${_f(s.horizontalAccuracy, 3)} m', color: color),
-          _row('σ N / E / U', '${_f(s.sdn, 3)} / ${_f(s.sde, 3)} / ${_f(s.sdu, 3)} m'),
-          _row('Ratio (AR)', _f(s.ratio, 1)),
-          _row('Satellites', '${s.ns}'),
-          _row('Correction age', s.age > 0 ? '${_f(s.age, 1)} s' : '—'),
-        ]),
-        const SizedBox(height: 12),
-        _card('DOP', [
-          _row('GDOP / PDOP', '${_f(s.gdop, 1)} / ${_f(s.pdop, 1)}'),
-          _row('HDOP / VDOP', '${_f(s.hdop, 1)} / ${_f(s.vdop, 1)}'),
-        ]),
-        const SizedBox(height: 12),
-        _card('Time', [
-          _row('UTC', t(s.time.toUtc())),
-          _row('GPST', t(gpst)),
+        ResponsiveCards(children: [
+          _card('Position (WGS84)', [
+            _row('Latitude', s.hasPosition ? _f(s.lat, 8) : '—'),
+            _row('Longitude', s.hasPosition ? _f(s.lon, 8) : '—'),
+            _row('Ellipsoid height', s.hasPosition ? '${_f(s.h, 3)} m' : '—'),
+            if (utm != null) ...[
+              _row('UTM zone', utm.label),
+              _row('Easting', '${_f(utm.easting, 3)} m'),
+              _row('Northing', '${_f(utm.northing, 3)} m'),
+            ],
+          ]),
+          _card('Accuracy', [
+            _row('Horizontal (σ)', '${_f(s.horizontalAccuracy, 3)} m',
+                color: color),
+            _row('σ N / E / U',
+                '${_f(s.sdn, 3)} / ${_f(s.sde, 3)} / ${_f(s.sdu, 3)} m'),
+            _row('Ratio (AR)', _f(s.ratio, 1)),
+            _row('Satellites', '${s.ns}'),
+            _row('Correction age', s.age > 0 ? '${_f(s.age, 1)} s' : '—'),
+          ]),
+          _card('DOP', [
+            _row('GDOP / PDOP', '${_f(s.gdop, 1)} / ${_f(s.pdop, 1)}'),
+            _row('HDOP / VDOP', '${_f(s.hdop, 1)} / ${_f(s.vdop, 1)}'),
+          ]),
+          _card('Time', [
+            _row('UTC', t(s.time.toUtc())),
+            _row('GPST', t(gpst)),
+          ]),
         ]),
       ],
     );
@@ -170,14 +180,16 @@ class RtkCorrectionsPanel extends StatelessWidget {
     final s = solution;
     if (noCorrections) {
       return _card('Corrections', const [
-        Text('No NTRIP account set — Phone RTK runs without corrections '
+        Text(
+            'No NTRIP account set — Phone RTK runs without corrections '
             '(autonomous only). Enter your InaCORS account in Location Provider.',
             style: TextStyle(fontSize: 13, color: AppTheme.warningColor)),
       ]);
     }
     if (s == null) {
       return _card('Corrections', const [
-        Text('Correction stream (NTRIP) and base details appear here when '
+        Text(
+            'Correction stream (NTRIP) and base details appear here when '
             'Phone RTK runs.',
             style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
       ]);
@@ -188,44 +200,47 @@ class RtkCorrectionsPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _card('NTRIP', [
-          _row('State', st.toUpperCase(),
-              color: ok ? const Color(0xFF2E7D32) : const Color(0xFFEF6C00)),
-          _row('Mountpoint', s.base?.mountpoint ?? mountpoint ?? '—'),
-          _row('Data rate', '${_f(s.rtcmBps, 0)} bit/s'),
-          _row('Received', '${(s.ntrip.bytes / 1024).toStringAsFixed(1)} kB'),
-          if (s.ntrip.message.isNotEmpty) _row('Message', s.ntrip.message),
-        ]),
-        const SizedBox(height: 12),
-        _card('Base station', [
-          _row('Position',
-              s.base == null ? 'Not received yet (RTCM 1005/1006)' : '${_f(s.base!.lat, 7)}, ${_f(s.base!.lon, 7)}'),
-          if (s.base != null) _row('Height', '${_f(s.base!.h, 3)} m'),
-          _row('Baseline', s.baselineKm > 0 ? '${_f(s.baselineKm, 2)} km' : '—',
-              color: s.baselineKm > 20 ? const Color(0xFFEF6C00) : null),
-          _row('Base satellites', '${s.baseSats.length}'),
-          _row('Common satellites', '${s.nbase}'),
-        ]),
-        if (ok && !s.hasRtcmEphemeris) ...[
-          const SizedBox(height: 12),
-          const TemplateGroupCard(
-            padding: EdgeInsets.all(12),
-            child: Text(
-              'This mountpoint sends no ephemeris (RTCM 1019/1020/1042/1046). '
-              'Phone RTK cannot compute a position without it — choose another '
-              'mountpoint.',
-              style: TextStyle(fontSize: 13, color: AppTheme.errorColor),
+        ResponsiveCards(children: [
+          _card('NTRIP', [
+            _row('State', st.toUpperCase(),
+                color: ok ? const Color(0xFF2E7D32) : const Color(0xFFEF6C00)),
+            _row('Mountpoint', s.base?.mountpoint ?? mountpoint ?? '—'),
+            _row('Data rate', '${_f(s.rtcmBps, 0)} bit/s'),
+            _row('Received', '${(s.ntrip.bytes / 1024).toStringAsFixed(1)} kB'),
+            if (s.ntrip.message.isNotEmpty) _row('Message', s.ntrip.message),
+          ]),
+          _card('Base station', [
+            _row(
+                'Position',
+                s.base == null
+                    ? 'Not received yet (RTCM 1005/1006)'
+                    : '${_f(s.base!.lat, 7)}, ${_f(s.base!.lon, 7)}'),
+            if (s.base != null) _row('Height', '${_f(s.base!.h, 3)} m'),
+            _row('Baseline',
+                s.baselineKm > 0 ? '${_f(s.baselineKm, 2)} km' : '—',
+                color: s.baselineKm > 20 ? const Color(0xFFEF6C00) : null),
+            _row('Base satellites', '${s.baseSats.length}'),
+            _row('Common satellites', '${s.nbase}'),
+          ]),
+          if (ok && !s.hasRtcmEphemeris)
+            const TemplateGroupCard(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'This mountpoint sends no ephemeris (RTCM 1019/1020/1042/1046). '
+                'Phone RTK cannot compute a position without it — choose another '
+                'mountpoint.',
+                style: TextStyle(fontSize: 13, color: AppTheme.errorColor),
+              ),
             ),
-          ),
-        ],
-        const SizedBox(height: 12),
-        _card('RTCM messages', [
-          if (msgs.isEmpty)
-            const Text('None received yet.',
-                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
-          for (final m in msgs)
-            _row('${m.type}', '${_f(m.age, 1)} s ago',
-                color: m.age > 30 ? const Color(0xFFEF6C00) : null),
+          _card('RTCM messages', [
+            if (msgs.isEmpty)
+              const Text('None received yet.',
+                  style:
+                      TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+            for (final m in msgs)
+              _row('${m.type}', '${_f(m.age, 1)} s ago',
+                  color: m.age > 30 ? const Color(0xFFEF6C00) : null),
+          ]),
         ]),
       ],
     );

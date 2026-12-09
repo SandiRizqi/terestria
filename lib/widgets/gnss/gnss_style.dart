@@ -41,3 +41,47 @@ Color colorOfCn0(double cn0) => switch (cn0Level(cn0)) {
 /// Elevation mask bawaan (derajat) — garis di skyplot; RTKLIB memakai nilai
 /// yang sama di Fase 2.
 const double defaultElevationMaskDeg = 15;
+
+/// Lebar minimum (dp) untuk tata letak dua kolom (tablet / landscape).
+const double gnssTwoColumnWidth = 600;
+
+/// Kartu-kartu GNSS: satu kolom di HP portrait, dua kolom bila lebar
+/// ≥ [gnssTwoColumnWidth]. Urutan dibagi bergantian kiri/kanan.
+class ResponsiveCards extends StatelessWidget {
+  final List<Widget> children;
+  final double gap;
+  const ResponsiveCards({super.key, required this.children, this.gap = 12});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      List<Widget> spaced(List<Widget> ws) => [
+            for (var i = 0; i < ws.length; i++) ...[
+              if (i > 0) SizedBox(height: gap),
+              ws[i],
+            ]
+          ];
+      if (c.maxWidth < gnssTwoColumnWidth || children.length < 2) {
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: spaced(children));
+      }
+      final left = [for (var i = 0; i < children.length; i += 2) children[i]];
+      final right = [for (var i = 1; i < children.length; i += 2) children[i]];
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: spaced(left))),
+          SizedBox(width: gap),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: spaced(right))),
+        ],
+      );
+    });
+  }
+}
