@@ -138,7 +138,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Depends: G2
   - Files: `lib/screens/project/project_detail_screen.dart`, `lib/widgets/geo_data_list_item.dart`, `lib/services/storage_service.dart`, tests
 
-- [ ] **G4 Peta per area layar**
+- [x] **G4 Peta per area layar** — ✅ `ViewportRecords`: indeks semua record tanpa titik + record penuh yang kotak batasnya beririsan dengan layar (+50% tiap sisi); geser di dalam area termuat tidak membaca DB; permintaan lama yang selesai belakangan diabaikan. Collect memuat ulang setelah peta berhenti 200 ms, navigasi 300 ms; simpan/edit memanggil ulang indeks sehingga record baru langsung tampil. Cek duplikat tetap memakai semua record. `getGeoDataByIds` per 500 id. 6 test viewport + 1 test DB.
   - Acceptance: collect dan navigasi memuat record yang kotak batasnya beririsan dengan area layar
     (+margin), memuat ulang saat peta berhenti digeser; record baru/diubah langsung tampil.
   - Depends: G2

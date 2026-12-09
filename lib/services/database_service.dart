@@ -588,6 +588,25 @@ class DatabaseService {
         .withoutPoints(GeometryStats.fromColumns(row));
   }
 
+  /// Record penuh untuk [ids] (peta per area layar, tasks/spec-locimap-port.md
+  /// P4). Id yang tidak ada atau tak terbaca dilewati; urutan tidak dijamin.
+  Future<List<GeoData>> getGeoDataByIds(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    final rows = await (await database).transaction((txn) async {
+      final store = GeoDataStore(txn);
+      final out = <Map<String, dynamic>>[];
+      for (var start = 0; start < ids.length; start += 500) {
+        final chunk = ids.sublist(
+            start, start + 500 < ids.length ? start + 500 : ids.length);
+        out.addAll(await store.full(
+            where: 'id IN (${List.filled(chunk.length, '?').join(', ')})',
+            whereArgs: chunk));
+      }
+      return out;
+    });
+    return _mapRows(rows, geoDataFromRow, 'geo data');
+  }
+
   Future<GeoData?> getGeoDataById(String id) async {
     final maps = await _queryGeoDataRows(
       where: 'id = ?',

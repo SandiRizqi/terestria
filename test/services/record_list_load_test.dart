@@ -92,4 +92,17 @@ void main() {
     expect(jsonEncode(listed['line']!.geometryStats.toColumns()),
         jsonEncode(line.geometryStats.toColumns()));
   });
+
+  test('full records by id, across more ids than one SQL statement allows', () async {
+    for (var i = 0; i < 620; i++) {
+      await service.saveGeoData(testRecord('g$i', points: 2));
+    }
+    final ids = [for (var i = 0; i < 620; i++) 'g$i', 'missing'];
+
+    final full = await service.getGeoDataByIds(ids);
+
+    expect(full.map((g) => g.id).toSet(), ids.toSet()..remove('missing'));
+    expect(full.every((g) => g.points.length == 2), isTrue);
+    expect(await service.getGeoDataByIds(const []), isEmpty);
+  });
 }

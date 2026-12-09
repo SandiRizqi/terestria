@@ -30,6 +30,7 @@ import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/project_feature_layers.dart';
 import '../../widgets/map/layer_label_marker.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
+import '../../services/map/viewport_records.dart';
 import '../../theme/app_theme.dart';
 import '../basemap/basemap_selector_sheet.dart';
 import '../data_collection/widgets/user_location_marker.dart';
@@ -87,6 +88,10 @@ class _NavigationScreenState extends State<NavigationScreen>
   List<Project> _projects       = [];
   Project?      _selectedProject;
   List<GeoData> _projectData    = [];
+  // Record penuh di sekitar area layar saja (tasks/spec-locimap-port.md P4).
+  late final _projectRecords =
+      ViewportRecords(loadFull: _databaseService.getGeoDataByIds);
+  Timer? _projectRecordsDebounce;
 
   // ─── Routing ───────────────────────────────────────────────────────────────
   RouteResult?       _routeResult;
@@ -174,6 +179,7 @@ class _NavigationScreenState extends State<NavigationScreen>
 
   @override
   void dispose() {
+    _projectRecordsDebounce?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _pdfOverlay
       ..removeListener(_onPdfOverlayChanged)
@@ -538,8 +544,27 @@ class _NavigationScreenState extends State<NavigationScreen>
   Future<void> _selectProject(Project? project) async {
     setState(() { _selectedProject = project; _projectData = []; });
     if (project == null) return;
-    final data = await _databaseService.loadGeoData(project.id);
-    if (mounted) setState(() => _projectData = data);
+    final load = await _databaseService.loadGeoDataListChecked(project.id);
+    if (!mounted || _selectedProject != project) return;
+    _projectRecords.setIndex(load.records);
+    await _showProjectRecords();
+  }
+
+  /// Muat record project yang terpilih di sekitar area layar.
+  Future<void> _showProjectRecords() async {
+    final project = _selectedProject;
+    if (project == null) return;
+    final LatLngBounds viewport;
+    try {
+      viewport = _mapController.camera.visibleBounds;
+    } catch (_) {
+      return;
+    }
+    if (await _projectRecords.show(viewport) &&
+        mounted &&
+        _selectedProject == project) {
+      setState(() => _projectData = _projectRecords.records);
+    }
   }
 
   void _showProjectSelectorSheet() {
@@ -570,6 +595,10 @@ class _NavigationScreenState extends State<NavigationScreen>
         onTap:         (pos, latlng) { handleMapToolsTap(latlng); },
         onLongPress:   _onMapLongPress,
         onPositionChanged: (pos, hasGesture) {
+          // Peta berhenti bergerak → muat record di area layar.
+          _projectRecordsDebounce?.cancel();
+          _projectRecordsDebounce =
+              Timer(const Duration(milliseconds: 300), _showProjectRecords);
           final c = pos.center;
           if (_centerCoordinates.latitude  != c.latitude ||
               _centerCoordinates.longitude != c.longitude) {

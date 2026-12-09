@@ -63,6 +63,7 @@ import '../../widgets/collection/accuracy_summary.dart';
 import '../../services/project_rules.dart';
 import '../../widgets/map/feature_pick_sheet.dart';
 import '../../widgets/map/project_feature_layers.dart';
+import '../../services/map/viewport_records.dart';
 import '../../widgets/style/feature_style_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -185,7 +186,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   // cukup cek status permission langsung (Opsi C)
 
   // Existing data from project
+  // Record penuh di sekitar area layar saja (tasks/spec-locimap-port.md P4).
+  // Semua record project, tanpa titik, ada di [_records.index] dan dipakai
+  // cek duplikat.
   List<GeoData> _existingData = [];
+  late final _records =
+      ViewportRecords(loadFull: _storageService.getGeoDataByIds);
   String? _currentUsername;
 
   // P0+P1: Cached layers — computed once after data load, not on every build
@@ -1018,9 +1024,30 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   Future<void> _loadExistingData() async {
     try {
-      final data = await _storageService.loadGeoData(widget.project.id);
+      final load =
+          await _storageService.loadGeoDataListChecked(widget.project.id);
       if (!mounted) return;
-      setState(() => _existingData = data);
+      _records.setIndex(load.records);
+      await _showRecordsOnScreen();
+    } catch (e, st) {
+      if (!mounted) return;
+      showErrorFeedback(context, 'Could not load the saved records',
+          error: e, stack: st, tag: 'COLLECT');
+    }
+  }
+
+  /// Muat record penuh di sekitar area layar. Peta belum siap → dipanggil lagi
+  /// dari `onMapReady`.
+  Future<void> _showRecordsOnScreen() async {
+    final LatLngBounds viewport;
+    try {
+      viewport = _mapController.camera.visibleBounds;
+    } catch (_) {
+      return;
+    }
+    try {
+      if (!await _records.show(viewport) || !mounted) return;
+      setState(() => _existingData = _records.records);
       _buildMarkerCache(); // P0+P1: build cache setelah data loaded
     } catch (e, st) {
       if (!mounted) return;
@@ -2295,7 +2322,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // Kombinasi unik: record lokal lain dengan kunci sama → diblokir (pesan
     // sama dengan server).
     if (findDuplicate(widget.project, _formData,
-            _existingData.map(GeoDataAttributes.of)) !=
+            _records.index.map(GeoDataAttributes.of)) !=
         null) {
       showInfoFeedback(context, duplicateMessage(widget.project, _formData),
           warning: true, duration: const Duration(seconds: 5));
@@ -3597,8 +3624,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     initialZoom: _mapStart().zoom,
                     // Peta yang langsung terbuka di titik awal tidak memanggil
                     // onPositionChanged, jadi badge disinkronkan di sini.
-                    onMapReady: () =>
-                        _centerNotifier.value = _mapController.camera.center,
+                    onMapReady: () {
+                      _centerNotifier.value = _mapController.camera.center;
+                      _showRecordsOnScreen();
+                    },
                     onTap: (pos, latlng) {
                       // Alat ukur menyita tap saat aktif; jika tidak, perilaku lama.
                       if (handleMapToolsTap(latlng)) return;
@@ -3627,7 +3656,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                       _cullingDebounce?.cancel();
                       _cullingDebounce = Timer(
                         const Duration(milliseconds: 200),
-                        _updateVisibleLayers,
+                        () {
+                          _updateVisibleLayers();
+                          _showRecordsOnScreen();
+                        },
                       );
                     },
                   ),

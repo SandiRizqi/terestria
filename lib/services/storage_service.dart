@@ -105,6 +105,10 @@ class StorageService {
   Future<GeoDataLoad> loadGeoDataListChecked(String projectId) =>
       _db.loadGeoDataListChecked(projectId);
 
+  /// Record penuh untuk [ids] (peta per area layar).
+  Future<List<GeoData>> getGeoDataByIds(List<String> ids) =>
+      _db.getGeoDataByIds(ids);
+
   /// Get a single geo data by ID
   Future<GeoData?> getGeoDataById(String geoDataId) async {
     return await _db.getGeoDataById(geoDataId);
