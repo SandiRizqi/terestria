@@ -14,7 +14,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Verify: test unit (nilai referensi NOAA WMM, 359°→1°, ambang kalibrasi/gangguan); `flutter build apk --debug`.
   - Files: `lib/services/compass/{heading_source,motion_source,wmm,wmm2025_cof,tilt,barometric_altitude,compass_status}.dart`, `lib/utils/angles.dart`, `pubspec.yaml`, `ios/Runner/Info.plist`, `test/compass/*`
 
-- [ ] **C2 Controller, posisi, format, prefs**
+- [x] **C2 Controller, posisi, format, prefs** — ✅ `FixSource {phone, emlid, phoneRtk}` + label, `rtkSourceFor(provider)`, `PositionFix.fromRtk` membawa `fixQuality`; `PositionSource.rtk()` mengikuti provider aktif. UTM memakai `toUtm` LociMap (sudah diuji, memberi band huruf) — tidak lewat `prj_projection.dart`. Test layar status/utara pindah ke C3.
   - Acceptance: `CompassController` + `CompassState` (heading magnetik/sejati, akurasi, status, tilt,
     tekanan, ketinggian); `PositionReadout` dari Phone RTK / Emlid / Phone GPS dengan aturan NA;
     `coordinate_formats` Decimal/DM/DMS/UTM (UTM via `prj_projection.dart`); `CompassPrefs`.
