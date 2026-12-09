@@ -10,6 +10,7 @@ import '../models/notification_model.dart';
 import '../models/sync_conflict.dart';
 import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
+import 'geo_data_store.dart';
 import 'large_column_reader.dart';
 import '../utils/unreadable_records.dart';
 import 'tracking/session_repository.dart';
@@ -22,25 +23,10 @@ class DatabaseResetInProgress implements Exception {
       'DatabaseResetInProgress: the local database is being cleared (logout)';
 }
 
-/// Batas id per pernyataan `IN (...)` — di bawah batas parameter SQLite lama
-/// (999).
-const _deleteChunk = 500;
-
 /// Hapus record [ids] dan konflik sync-nya lewat [db] (panggil di dalam
 /// transaksi). Mengembalikan jumlah record yang terhapus.
-Future<int> deleteGeoDataRows(DatabaseExecutor db, List<String> ids) async {
-  var deleted = 0;
-  for (var start = 0; start < ids.length; start += _deleteChunk) {
-    final chunk = ids.sublist(start,
-        start + _deleteChunk < ids.length ? start + _deleteChunk : ids.length);
-    final marks = List.filled(chunk.length, '?').join(', ');
-    deleted += await db.delete('geo_data',
-        where: 'id IN ($marks)', whereArgs: chunk);
-    await db.delete('sync_conflicts',
-        where: 'geoDataId IN ($marks)', whereArgs: chunk);
-  }
-  return deleted;
-}
+Future<int> deleteGeoDataRows(DatabaseExecutor db, List<String> ids) =>
+    GeoDataStore(db).deleteIds(ids);
 
 class DatabaseService {
   static final DatabaseService _instance = DatabaseService._internal();
@@ -387,11 +373,7 @@ class DatabaseService {
     );
     
     // Manually delete geo_data (in case CASCADE doesn't work on some devices)
-    await db.delete(
-      'geo_data',
-      where: 'projectId = ?',
-      whereArgs: [projectId],
-    );
+    await GeoDataStore(db).deleteProject(projectId);
   }
 
   Future<void> updateProjectSyncStatus(String projectId, bool isSynced, {DateTime? syncedAt}) async {
@@ -431,12 +413,7 @@ class DatabaseService {
   // ==================== GEO DATA OPERATIONS ====================
 
   Future<void> saveGeoData(GeoData geoData) async {
-    final db = await database;
-    await db.insert(
-      'geo_data',
-      geoDataToRow(geoData),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await GeoDataStore(await database).put(geoData);
   }
 
   /// Tulis [geoData] HANYA bila record di DB masih ber-`updatedAt`
@@ -447,39 +424,21 @@ class DatabaseService {
     GeoData geoData, {
     required DateTime expectedUpdatedAt,
   }) async {
-    final db = await database;
-    final row = geoDataToRow(geoData)..remove('id');
-    final count = await db.update(
-      'geo_data',
-      row,
-      where: 'id = ? AND updatedAt = ?',
-      whereArgs: [geoData.id, expectedUpdatedAt.millisecondsSinceEpoch],
-    );
-    return count > 0;
+    return GeoDataStore(await database)
+        .putIfUnchanged(geoData, expectedUpdatedAt: expectedUpdatedAt);
   }
 
   /// Catat versi server record [id] saja (tanpa menyentuh isi/updatedAt) —
   /// dipakai bila record diedit selama upload: push tetap memajukan versi
   /// server, jadi versi lokal harus ikut agar push berikutnya tak konflik.
   Future<void> setGeoDataServerVersion(String id, DateTime? version) async {
-    final db = await database;
-    await db.update(
-      'geo_data',
-      {'serverUpdatedAt': version?.microsecondsSinceEpoch},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await GeoDataStore(await database)
+        .update(id, {'serverUpdatedAt': version?.microsecondsSinceEpoch});
   }
 
   /// Alasan push terakhir gagal untuk record [id] (null = kosongkan).
   Future<void> setGeoDataSyncError(String id, String? message) async {
-    final db = await database;
-    await db.update(
-      'geo_data',
-      {'lastSyncError': message},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await GeoDataStore(await database).update(id, {'lastSyncError': message});
   }
 
   /// Baris SQLite untuk [geoData]. `collectedBy` kosong disimpan sebagai ''
@@ -504,7 +463,7 @@ class DatabaseService {
             : jsonEncode(featureStyleToJson(geoData.style)),
       };
 
-  /// Baris `geo_data` lewat [readLargeColumnRows]: kolom `points` besar
+  /// Baris record lengkap lewat [GeoDataStore.full]: kolom `points` besar
   /// (tracking panjang) dibaca bertahap agar tidak melewati batas CursorWindow
   /// Android, atomik dalam satu transaction; kolom lain dari PRAGMA.
   Future<List<Map<String, dynamic>>> _queryGeoDataRows({
@@ -513,13 +472,8 @@ class DatabaseService {
     String? orderBy,
     int? limit,
   }) async =>
-      readLargeColumnRows(await database,
-          table: 'geo_data',
-          column: 'points',
-          where: where,
-          whereArgs: whereArgs,
-          orderBy: orderBy,
-          limit: limit);
+      GeoDataStore(await database).full(
+          where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
 
   /// Baris `sync_conflicts`: `serverJson` adalah salinan penuh record server,
   /// jadi konflik pada record tracking besar juga besar.
@@ -541,13 +495,11 @@ class DatabaseService {
   /// Atribut record tanpa kolom `points` (cek duplikat, "pending sync").
   Future<List<GeoDataAttributes>> loadGeoDataAttributes(
       {String? projectId, bool unsyncedOnly = false}) async {
-    final db = await database;
     final where = <String>[
       if (projectId != null) 'projectId = ?',
       if (unsyncedOnly) 'isSynced = 0',
     ];
-    final rows = await db.query(
-      'geo_data',
+    final rows = await GeoDataStore(await database).attributes(
       columns: const ['id', 'projectId', 'formData', 'isSynced'],
       where: where.isEmpty ? null : where.join(' AND '),
       whereArgs: projectId == null ? null : [projectId],
@@ -583,14 +535,7 @@ class DatabaseService {
   }
 
   Future<void> deleteGeoData(String geoDataId) async {
-    final db = await database;
-    await db.delete(
-      'geo_data',
-      where: 'id = ?',
-      whereArgs: [geoDataId],
-    );
-    await db.delete('sync_conflicts',
-        where: 'geoDataId = ?', whereArgs: [geoDataId]);
+    await GeoDataStore(await database).deleteIds([geoDataId]);
   }
 
   /// Hapus banyak record sekaligus dalam satu transaksi: gagal di tengah →
@@ -656,17 +601,11 @@ class DatabaseService {
       );
 
   Future<void> updateGeoDataSyncStatus(String geoDataId, bool isSynced, {DateTime? syncedAt}) async {
-    final db = await database;
-    await db.update(
-      'geo_data',
-      {
-        'isSynced': isSynced ? 1 : 0,
-        'syncedAt': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
-        'updatedAt': DateTime.now().millisecondsSinceEpoch,
-      },
-      where: 'id = ?',
-      whereArgs: [geoDataId],
-    );
+    await GeoDataStore(await database).update(geoDataId, {
+      'isSynced': isSynced ? 1 : 0,
+      'syncedAt': (syncedAt ?? DateTime.now()).millisecondsSinceEpoch,
+      'updatedAt': DateTime.now().millisecondsSinceEpoch,
+    });
   }
 
   Future<List<GeoData>> getUnsyncedGeoData({String? projectId}) async {
@@ -708,43 +647,21 @@ class DatabaseService {
   }
 
   Future<int> getGeoDataCount(String projectId) async {
-    final db = await database;
-    final result = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM geo_data WHERE projectId = ?',
-      [projectId],
-    );
-    return Sqflite.firstIntValue(result) ?? 0;
+    return GeoDataStore(await database)
+        .count(where: 'projectId = ?', whereArgs: [projectId]);
   }
 
   Future<int> getUnsyncedGeoDataCount({String? projectId}) async {
-    final db = await database;
-    
-    String query = 'SELECT COUNT(*) as count FROM geo_data WHERE isSynced = ?';
-    List<dynamic> args = [0];
-    
-    if (projectId != null) {
-      query += ' AND projectId = ?';
-      args.add(projectId);
-    }
-    
-    final result = await db.rawQuery(query, args);
-    return Sqflite.firstIntValue(result) ?? 0;
+    return GeoDataStore(await database).count(
+      where: projectId == null ? 'isSynced = 0' : 'isSynced = 0 AND projectId = ?',
+      whereArgs: projectId == null ? null : [projectId],
+    );
   }
 
   /// Ringkasan record semua project (jumlah, belum ter-upload, gagal push,
   /// terbaru) dalam satu query — untuk daftar project.
   Future<Map<String, ProjectDataStats>> getProjectDataStats() async {
-    final db = await database;
-    final rows = await db.rawQuery('''
-      SELECT projectId,
-             COUNT(*) AS total,
-             SUM(CASE WHEN isSynced = 0 THEN 1 ELSE 0 END) AS unsynced,
-             SUM(CASE WHEN isSynced = 0 AND lastSyncError IS NOT NULL
-                       AND lastSyncError != '' THEN 1 ELSE 0 END) AS failed,
-             MAX(updatedAt) AS lastUpdated
-      FROM geo_data
-      GROUP BY projectId
-    ''');
+    final rows = await GeoDataStore(await database).projectStats();
     return projectDataStatsFromRows(rows);
   }
 
@@ -766,7 +683,7 @@ class DatabaseService {
 
   Future<void> clearAllData() async {
     final db = await database;
-    await db.delete('geo_data');
+    await GeoDataStore(db).clearAll();
     await db.delete('projects');
   }
 

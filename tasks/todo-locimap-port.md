@@ -113,7 +113,7 @@ Verifikasi umum tiap task: `flutter test` hijau, `flutter analyze` ≤ 399 issue
   - Verify: test contoh simpan/baca `GeoData` di SQLite sungguhan.
   - Files: `pubspec.yaml`, `test/support/sqlite_db.dart`, `lib/services/database_service.dart` (hook test bila perlu)
 
-- [ ] **G1 Satu pintu GeoDataStore (skema v8)**
+- [x] **G1 Satu pintu GeoDataStore (skema v8)** — ✅ `lib/services/geo_data_store.dart` (`put`, `putIfUnchanged`, `update`, `deleteIds`, `deleteProject`, `clearAll`, `count`, `attributes`, `full`, `projectStats`); `DatabaseService` dan `deleteGeoDataRows` memanggilnya. Test perilaku di SQLite sungguhan (`geo_data_store_test`) lolos sebelum dan sesudah pemindahan; test penjaga `geo_data_store_guard_test`.
   - Acceptance: semua SQL `geo_data` pindah ke `GeoDataStore` (`put`, `putIfUnchanged`, `deleteIds`,
     `deleteProject`, `clearAll`, `full`, `attributes`); `DatabaseService` memanggilnya; perilaku sama.
     Test penjaga: `'geo_data'` di `lib/` hanya di pintu dan migrasi.
