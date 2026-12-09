@@ -402,7 +402,14 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
         return;
       }
       try {
-        await card?.save();
+        await card?.save(validateAuth: true);
+      } on NtripException catch (e) {
+        // Auth gagal sudah ditampilkan SnackBar di save()
+        // Hanya perlu log dan return
+        logWarn('NTRIP auth failed: ${e.message}', tag: 'GPS');
+        if (!mounted) return;
+        _showError('Auth InaCORS gagal: ${e.message}');
+        return;
       } catch (e) {
         _showError(loggedErrorMessage('Could not save the caster', e, tag: 'GPS'));
         return;

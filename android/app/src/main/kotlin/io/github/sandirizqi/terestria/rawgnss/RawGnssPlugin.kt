@@ -114,6 +114,10 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             }
             "rtkRunning" -> result.success(mapOf("running" to rtk.isRunning))
             "developerSettings" -> result.success(developerSettings())
+            "setForceFullGnss" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                result.success(setForceFullGnss(enabled))
+            }
             "openSettings" -> result.success(
                 mapOf("opened" to openSettings(call.argument<String>("screen") ?: "developer")))
             "secureWrite", "secureRead", "secureDelete" -> {
@@ -176,6 +180,22 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
         } catch (_: Throwable) {
         }
         return out
+    }
+
+    /** Set "Force full GNSS measurements" (requires WRITE_SETTINGS permission). */
+    private fun setForceFullGnss(enabled: Boolean): Map<String, Any> {
+        val cr = context.contentResolver
+        return try {
+            val currentValue = Settings.Global.getString(cr, "enable_gnss_raw_meas_full_tracking")
+            Settings.Global.putString(cr, "enable_gnss_raw_meas_full_tracking", if (enabled) "1" else "0")
+            // Verify the change
+            val newValue = Settings.Global.getString(cr, "enable_gnss_raw_meas_full_tracking")
+            mapOf("success" to true, "was" to (currentValue == "1"), "now" to (newValue == "1"))
+        } catch (e: SecurityException) {
+            mapOf("success" to false, "error" to "WRITE_SETTINGS permission not granted")
+        } catch (e: Throwable) {
+            mapOf("success" to false, "error" to e.message)
+        }
     }
 
     /** Buka layar Developer options / About phone; cadangan: Settings utama. */

@@ -59,7 +59,9 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
             style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
           ),
           const SizedBox(height: 12),
-          const ForceFullGnssCard(),
+          ForceFullGnssCard(
+            setForceFullGnss: RawGnssService.instance.setForceFullGnss,
+          ),
           if (c != null) ...[
             _Verdict(c.eligibility),
             const SizedBox(height: 12),

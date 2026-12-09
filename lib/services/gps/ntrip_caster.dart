@@ -113,10 +113,12 @@ MountpointChoice? resolveMountpoint(
     final m = table.where((m) => m.name == locked).firstOrNull;
     if (m == null) {
       return MountpointChoice(
-          NtripMountpoint(name: locked, lat: lat, lon: lon), 0, false, false);
+          NtripMountpoint(name: locked, lat: lat, lon: lon), 0, false, false, noEphemeris: false);
     }
     final d = distanceKm(lat, lon, m.lat, m.lon);
-    return MountpointChoice(m, d, m.isNetwork, !m.isNetwork && d > farBaseKm);
+    final tooFar = !m.isNetwork && d > farBaseKm;
+    final noEphemeris = !m.hasEphemeris;
+    return MountpointChoice(m, d, m.isNetwork, tooFar, noEphemeris: noEphemeris);
   }
   return chooseMountpoint(table, lat, lon, current: current, capturing: capturing);
 }

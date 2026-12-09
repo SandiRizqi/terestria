@@ -229,7 +229,12 @@ class PhoneRtkController {
         _table = (await _casters.refreshSourcetable(p)).mountpoints;
       } on NtripException catch (e) {
         if (e.code == 'unauthorized') rethrow;
-        logWarn('Sourcetable refresh failed: ${e.code}', tag: 'RTK');
+        logWarn('Sourcetable refresh failed: ${e.code} - ${e.message}', tag: 'RTK');
+        // Jika refresh gagal, gunakan cached table yang ada atau empty
+        _table = const [];
+      } catch (e) {
+        logWarn('Sourcetable refresh error: $e', tag: 'RTK');
+        _table = const [];
       }
     }
     return resolveMountpoint(p, _table, seed.latitude, seed.longitude,

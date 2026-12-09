@@ -18,6 +18,9 @@ class NtripMountpoint {
   /// 0 = stasiun tunggal, 1 = jaringan (VRS/MAX/iMAX).
   final int solution;
 
+  /// Mountpoint mengirim ephemeris (RTCM 1019/1020/1042/1044/1046).
+  final bool hasEphemeris;
+
   const NtripMountpoint({
     required this.name,
     this.identifier = '',
@@ -29,6 +32,7 @@ class NtripMountpoint {
     required this.lon,
     this.needsNmea = false,
     this.solution = 0,
+    this.hasEphemeris = false,
   });
 
   bool get isRtcm3 => format.toUpperCase().replaceAll(' ', '').startsWith('RTCM3');
@@ -49,10 +53,16 @@ class NtripMountpoint {
     final lat = double.tryParse(f[9].trim());
     final lon = double.tryParse(f[10].trim());
     if (f[1].trim().isEmpty || lat == null || lon == null) return null;
+
+    // Cek apakah mountpoint mengirim ephemeris (RTCM 1019/1020/1042/1044/1046)
+    // Format field (index 3): "RTCM 3", "RTCM 3 (1005/1019)", dll
+    final format = f[3].trim();
+    final hasEphemeris = _checkEphemerisInFormat(format);
+
     return NtripMountpoint(
       name: f[1].trim(),
       identifier: f[2].trim(),
-      format: f[3].trim(),
+      format: format,
       navSystem: f[6].trim(),
       network: f[7].trim(),
       country: f[8].trim(),
@@ -61,7 +71,18 @@ class NtripMountpoint {
       lon: lon > 180 ? lon - 360 : lon,
       needsNmea: f[11].trim() == '1',
       solution: int.tryParse(f[12].trim()) ?? 0,
+      hasEphemeris: hasEphemeris,
     );
+  }
+
+  /// Cek apakah format mengandung ephemeris info
+  static bool _checkEphemerisInFormat(String format) {
+    final f = format.toUpperCase();
+    // Jika ada "NONE" atau "BASE" kemungkinan tidak kirim ephemeris
+    if (f.contains('NONE') || f.contains('BASE')) return false;
+    // Jika format RTCM 3 dan tidak ada indikasi tanpa ephemeris, asumsi ada
+    if (f.startsWith('RTCM 3')) return true;
+    return false;
   }
 }
 
@@ -106,7 +127,14 @@ class MountpointChoice {
 
   /// Stasiun tunggal > [farBaseKm]: akurasi HP turun.
   final bool tooFar;
-  const MountpointChoice(this.mountpoint, this.distanceKm, this.isNetwork, this.tooFar);
+
+  /// Mountpoint tidak mengirim ephemeris (RTCM 1019/1020/1042/1044/1046).
+  final bool noEphemeris;
+
+  const MountpointChoice(
+      this.mountpoint, this.distanceKm, this.isNetwork, this.tooFar, {
+      this.noEphemeris = false,
+    });
 }
 
 /// Jaringan dianggap mencakup lokasi bila titik acuannya ≤ ini.
@@ -132,7 +160,9 @@ MountpointChoice? chooseMountpoint(
   if (rtcm.isEmpty) return null;
   MountpointChoice choice(NtripMountpoint m) {
     final d = distanceKm(lat, lon, m.lat, m.lon);
-    return MountpointChoice(m, d, m.isNetwork, !m.isNetwork && d > farBaseKm);
+    final tooFar = !m.isNetwork && d > farBaseKm;
+    final noEphemeris = !m.hasEphemeris;
+    return MountpointChoice(m, d, m.isNetwork, tooFar, noEphemeris: noEphemeris);
   }
 
   final scored = rtcm.map(choice).toList()

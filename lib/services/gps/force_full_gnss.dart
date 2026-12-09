@@ -49,6 +49,9 @@ class ForceFullGnssGuide {
   /// Status setelan tidak bisa dibaca; user diminta memeriksa sendiri.
   final bool unknown;
 
+  /// Status Force Full GNSS (untuk toggle di UI)
+  final bool? forceFullGnss;
+
   const ForceFullGnssGuide({
     required this.title,
     required this.why,
@@ -56,6 +59,7 @@ class ForceFullGnssGuide {
     required this.action,
     required this.required,
     required this.unknown,
+    this.forceFullGnss,
   });
 
   String get actionLabel => action == GuideAction.openAboutPhone
@@ -97,6 +101,7 @@ ForceFullGnssGuide? forceFullGnssGuide(DeveloperGnssStatus status,
       action: GuideAction.openAboutPhone,
       required: required,
       unknown: false,
+      forceFullGnss: status.forceFullGnss,
     );
   }
   if (status.forceFullGnss == true) return null;
@@ -116,5 +121,6 @@ ForceFullGnssGuide? forceFullGnssGuide(DeveloperGnssStatus status,
     action: GuideAction.openDeveloperOptions,
     required: required,
     unknown: unknown,
+    forceFullGnss: status.forceFullGnss,
   );
 }

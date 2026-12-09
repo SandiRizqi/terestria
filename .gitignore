@@ -58,3 +58,4 @@ app.*.map.json
 
 /tasks/
 docs/*
+/bugs/

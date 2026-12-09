@@ -132,6 +132,13 @@ class RawGnssService {
     );
   }
 
+  /// Set "Force full GNSS measurements". Perlu izin WRITE_SETTINGS.
+  /// Mengembalikan {success: bool, was: bool?, now: bool, error?: String}.
+  Future<Map<dynamic, dynamic>?> setForceFullGnss(bool enabled) async {
+    if (!_isAndroid) return null;
+    return await invokeMap('setForceFullGnss', {'enabled': enabled});
+  }
+
   /// Buka layar Settings untuk [action]. False bila tidak ada yang terbuka.
   Future<bool> openSettings(GuideAction action) async {
     if (!_isAndroid) return false;
