@@ -190,11 +190,21 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             Settings.Global.putString(cr, "enable_gnss_raw_meas_full_tracking", if (enabled) "1" else "0")
             // Verify the change
             val newValue = Settings.Global.getString(cr, "enable_gnss_raw_meas_full_tracking")
-            mapOf("success" to true, "was" to (currentValue == "1"), "now" to (newValue == "1"))
+            mapOf(
+                "success" to true as Any,
+                "was" to (currentValue == "1") as Any,
+                "now" to (newValue == "1") as Any
+            )
         } catch (e: SecurityException) {
-            mapOf("success" to false, "error" to "WRITE_SETTINGS permission not granted")
+            mapOf(
+                "success" to false as Any,
+                "error" to "WRITE_SETTINGS permission not granted" as Any
+            )
         } catch (e: Throwable) {
-            mapOf("success" to false, "error" to e.message)
+            mapOf(
+                "success" to false as Any,
+                "error" to e.message as Any
+            )
         }
     }
 
