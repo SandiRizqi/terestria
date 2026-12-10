@@ -330,6 +330,24 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
                 Text(_error!,
                     style: const TextStyle(color: AppTheme.errorColor, fontSize: 12)),
               ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _refreshing || _checking ? null : () async {
+                        try {
+                          await save(validateAuth: true);
+                        } catch (e) {
+                          // Error sudah ditampilkan oleh save()
+                        }
+                      },
+                      icon: const Icon(Icons.save),
+                      label: const Text('Save NTRIP Credentials'),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
