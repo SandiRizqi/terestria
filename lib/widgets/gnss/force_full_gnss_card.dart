@@ -211,7 +211,6 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
                     value: g.forceFullGnss ?? false,
                     onChanged: _isToggleLoading ? null : _toggleForceFullGnss,
                     activeColor: color,
-                    disabledColor: AppTheme.textSecondary,
                   ),
                 ),
               ],
