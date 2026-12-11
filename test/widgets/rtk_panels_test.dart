@@ -126,6 +126,19 @@ void main() {
       expect(b.single.text, contains('82 m away'));
       expect(b.single.text, contains('Using phone GPS'));
     });
+    test('GPS HP lebih akurat → disebut dengan kedua angkanya', () {
+      final s = RtkSolution(
+          time: now, q: 4, lat: -6, lon: 106, h: 0, sdn: 4, sde: 4,
+          phone: const PhonePosition(-6, 106, 3.8),
+          ntrip: const NtripStatus('streaming', 1, ''));
+      final b = phoneRtkBannersFor(
+          running(s).withSolution(s, now, phoneBetter: true),
+          required: FixQuality.any,
+          now: now);
+      expect(b.single.text, contains('3.8 m'));
+      expect(b.single.text, contains('5.7 m'));
+      expect(b.single.text, contains('Using phone GPS'));
+    });
     test('FLOAT saat syarat FIX → banner merah', () {
       final b = phoneRtkBannersFor(running(sol(q: 2)), required: FixQuality.fix, now: now);
       expect(b.single.text, contains('FLOAT'));

@@ -41,6 +41,10 @@ import '../../services/gps/phone_rtk_controller.dart';
         text: 'RTK unreliable',
         color: Colors.red.shade700
       ),
+    PhoneRtkState.running when st.phoneBetter => (
+        text: 'Using phone GPS',
+        color: Colors.blue
+      ),
     PhoneRtkState.running => (text: 'RTK waiting…', color: waiting),
   };
 }

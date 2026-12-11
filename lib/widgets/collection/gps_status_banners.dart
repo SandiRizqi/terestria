@@ -172,6 +172,15 @@ List<GpsBanner> phoneRtkBannersFor(
               : 'No Phone RTK position for $age s — using phone GPS')
     ];
   }
+  if (st.phoneBetter) {
+    return [
+      GpsBanner(blue, Icons.smartphone,
+          'The phone\'s own GPS is more accurate right now '
+          '(±${last.phone?.accuracy.toStringAsFixed(1) ?? '?'} m, Phone RTK '
+          '${last.qualityLabel.toUpperCase()} '
+          '±${last.horizontalAccuracy.toStringAsFixed(1)} m). Using phone GPS.')
+    ];
+  }
   final banners = <GpsBanner>[];
   if (correctionProblem(last, mountpoint: st.mountpoint?.mountpoint.name)
       case final problem?) {

@@ -572,6 +572,43 @@ void main() {
       await c.stop();
     });
 
+    test('GPS HP lebih akurat: RTK tidak dipakai; tidak diganti selama capture', () async {
+      late MockStreamHandlerEventSink out;
+      messenger.setMockStreamHandler(solutionCh,
+          MockStreamHandler.inline(onListen: (args, sink) => out = sink));
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true),
+          casters: _AccountStore(),
+          recordEnabled: () => false);
+      await c.start(requiredQuality: FixQuality.any);
+      var t = 0;
+      Future<void> send(int n, double sd) async {
+        for (var i = 0; i < n; i++) {
+          out.success({
+            't': t++ * 1000, 'q': 2, 'lat': -6.2, 'lon': 106.8, 'h': 5,
+            'sdn': sd, 'sde': sd,
+            'phone': {'lat': -6.2, 'lon': 106.8, 'acc': 4.0},
+          });
+        }
+        await tick();
+      }
+
+      await send(1, 6);
+      expect(c.status.value.phoneBetter, isTrue);
+      expect(c.isStreaming, isFalse);
+      expect(c.lastRecordablePoint, isNull);
+      await send(12, 2.2);
+      expect(c.status.value.phoneBetter, isFalse);
+      expect(c.isStreaming, isTrue);
+      c.capturing = true;
+      await send(12, 6);
+      expect(c.isStreaming, isTrue, reason: 'titik yang sedang dirata-rata selesai dulu');
+      c.capturing = false;
+      await send(1, 6);
+      expect(c.isStreaming, isFalse);
+      await c.stop();
+    });
+
     test('di background: diperingatkan berkala, tidak pernah dimatikan', () async {
       var tracking = false;
       final c = PhoneRtkController(
@@ -642,8 +679,8 @@ void main() {
     });
 
     test('batas wajar mengikuti akurasi GPS HP', () {
-      expect(PhoneAgreement.limitFor(4), 15);
-      expect(PhoneAgreement.limitFor(20), 50);
+      expect(PhoneAgreement.limitFor(4), closeTo(10, 0.01));
+      expect(PhoneAgreement.limitFor(20), closeTo(40.4, 0.1));
     });
 
     test('captureAveraged mengunci capturing selama jendela', () async {

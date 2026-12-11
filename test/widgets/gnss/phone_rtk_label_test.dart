@@ -21,6 +21,7 @@ void main() {
       PhoneRtkStatus(state: PhoneRtkState.error),
       PhoneRtkStatus(state: PhoneRtkState.running, noCorrections: true),
       PhoneRtkStatus(state: PhoneRtkState.running, phoneGap: 80),
+      PhoneRtkStatus(state: PhoneRtkState.running, phoneBetter: true),
       running,
     ]) {
       expect(text(st, quality: 'autonomous'), isNot(contains('AUTONOMOUS')));
@@ -36,6 +37,7 @@ void main() {
       text(const PhoneRtkStatus(
           state: PhoneRtkState.running, noCorrections: true)),
       text(const PhoneRtkStatus(state: PhoneRtkState.running, phoneGap: 80)),
+      text(const PhoneRtkStatus(state: PhoneRtkState.running, phoneBetter: true)),
       text(running),
     ];
     expect(all, [
@@ -45,6 +47,7 @@ void main() {
       'RTK error',
       'RTK no data',
       'RTK unreliable',
+      'Using phone GPS',
       'RTK waiting…',
     ]);
   });

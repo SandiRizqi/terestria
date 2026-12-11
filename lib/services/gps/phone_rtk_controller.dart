@@ -140,6 +140,9 @@ class PhoneRtkStatus {
   /// Jarak (m) ke posisi GPS HP bila keduanya terus tidak cocok; posisi RTK
   /// tidak dipakai selama itu. null = cocok.
   final double? phoneGap;
+
+  /// GPS HP sedang lebih akurat daripada Float/DGPS; posisi RTK tidak dipakai.
+  final bool phoneBetter;
   const PhoneRtkStatus({
     this.state = PhoneRtkState.off,
     this.message,
@@ -149,14 +152,17 @@ class PhoneRtkStatus {
     this.last,
     this.streamingSince,
     this.phoneGap,
+    this.phoneBetter = false,
   });
 
   Duration? streamingFor(DateTime now) =>
       streamingSince == null ? null : now.difference(streamingSince!);
 
-  PhoneRtkStatus withSolution(RtkSolution s, DateTime now, {double? phoneGap}) =>
+  PhoneRtkStatus withSolution(RtkSolution s, DateTime now,
+          {double? phoneGap, bool phoneBetter = false}) =>
       PhoneRtkStatus(
         phoneGap: phoneGap,
+        phoneBetter: phoneBetter,
         state: state,
         message: message,
         mountpoint: mountpoint,
@@ -184,6 +190,7 @@ class PhoneRtkStatus {
         last: last ?? this.last,
         streamingSince: streamingSince,
         phoneGap: phoneGap,
+        phoneBetter: phoneBetter,
       );
 }
 
@@ -268,6 +275,7 @@ class PhoneRtkController {
   Timer? _recheck;
   Timer? _retry;
   final _agreement = PhoneAgreement();
+  final _preference = PhonePreference();
   GeoPoint? _seed;
   GeoPoint? _lastPoint;
   DateTime? _lastAt;
@@ -608,8 +616,19 @@ class PhoneRtkController {
                   'not used',
           tag: 'RTK');
     }
-    status.value = status.value.withSolution(s, DateTime.now(), phoneGap: gap);
-    if (gap != null) {
+    // Titik yang sedang dirata-rata tidak berganti sumber di tengah jalan.
+    if (!capturing) _preference.add(s);
+    final phoneBetter = _preference.phoneBetter;
+    if (phoneBetter != status.value.phoneBetter) {
+      logInfo(
+          'Using ${phoneBetter ? 'phone GPS' : 'Phone RTK'}: RTK '
+          '±${s.horizontalAccuracy.toStringAsFixed(1)} m, phone '
+          '±${s.phone?.accuracy.toStringAsFixed(1) ?? '?'} m',
+          tag: 'RTK');
+    }
+    status.value = status.value.withSolution(s, DateTime.now(),
+        phoneGap: gap, phoneBetter: phoneBetter);
+    if (gap != null || phoneBetter) {
       _lastAt = null; // isStreaming false → seluruh app memakai GPS HP
       return;
     }
@@ -648,6 +667,7 @@ class PhoneRtkController {
     _lastPoint = null;
     _marked = null;
     _agreement.reset();
+    _preference.reset();
     _orbitsTimer?.cancel();
     _orbitsTimer = null;
     await _keepAlive(false);
