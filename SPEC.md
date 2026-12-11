@@ -45,7 +45,7 @@
 7. **Mode RTK kinematik**, untuk point dan tracking. Point diambil dari rata-rata solusi selama jendela capture (default 10 detik, hanya epoch dengan kualitas ≥ syarat).
 8. **Koordinat RTK disimpan 8 desimal.** Pembulatan 6 desimal (~11 cm) di `LocationConfig.coordinateDecimals` tidak berlaku untuk provider ini maupun Emlid.
 9. **Tinggi** = tinggi elipsoid WGS84, sama seperti Emlid.
-10. **Background:** RTK berjalan selama foreground service tracking yang sudah ada aktif. Bila Android mematikan raw measurement di background, ini dicatat di diagnostik, bukan diakali.
+10. *(Diubah 2026-12-11, lihat Fase 2b di `tasks/plan-raw-gnss.md`)* **Background:** RTK berjalan selama foreground service tracking yang sudah ada aktif. Bila Android mematikan raw measurement di background, ini dicatat di diagnostik, bukan diakali.
 11. **Data mentah disimpan per sesi** di storage app (`rawgnss/<session>.obs` + `.nav`, RINEX 3.04). Sesi lebih dari 30 hari yang sudah ter-upload dihapus otomatis.
 12. **Kredensial NTRIP** disimpan di secure storage per HP, bukan di project dan bukan dikirim ke server.
 13. **Mountpoint otomatis (default) atau manual.**
@@ -112,7 +112,7 @@ Layar **GNSS Status** dibuka dari banner status di peta koleksi data dan dari Lo
 Ringkasan kecil (status, jumlah satelit used/tracked, σH, age) juga tampil di banner peta. Semua tab diperbarui 1 Hz dan nyaman dibaca di layar 360 dp.
 
 ### 3.2 `GeoPoint`
-Tidak ada field baru. Field `fixQuality`, `accuracy` (= √(sdn²+sde²)), dan `satelliteCount` diisi dari solusi. Semua titik punya `timestamp` GPS, yang menjadi kunci pencocokan PPK di Fase 3.
+*(Diubah 2026-12-11)* Field opsional `samples`, `sdNorth`, `sdEast`, `sdUp` untuk titik hasil rata-rata, lokal dan ekspor saja. Field `fixQuality`, `accuracy` (= √(sdn²+sde²)), dan `satelliteCount` diisi dari solusi. Semua titik punya `timestamp` GPS, yang menjadi kunci pencocokan PPK di Fase 3.
 
 ### 3.3 Sesi (DB lokal, tabel baru `raw_gnss_sessions`)
 `id, started_at, ended_at, obs_path, nav_path, device_model, uploaded_at, ppk_status`.

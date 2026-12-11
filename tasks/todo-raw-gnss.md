@@ -40,3 +40,14 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] R10: Ganti stasiun base me-reset filter dan menunggu posisi base baru
 - [x] R11: Probe mendengarkan lebih lama dan menampilkan jarak base
 - [ ] **Checkpoint** (User, HP nyata): Float di tempat terbuka dengan `Nearest-rtcm3`
+
+## Fase 2b — Pelajaran lapangan `nethunter-gnss` (2026-12-11)
+- [ ] L1: RINEX QZSS `J01`; waktu ambigu dibuang (11); loncatan jam (10)
+- [ ] L2: GGA dibekukan sampai pindah 2 km (4); kunci stasiun (5)
+- [ ] L3: Rekam koreksi dan data mentah otomatis (6)
+- [ ] L4: Rata-rata titik tahan pencilan (3); sebaran & jumlah sampel (8)
+- [ ] L5: Bandingkan dengan GPS HP (2)
+- [ ] L6: Tetap jalan saat layar mati / pindah app (1)
+- [ ] L7: Orbit harian BKG (9)
+- [ ] L8: Olah ulang di HP (7)
+- [ ] **Checkpoint** (User, HP nyata): layar mati 5 menit tanpa jeda; titik 30 detik; olah ulang sesi

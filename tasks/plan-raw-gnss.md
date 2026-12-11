@@ -111,3 +111,17 @@ Plan terpisah: upload sesi, tabel `raw_gnss_sessions` + `geodata_correction`, Ce
 - `flutter test` dan `flutter analyze` (baseline di todo).
 - `flutter build apk --debug` untuk setiap task yang menyentuh native.
 - JUnit `android/gradlew :app:testDebugUnitTest` untuk converter (T4).
+
+## Fase 2b — Pelajaran lapangan dari `nethunter-gnss` (disetujui user 2026-12-11: "oke buat perbaikan 1-11")
+Nomor mengikuti daftar yang disetujui. Keputusan desain:
+- **1 Layar mati / pindah app:** foreground service lokasi sendiri (`PhoneRtkService`) + wake lock, menyala bersama Phone RTK. Dilepas 30 menit setelah app ditinggalkan (baterai), lewat tombol di notifikasi, atau saat app ditutup dari recents. Tracking tetap memakai service lama.
+- **2 Bandingkan dengan GPS HP:** selisih > max(15 m, 2,5 × akurasi HP) pada sebagian besar 30 detik terakhir → peringatan dan pindah ke GPS HP lewat jalur fallback yang sudah ada.
+- **3 Rata-rata titik:** 30 detik (bisa diatur), kualitas terbaik saja, pencilan 3 σ kokoh (MAD) dibuang.
+- **4 GGA:** posisi yang dikirim ke caster dibekukan sampai rover pindah > 2 km; tetap dikirim tiap 10 detik.
+- **5 Kunci stasiun:** stasiun lama dipertahankan sampai diam 15 detik (< `maxtdiff` 30 detik, jadi posisi tidak putus), bukan 60 detik.
+- **6 Rekam koreksi:** sesi otomatis selama Phone RTK jalan: `<id>.obs` + `<id>.rtcm3`. Tidak ada penghapusan otomatis; berhenti bila ruang < 500 MB.
+- **7 Olah ulang di HP:** hasil tampil dan diekspor **terpisah**; koordinat record tidak diubah (SPEC §8). Base bisa dari rekaman sendiri atau berkas RINEX/RTCM3 yang dipilih user. PPK server (Fase 3) tidak disentuh.
+- **8 Sebaran & jumlah sampel:** field opsional di `GeoPoint`, disimpan lokal dan di ekspor. **Tidak dikirim ke server** sebelum disetujui Sandi & Popo (menyentuh `geoform_geodata`).
+- **9 Orbit BKG:** `BRDC00WRD_S_…MN.rnx.gz` (HTTPS) hanya mengisi satelit yang orbitnya belum datang dari caster.
+- **10 Loncatan jam:** `HardwareClockDiscontinuityCount` berubah → carrier phase semua satelit ditandai terputus.
+- **11 Waktu ambigu:** pseudorange dengan `STATE_MSEC_AMBIGUOUS` dibuang.
