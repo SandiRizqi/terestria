@@ -133,6 +133,13 @@ class RtkSolutionPanel extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 12),
+        if (!s.hasPosition && s.diagnosis.isNotEmpty) ...[
+          _card('Why there is no position', [
+            Text(s.diagnosis,
+                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+          ]),
+          const SizedBox(height: 12),
+        ],
         ResponsiveCards(children: [
           _card('Position (WGS84)', [
             _row('Latitude', s.hasPosition ? _f(s.lat, 8) : '—'),

@@ -74,6 +74,16 @@ void main() {
     expect(find.text('03:00:18'), findsOneWidget); // GPST
   });
 
+  testWidgets('Solution panel: tanpa posisi menyebut sebabnya', (t) async {
+    RtkSolution s(int q) => RtkSolution.fromEvent(
+        {'t': 0, 'q': q, 'diag': 'sats 30, range 0'})!;
+    await t.pumpWidget(host(RtkSolutionPanel(solution: s(0))));
+    expect(find.text('Why there is no position'), findsOneWidget);
+    expect(find.text('sats 30, range 0'), findsOneWidget);
+    await t.pumpWidget(host(RtkSolutionPanel(solution: s(4))));
+    expect(find.text('sats 30, range 0'), findsNothing);
+  });
+
   testWidgets('Corrections panel: NTRIP, base, RTCM, tanpa peringatan eph', (t) async {
     await t.pumpWidget(host(RtkCorrectionsPanel(solution: sol())));
     expect(find.text('STREAMING'), findsOneWidget);

@@ -39,7 +39,7 @@ class PhoneRtkSteps extends StatelessWidget {
         connectionOk == true
       ),
       (
-        'Tap "Save Settings" at the bottom',
+        'Tap the save icon at the top right',
         'Keep Required Fix Quality on "Corrected" so DGPS and Float positions '
             'can be used; Fix is a bonus on phones.',
         false

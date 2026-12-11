@@ -42,6 +42,7 @@ typedef struct {
     gtime_t msgtime[400];       /* waktu terakhir tiap jenis pesan (indeks nmsg3) */
     uint32_t msgcount[400];
     char err[256];
+    char diag[256];             /* kenapa epoch terakhir (tidak) punya posisi */
 } engine_t;
 
 static engine_t E;
@@ -199,6 +200,40 @@ static void send_gga(void) {
     if (strwrite(&E.base, buff, n) > 0) E.lastgga = now; /* gagal: coba lagi */
 }
 
+/*
+ * Ringkasan satu epoch untuk menelusuri "tidak ada solusi": dari satelit HP
+ * ber-pseudorange, berapa yang punya orbit dan juga terlihat oleh base.
+ */
+static void diagnose(const obsd_t *obs, int nu) {
+    int i, j, f, range = 0, phase = 0, orbit = 0, common = 0, n;
+    char *msg = E.rtk.errbuf, *last = msg, *p;
+    double age = E.nbase > 0 && nu > 0 ? timediff(obs[0].time, E.baseobs[0].time) : 0.0;
+    for (i = 0; i < nu; i++) {
+        double rs[6], dts[2], var, hasP = 0, hasL = 0;
+        int svh, ok;
+        for (f = 0; f < NFREQ; f++) {
+            if (obs[i].P[f] != 0.0) hasP = 1;
+            if (obs[i].L[f] != 0.0) hasL = 1;
+        }
+        if (!hasP || !(satsys(obs[i].sat, NULL) & E.opt.navsys)) continue;
+        range++;
+        if (hasL) phase++;
+        ok = satpos(obs[i].time, obs[i].time, obs[i].sat, E.opt.sateph, &E.rtcm.nav,
+                    rs, dts, &var, &svh) && !satexclude(obs[i].sat, var, svh, &E.opt);
+        if (!ok) continue;
+        orbit++;
+        for (j = 0; j < E.nbase; j++) if (E.baseobs[j].sat == obs[i].sat) { common++; break; }
+    }
+    n = snprintf(E.diag, sizeof(E.diag), "sats %d, range %d, carrier %d, orbit %d, in base %d, base age %.1f s",
+                 nu, range, phase, orbit, common, age);
+    if (E.rtk.sol.stat != SOLQ_NONE) return;
+    /* baris terakhir errbuf = alasan gagal (tanpa jam di depannya) */
+    for (p = msg; *p; p++) if (*p == '\n' && p[1]) last = p + 1;
+    if ((p = strchr(last, ' '))) last = p + 1;
+    snprintf(E.diag + n, sizeof(E.diag) - n, "; %.120s", *last ? last : "no reason given");
+    if ((p = strchr(E.diag, '\n'))) *p = 0;
+}
+
 /* ---- JNI: io.github.sandirizqi.terestria.rawgnss.RtkNative ---------------- */
 
 #define JFN(name) Java_io_github_sandirizqi_terestria_rawgnss_RtkNative_##name
@@ -337,7 +372,13 @@ JNIEXPORT jdoubleArray JNICALL JFN(processEpoch)(JNIEnv *env, jclass cls,
         for (j = 0; j < E.nbase && nobs < MAXOBS * 2; j++) obs[nobs++] = E.baseobs[j];
 
         if (nobs > 0) {
+            int nu = nobs;
+            while (nu > 0 && obs[nu - 1].rcv == 2) nu--;
+            E.rtk.neb = 0;
+            E.rtk.errbuf[0] = 0;
             rtkpos(&E.rtk, obs, nobs, &E.rtcm.nav);
+            E.rtk.errbuf[E.rtk.neb < MAXERRMSG ? E.rtk.neb : MAXERRMSG - 1] = 0;
+            diagnose(obs, nu);
             send_gga();
         }
         if (E.rtk.sol.stat != SOLQ_NONE) {
@@ -456,4 +497,13 @@ JNIEXPORT jobjectArray JNICALL JFN(baseSatellites)(JNIEnv *env, jclass cls) {
         (*env)->DeleteLocalRef(env, s);
     }
     return arr;
+}
+
+/** Ringkasan epoch terakhir (teks Inggris, lihat diagnose). */
+JNIEXPORT jstring JNICALL JFN(diagnosis)(JNIEnv *env, jclass cls) {
+    char d[sizeof(E.diag)];
+    pthread_mutex_lock(&LOCK);
+    memcpy(d, E.diag, sizeof(d));
+    pthread_mutex_unlock(&LOCK);
+    return (*env)->NewStringUTF(env, d);
 }

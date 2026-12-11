@@ -32,6 +32,9 @@ class RtkSolution {
   final List<RtcmMessage> rtcmMsgs;
   final Set<String> baseSats;
 
+  /// Ringkasan mesin: kenapa epoch ini (tidak) punya posisi.
+  final String diagnosis;
+
   const RtkSolution({
     required this.time,
     required this.q,
@@ -55,6 +58,7 @@ class RtkSolution {
     this.rtcmBps = 0,
     this.rtcmMsgs = const [],
     this.baseSats = const {},
+    this.diagnosis = '',
   });
 
   bool get hasPosition => q != 0;
@@ -112,6 +116,7 @@ class RtkSolution {
             ]
           : const [],
       baseSats: sats is List ? sats.map((s) => '$s').toSet() : const {},
+      diagnosis: '${e['diag'] ?? ''}',
     );
   }
 }

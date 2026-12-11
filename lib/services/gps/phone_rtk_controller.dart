@@ -379,7 +379,28 @@ class PhoneRtkController {
     }
   }
 
+  DateTime? _loggedAt;
+  int? _loggedQ;
+
+  /// Ringkasan ke log saat status berubah atau tiap 10 detik.
+  void _logSolution(RtkSolution s) {
+    final now = DateTime.now();
+    if (s.q == _loggedQ &&
+        _loggedAt != null &&
+        now.difference(_loggedAt!) < const Duration(seconds: 10)) {
+      return;
+    }
+    _loggedAt = now;
+    _loggedQ = s.q;
+    logInfo(
+        'Phone RTK ${s.qualityLabel}'
+        '${s.hasPosition ? ' ±${s.horizontalAccuracy.toStringAsFixed(2)} m ns=${s.ns} base ${s.baselineKm.toStringAsFixed(1)} km' : ''}'
+        ' | ${s.ntrip.state} | ${s.diagnosis}',
+        tag: 'RTK');
+  }
+
   void _onSolution(RtkSolution s) {
+    _logSolution(s);
     status.value = status.value.withSolution(s, DateTime.now());
     if (!s.hasPosition) return;
     final p = geoPointFromRtk(s, required);

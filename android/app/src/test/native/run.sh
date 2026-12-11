@@ -12,9 +12,12 @@ build() {
 }
 build engine_gga_test.c "$OUT/t"
 build engine_base_test.c "$OUT/b"
+build engine_solution_test.c "$OUT/s"
 python3 fake_caster.py 12555 & PID=$!
 sleep 0.5
 fail=0
+echo "== HP murah + base RTCM: posisi dan diagnosa"
+"$OUT/s" && echo PASS || { echo FAIL; fail=1; }
 echo "== stasiun base berganti di tengah aliran"
 "$OUT/b" && echo PASS || { echo FAIL; fail=1; }
 echo "== caster butuh GGA, posisi HP diketahui, belum ada solusi"

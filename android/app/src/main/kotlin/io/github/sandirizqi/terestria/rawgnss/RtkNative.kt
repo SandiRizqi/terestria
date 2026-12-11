@@ -23,5 +23,7 @@ object RtkNative {
 
     @JvmStatic external fun status(): DoubleArray
     @JvmStatic external fun statusMessage(): String
+    /** Kenapa epoch terakhir (tidak) menghasilkan posisi. */
+    @JvmStatic external fun diagnosis(): String
     @JvmStatic external fun baseSatellites(): Array<String>
 }

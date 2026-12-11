@@ -46,6 +46,7 @@ class RtkEngineTest {
         val cfg = RtkEngine.Config("h", 2001, "CJKT", "u", "p", true, 15.0)
         val ev = RtkEngine.solutionEvent(sol, st, "", arrayOf("G05"), cfg, 1000L)
         assertEquals(1, ev["q"])
+        assertEquals("x", RtkEngine.solutionEvent(sol, st, "", emptyArray(), cfg, 1000L, "x")["diag"])
         assertEquals(3.5, ev["baselineKm"] as Double, 1e-9)
         @Suppress("UNCHECKED_CAST") val ntrip = ev["ntrip"] as Map<String, Any?>
         assertEquals("streaming", ntrip["state"])

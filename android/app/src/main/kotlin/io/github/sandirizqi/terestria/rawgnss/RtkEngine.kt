@@ -80,7 +80,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         /** Hasil JNI (solusi + status) → map event untuk Dart. */
         fun solutionEvent(
             sol: DoubleArray, st: DoubleArray, message: String, baseSats: Array<String>,
-            config: Config?, timeMs: Long,
+            config: Config?, timeMs: Long, diagnosis: String = "",
         ): Map<String, Any?> {
             val msgs = ArrayList<Map<String, Any>>()
             val nm = st.getOrElse(7) { 0.0 }.toInt()
@@ -93,6 +93,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
             val baseLon = st.getOrElse(4) { 0.0 }
             return mapOf(
                 "t" to timeMs,
+                "diag" to diagnosis,
                 "q" to sol[0].toInt(),
                 "lat" to sol[1], "lon" to sol[2], "h" to sol[3],
                 "sdn" to sol[4], "sde" to sol[5], "sdu" to sol[6],
@@ -130,7 +131,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         close = { RtkNative.close() },
     ) {
         RtkNative.poll()
-        if (System.currentTimeMillis() - lastEventMs > STATUS_GAP_MS) emit(DoubleArray(16))
+        if (System.currentTimeMillis() - lastEventMs > STATUS_GAP_MS) emit(DoubleArray(16), "no GNSS signals from the phone")
     }
 
     val isRunning get() = worker.isRunning
@@ -167,17 +168,18 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     }
 
     private fun process(clock: GnssObsConverter.Clock, meas: List<GnssObsConverter.Meas>) {
-        val epoch = GnssObsConverter.convert(clock, meas) ?: return
+        val rejected = GnssObsConverter.rejected(clock, meas)
+        val epoch = GnssObsConverter.convert(clock, meas) ?: return emit(DoubleArray(16), rejected)
         val a = roverArrays(epoch)
         val sol = RtkNative.processEpoch(a.week, a.tow, a.sys, a.prn, a.code, a.p, a.l, a.d, a.snr, a.lli)
-        emit(sol)
+        emit(sol, if (a.prn.isEmpty()) rejected else "$rejected | ${RtkNative.diagnosis()}")
     }
 
-    private fun emit(sol: DoubleArray) {
+    private fun emit(sol: DoubleArray, diagnosis: String) {
         lastEventMs = System.currentTimeMillis()
         val ev = solutionEvent(
             sol, RtkNative.status(), RtkNative.statusMessage(), RtkNative.baseSatellites(),
-            config, lastEventMs,
+            config, lastEventMs, diagnosis,
         )
         main.post { sink?.success(ev) }
     }

@@ -81,6 +81,21 @@ object GnssObsConverter {
         val obs: List<Obs>,
     )
 
+    /** Alasan pseudorange dibuang, untuk menelusuri "tidak ada solusi". */
+    fun rejected(clock: Clock, meas: List<Meas>): String {
+        if (clock.fullBiasNanos == null) return "phone clock has no GPS time yet"
+        var tow = 0
+        var uncertain = 0
+        for (m in meas) {
+            if (m.sys == "SBS") continue
+            val known = if (m.sys == "GLO") STATE_GLO_TOD_DECODED or STATE_GLO_TOD_KNOWN
+                else STATE_TOW_DECODED or STATE_TOW_KNOWN
+            if (m.state and known == 0) tow++
+            else if (m.receivedSvTimeUncertaintyNanos > MAX_TIME_UNCERTAINTY_NS) uncertain++
+        }
+        return "signals ${meas.size}, no time lock $tow, imprecise $uncertain"
+    }
+
     /** null bila jam belum punya FullBias (waktu GPS belum diketahui). */
     fun convert(clock: Clock, meas: List<Meas>): Epoch? {
         val fullBias = clock.fullBiasNanos ?: return null
