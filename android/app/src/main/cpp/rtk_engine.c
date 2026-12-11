@@ -8,7 +8,7 @@
  * - GGA rover dikirim ke caster tiap 10 s (mountpoint VRS/MAX/iMAX).
  *
  * Satu engine global; semua pemanggilan JNI dari satu thread Kotlin
- * (RtkEngine.executor), dijaga mutex untuk aman.
+ * (RtkWorker), dijaga mutex untuk aman.
  */
 #include <jni.h>
 #include <pthread.h>

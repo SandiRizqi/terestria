@@ -5,16 +5,13 @@ import android.location.Location
 import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.EventChannel
-import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
-import java.util.concurrent.TimeUnit
 
 /**
  * Phone RTK real-time (SPEC.md §1 butir 3): measurement HP → observasi
  * (GnssObsConverter) → RTKLIB (RtkNative) bersama koreksi NTRIP → solusi ke
  * EventChannel `.../raw_gnss/solution` (spec §3.1).
  *
- * Semua panggilan RtkNative di satu thread [exec]; event dikirim di main.
+ * Semua panggilan RtkNative di satu thread [RtkWorker]; event dikirim di main.
  */
 class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
 
@@ -121,54 +118,51 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     }
 
     private val main = Handler(Looper.getMainLooper())
-    private var exec: ScheduledExecutorService? = null
     private var sink: EventChannel.EventSink? = null
-    private var config: Config? = null
 
+    @Volatile private var config: Config? = null
     @Volatile private var lastEventMs = 0L
 
-    val isRunning get() = exec != null
+    // Tick: jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap
+    // laporkan status koreksi agar layar tidak terlihat macet.
+    private val worker = RtkWorker(
+        open = { c: Config -> RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga) },
+        close = { RtkNative.close() },
+    ) {
+        RtkNative.poll()
+        if (System.currentTimeMillis() - lastEventMs > STATUS_GAP_MS) emit(DoubleArray(16))
+    }
+
+    val isRunning get() = worker.isRunning
 
     /** GPS HP → posisi kasar untuk GGA (InaCORS butuh sebelum mengirim data). */
     private val onLocation: (Location) -> Unit = { l ->
         val h = if (l.hasAltitude()) l.altitude else 0.0
-        exec?.execute { runCatching { RtkNative.setApproxPosition(l.latitude, l.longitude, h) } }
+        worker.execute { RtkNative.setApproxPosition(l.latitude, l.longitude, h) }
     }
 
     private val onEvent: (GnssMeasurementsEvent) -> Unit = { ev ->
         val clock = RawGnssAdapter.clock(ev.clock)
         val meas = ev.measurements.mapNotNull(RawGnssAdapter::meas)
-        exec?.execute { process(clock, meas) }
+        worker.execute { process(clock, meas) }
     }
 
     fun start(c: Config) {
         stop()
-        val ex = Executors.newSingleThreadScheduledExecutor()
-        exec = ex
         config = c
-        ex.execute {
-            RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga)
-            c.seed?.let { (lat, lon) -> RtkNative.setApproxPosition(lat, lon, 0.0) }
+        worker.start(c)
+        c.seed?.let { (lat, lon) ->
+            worker.execute { RtkNative.setApproxPosition(lat, lon, 0.0) }
         }
-        // Jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap laporkan
-        // status koreksi agar layar tidak terlihat macet.
-        ex.scheduleWithFixedDelay({
-            runCatching {
-                RtkNative.poll()
-                if (System.currentTimeMillis() - lastEventMs > STATUS_GAP_MS) emit(DoubleArray(16))
-            }
-        }, 1, 1, TimeUnit.SECONDS)
         hub.addMeasurementListener(onEvent)
         hub.addLocationListener(onLocation)
     }
 
     fun stop() {
-        val ex = exec ?: return
+        if (!worker.isRunning) return
         hub.removeMeasurementListener(onEvent)
         hub.removeLocationListener(onLocation)
-        exec = null
-        ex.execute { RtkNative.close() }
-        ex.shutdown()
+        worker.stop()
         config = null
     }
 
