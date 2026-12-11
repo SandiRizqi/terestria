@@ -13,6 +13,8 @@ import '../crashlytics_service.dart';
 import '../database_service.dart';
 import '../fcm_token_service.dart';
 import '../firebase_messaging_service.dart';
+import '../gps/ntrip_caster.dart';
+import '../gps/phone_rtk_controller.dart';
 import '../location_service_v2.dart';
 import '../notification_topic_service.dart';
 import '../offline_basemap_download_service.dart';
@@ -95,7 +97,8 @@ List<String> get standardResetStepNames =>
 /// Urutan wajib:
 /// 1. tracking — sesi dibuang & koordinator persistensi menyinkronkannya
 ///    (engine melihat 0 sesi → berhenti);
-/// 2. location — service background & log GPS dipastikan berhenti;
+/// 2. location — service background & log GPS dipastikan berhenti; Phone RTK
+///    berhenti dan akun NTRIP dihapus;
 /// 3. downloads — unduhan basemap dihentikan;
 /// 4. auth — logout + lepas topic scope FCM (butuh token & daftar topic di
 ///    prefs, jadi sebelum preferences);
@@ -119,6 +122,7 @@ List<AppResetStep> standardResetSteps() => [
         final location = LocationServiceV2();
         await location.stopBackgroundTracking();
         await location.stopGpsLog();
+        await resetPhoneRtk();
       }),
       AppResetStep('downloads', () async {
         OfflineBasemapDownloadService().cancelDownload();
@@ -141,6 +145,15 @@ List<AppResetStep> standardResetSteps() => [
       }),
       AppResetStep('unlock', () async => DatabaseService().unlockAfterReset()),
     ];
+
+/// Phone RTK berhenti (mesin, koreksi, rekaman) lalu akun NTRIP beserta
+/// password terenkripsinya dihapus: keduanya milik user yang keluar.
+Future<void> resetPhoneRtk(
+        {PhoneRtkController? rtk, NtripCasterStore? casters}) =>
+    _runParts({
+      'Phone RTK': (rtk ?? PhoneRtkController.instance).stop,
+      'NTRIP account': (casters ?? NtripCasterStore()).signOut,
+    });
 
 /// Tiap bagian dibungkus sendiri-sendiri: Firebase belum siap / offline tak
 /// boleh menggagalkan reset bagian lain.

@@ -15,6 +15,9 @@ class MemorySecrets implements SecretStore {
   Future<String?> read(String name) async => map[name];
   @override
   Future<void> write(String name, String value) async => map[name] = value;
+  @override
+  Future<void> deleteAll(String prefix) async =>
+      map.removeWhere((k, _) => k.startsWith(prefix));
 }
 
 RawGnssCheck checkWith({required bool carrier}) {

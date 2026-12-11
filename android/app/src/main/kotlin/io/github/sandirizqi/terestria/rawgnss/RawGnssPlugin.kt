@@ -34,7 +34,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  *     dgps} / reprocessProgress() / cancelReprocess() — olah ulang rekaman
  *   keepAlive({on}) — jaga mesin RTK saat app di background (PhoneRtkService)
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
- *     — rahasia kecil terenkripsi Keystore (SecureStore)
+ *     / secureDeleteAll({name: awalan}) — rahasia kecil terenkripsi Keystore (SecureStore)
  *   developerSettings() → {api, developerOptions, forceFullGnss?} — forceFullGnss
  *     tidak ada bila HP menolak app membacanya
  *   openSettings({screen: 'developer' | 'about'}) → true bila layar terbuka
@@ -155,7 +155,7 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             }
             "openSettings" -> result.success(
                 mapOf("opened" to openSettings(call.argument<String>("screen") ?: "developer")))
-            "secureWrite", "secureRead", "secureDelete" -> {
+            "secureWrite", "secureRead", "secureDelete", "secureDeleteAll" -> {
                 val name = call.argument<String>("name")
                 if (name == null || !name.matches(Regex("[A-Za-z0-9_.-]{1,64}"))) {
                     result.error("BAD_ARGS", "a safe name is required", null)
@@ -168,6 +168,10 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                             result.success(mapOf("ok" to true))
                         }
                         "secureRead" -> result.success(mapOf("value" to secure.read(name)))
+                        "secureDeleteAll" -> {
+                            secure.deleteAll(name)
+                            result.success(mapOf("ok" to true))
+                        }
                         else -> {
                             secure.delete(name)
                             result.success(mapOf("ok" to true))

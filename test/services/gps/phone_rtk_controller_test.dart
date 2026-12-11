@@ -24,6 +24,9 @@ class MemorySecrets implements SecretStore {
   Future<String?> read(String name) async => map[name];
   @override
   Future<void> write(String name, String value) async => map[name] = value;
+  @override
+  Future<void> deleteAll(String prefix) async =>
+      map.removeWhere((k, _) => k.startsWith(prefix));
 }
 
 RtkSolution sol(int q, {double lat = -6.2, double lon = 106.8, double sd = 0.01}) =>

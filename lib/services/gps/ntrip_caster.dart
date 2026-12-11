@@ -66,8 +66,9 @@ class NtripCasterProfile {
       );
 
   /// Kunci rahasia per host+user, agar ganti caster tidak memakai password lain.
+  static const secretPrefix = 'ntrip_pw_';
   String get secretName =>
-      'ntrip_pw_${host.toLowerCase()}_${port}_${_fnv1a(user)}'
+      '$secretPrefix${host.toLowerCase()}_${port}_${_fnv1a(user)}'
           .replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
 }
 
@@ -85,6 +86,9 @@ abstract class SecretStore {
   Future<void> write(String name, String value);
   Future<String?> read(String name);
   Future<void> delete(String name);
+
+  /// Hapus semua yang namanya berawalan [prefix].
+  Future<void> deleteAll(String prefix);
 }
 
 /// Android Keystore lewat channel raw_gnss (SecureStore.kt).
@@ -102,6 +106,12 @@ class KeystoreSecretStore implements SecretStore {
 
   @override
   Future<void> delete(String name) => service.invokeMap('secureDelete', {'name': name});
+
+  @override
+  Future<void> deleteAll(String prefix) async {
+    if (!service.isSupportedPlatform) return;
+    await service.invokeMap('secureDeleteAll', {'name': prefix});
+  }
 }
 
 /// Mountpoint yang dipakai: kunci manual bila ada, selain itu otomatis
@@ -176,6 +186,14 @@ class NtripCasterStore {
     } else {
       await secrets.write(p.secretName, password);
     }
+  }
+
+  /// Keluar dari akun: user, mountpoint terkunci, dan semua password caster di
+  /// HP ini (juga milik user sebelumnya) dihapus. Host dan port tetap.
+  Future<void> signOut() async {
+    final p = await loadProfile();
+    await saveProfile(NtripCasterProfile(host: p.host, port: p.port));
+    await secrets.deleteAll(NtripCasterProfile.secretPrefix);
   }
 
   Future<String?> password(NtripCasterProfile p) => secrets.read(p.secretName);

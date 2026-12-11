@@ -1,8 +1,12 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/app_reset/app_reset_service.dart';
+import 'package:geoform_app/services/gps/ntrip_caster.dart';
+import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
+import 'package:geoform_app/services/gps/raw_gnss_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -51,6 +55,47 @@ void main() {
       // DB tetap terkunci sampai semua langkah selesai (penulis terlambat
       // gagal alih-alih membuat geoform.db baru berisi data user lama).
       expect(names.last, 'unlock');
+    });
+  });
+
+  group('resetPhoneRtk', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel(RawGnssService.channelName);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    setUp(() {
+      calls.clear();
+      SharedPreferences.setMockInitialValues(
+          {'phone_rtk.caster': '{"host":"c.test","port":2101,"user":"lama"}'});
+    });
+    tearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    test('mesin berhenti sebelum password dihapus', () async {
+      messenger.setMockMethodCallHandler(channel, (c) async {
+        calls.add(c.method);
+        return null;
+      });
+      final s = RawGnssService(isAndroid: true);
+      final store = NtripCasterStore(secrets: KeystoreSecretStore(s));
+      await resetPhoneRtk(
+          rtk: PhoneRtkController(service: s, casters: store), casters: store);
+      expect(calls, contains('secureDeleteAll'));
+      expect(calls.indexOf('stopRtk'),
+          lessThan(calls.indexOf('secureDeleteAll')));
+      expect((await store.loadProfile()).hasUser, isFalse);
+    });
+
+    test('selain Android: tidak menyentuh native dan tidak gagal', () async {
+      messenger.setMockMethodCallHandler(channel, (c) async {
+        calls.add(c.method);
+        return null;
+      });
+      final s = RawGnssService(isAndroid: false);
+      final store = NtripCasterStore(secrets: KeystoreSecretStore(s));
+      await resetPhoneRtk(
+          rtk: PhoneRtkController(service: s, casters: store), casters: store);
+      expect(calls, isNot(contains('secureDeleteAll')));
     });
   });
 

@@ -14,6 +14,9 @@ class MemorySecrets implements SecretStore {
   Future<String?> read(String name) async => map[name];
   @override
   Future<void> write(String name, String value) async => map[name] = value;
+  @override
+  Future<void> deleteAll(String prefix) async =>
+      map.removeWhere((k, _) => k.startsWith(prefix));
 }
 
 const table = 'SOURCETABLE 200 OK\r\n'
@@ -66,6 +69,24 @@ void main() {
     expect(await store.password(loaded), 'rahasia!');
     await store.saveProfile(loaded, password: '');
     expect(await store.password(loaded), isNull);
+  });
+
+  test('signOut: user, kunci mountpoint, dan semua password hilang; caster tetap',
+      () async {
+    final secrets = MemorySecrets()..map['lain'] = 'bukan caster';
+    final store = NtripCasterStore(secrets: secrets);
+    // Password user sebelumnya yang tertinggal saat ganti user.
+    await store.saveProfile(
+        const NtripCasterProfile(user: 'lama'), password: 'a');
+    await store.saveProfile(
+        const NtripCasterProfile(
+            host: 'caster.test', port: 2101, user: 'u', lockedMountpoint: 'X'),
+        password: 'b');
+    await store.signOut();
+    final p = await store.loadProfile();
+    expect((p.host, p.port, p.user, p.lockedMountpoint),
+        ('caster.test', 2101, '', null));
+    expect(secrets.map, {'lain': 'bukan caster'});
   });
 
   test('secretName aman dan berbeda per user/host', () {
