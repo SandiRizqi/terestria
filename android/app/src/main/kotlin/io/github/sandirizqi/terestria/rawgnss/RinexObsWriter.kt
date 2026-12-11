@@ -146,9 +146,14 @@ class RinexObsWriter(private val body: Appendable) {
         return true
     }
 
+    /**
+     * [lli] ditulis juga bila nilainya kosong: sinyal yang putus saat carrier
+     * phase hilang harus tetap memulai ambiguitas baru ketika muncul lagi.
+     */
     private fun field(v: Double?, lli: Int?): String {
-        if (v == null || v.isNaN() || abs(v) >= 1e10) return " ".repeat(16)
-        return String.format(Locale.US, "%14.3f", v) + (lli?.toString() ?: " ") + " "
+        val value = if (v == null || v.isNaN() || abs(v) >= 1e10) " ".repeat(14)
+            else String.format(Locale.US, "%14.3f", v)
+        return value + (lli?.toString() ?: " ") + " "
     }
 
     fun header(meta: Meta): String {

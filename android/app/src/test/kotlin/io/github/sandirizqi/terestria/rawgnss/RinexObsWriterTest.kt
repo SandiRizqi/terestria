@@ -45,6 +45,15 @@ class RinexObsWriterTest {
     }
 
     @Test
+    fun putusSinyalDitulisWalauCarrierPhaseKosong() {
+        val sb = StringBuilder()
+        RinexObsWriter(sb).write(GnssObsConverter.Epoch(
+            gpsNs(LocalDateTime.of(2026, 12, 8, 3, 0, 1)), 0.0,
+            listOf(obs("GPS", 5, "L1", l = null, lol = true))))
+        assertEquals(" ".repeat(14) + "1 ", sb.lines()[1].substring(19, 35))
+    }
+
+    @Test
     fun epochTanpaObsLayakTidakDitulis() {
         val body = StringBuilder()
         val w = RinexObsWriter(body)
