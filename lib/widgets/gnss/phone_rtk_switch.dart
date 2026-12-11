@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/gps/phone_rtk_controller.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/ui_feedback.dart';
+import 'phone_rtk_guard.dart';
 
 /// Saklar Phone RTK. Off menghentikan data GNSS mentah, koreksi, dan rekaman
 /// (hemat baterai); app memakai GPS HP sampai dinyalakan lagi.
@@ -35,16 +35,18 @@ class _PhoneRtkSwitchState extends State<PhoneRtkSwitch> {
   bool _busy = false;
 
   Future<void> _set(bool on) async {
-    if (!on) {
-      if (widget.isCapturing()) {
-        showInfoFeedback(context,
-            'A point is being averaged. Wait until it is done, then turn off.',
-            warning: true);
-        return;
-      }
-      if (widget.recordingSessions() > 0 && !await _confirmWhileTracking()) {
-        return;
-      }
+    if (!on &&
+        !await confirmPhoneRtkStop(
+          context,
+          capturing: widget.isCapturing(),
+          recordingSessions: widget.recordingSessions(),
+          title: 'Turn off Phone RTK while tracking?',
+          content: 'Tracking is recording from Phone RTK. It gets no new '
+              'points until you turn Phone RTK on again.',
+          confirm: 'Turn off',
+          keep: 'Keep on',
+        )) {
+      return;
     }
     if (!mounted) return;
     setState(() => _busy = true);
@@ -54,25 +56,6 @@ class _PhoneRtkSwitchState extends State<PhoneRtkSwitch> {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  Future<bool> _confirmWhileTracking() async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Turn off Phone RTK while tracking?'),
-          content: const Text('Tracking is recording from Phone RTK. It gets '
-              'no new points until you turn Phone RTK on again.'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Turn off')),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Keep on')),
-          ],
-        ),
-      ) ??
-      false;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

@@ -11,6 +11,7 @@ import 'package:geoform_app/services/gps/gnss_status_model.dart';
 import 'package:geoform_app/services/gps/raw_gnss_recordings.dart';
 import 'package:geoform_app/services/gps/raw_gnss_reprocessor.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
+import 'package:geoform_app/widgets/gnss/reprocess_dialog.dart';
 
 class _FakeReprocessor extends RawGnssReprocessor {
   _FakeReprocessor() : super(loadRecords: (_, __) async => const []);
@@ -23,6 +24,16 @@ class _FakeReprocessor extends RawGnssReprocessor {
   Future<ReprocessResult> run(RawGnssSession session,
           {String? basePath, int averageSeconds = 30}) =>
       job.future;
+}
+
+class _CountingReprocessor extends _FakeReprocessor {
+  int runs = 0;
+  @override
+  Future<ReprocessResult> run(RawGnssSession session,
+      {String? basePath, int averageSeconds = 30}) {
+    runs++;
+    return super.run(session);
+  }
 }
 
 void main() {
@@ -111,6 +122,35 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, 'Delete'));
     await settleIo(t, () => find.textContaining('No recordings yet').evaluate().isNotEmpty);
     expect(find.textContaining('No recordings yet'), findsOneWidget);
+  });
+
+  testWidgets('olah ulang saat Phone RTK dipakai tracking: boleh dibatalkan',
+      (t) async {
+    use360(t);
+    final fake = _CountingReprocessor();
+    var allow = false;
+    await t.pumpWidget(MaterialApp(
+        home: ReprocessDialog(
+      session: RawGnssSession(
+          id: 'S1',
+          obsPath: 'S1.obs',
+          sizeBytes: 1,
+          startedAt: DateTime(2026, 12, 8),
+          basePath: 'S1.rtcm3'),
+      reprocessor: fake,
+      averageSeconds: 30,
+      pickBase: () async => null,
+      onShare: (_) async {},
+      mayInterrupt: (_) async => allow,
+    )));
+    await t.tap(find.text('Use recorded corrections'));
+    await t.pump();
+    expect(fake.runs, 0);
+    allow = true;
+    await t.tap(find.text('Use recorded corrections'));
+    await t.pump();
+    expect(fake.runs, 1);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('olah ulang: pilih sumber koreksi, alasan gagal, lalu hasil', (t) async {

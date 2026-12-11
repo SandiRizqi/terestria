@@ -116,6 +116,13 @@ void main() {
       });
     });
 
+    var asked = 0;
+    var allow = true;
+    setUp(() {
+      asked = 0;
+      allow = true;
+    });
+
     Future<void> open(WidgetTester t) async {
       t.view.physicalSize = const Size(360, 2400);
       t.view.devicePixelRatio = 1;
@@ -126,6 +133,10 @@ void main() {
         onCheck: () async => checkWith(carrier: true),
         position: (lat: -0.5, lon: 117.15),
         onAccountChanged: (signedIn) async => changes.add(signedIn),
+        mayInterrupt: (_) async {
+          asked++;
+          return allow;
+        },
         probe: ({required host, required port, required user, required password,
             required mountpoint, required lat, required lon}) async {
           used.add('$user/$password@$mountpoint');
@@ -295,6 +306,44 @@ void main() {
       expect(changes, [true, false]);
       expect(find.byKey(const Key('ntripPassword')), findsOneWidget);
       expect((await t.runAsync(store.loadProfile))!.hasUser, isFalse);
+    });
+
+    testWidgets('mesin sedang dipakai tracking: semua aksi akun bertanya dulu',
+        (t) async {
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      allow = false;
+      await tap(t, 'Sign in');
+      expect(asked, 1);
+      expect(used, isEmpty);
+      expect(secrets.map, isEmpty);
+
+      allow = true;
+      await tap(t, 'Sign in');
+      used.clear();
+      changes.clear();
+      asked = 0;
+      allow = false;
+      await tap(t, 'Check again');
+      await tap(t, 'Sign out');
+      expect(asked, 2);
+      expect(used, isEmpty);
+      expect(changes, isEmpty);
+      expect(find.text('Sign out of the NTRIP account?'), findsNothing);
+      expect(secrets.map, isNotEmpty);
+    });
+
+    testWidgets('Save without checking: kolom kosong tidak disimpan', (t) async {
+      outcome = NtripProbeOutcome.unreachable;
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      await tap(t, 'Sign in');
+      await type(t, '', '');
+      await tap(t, 'Save without checking');
+      expect(secrets.map, isEmpty);
+      expect(changes, isEmpty);
+      expect(find.text('Enter the user name and password first.'),
+          findsOneWidget);
     });
 
     testWidgets('save() menyimpan mountpoint tanpa menyentuh akun', (t) async {

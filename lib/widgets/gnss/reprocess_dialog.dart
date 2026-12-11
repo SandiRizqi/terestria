@@ -6,6 +6,7 @@ import '../../services/gps/raw_gnss_recordings.dart';
 import '../../services/gps/raw_gnss_reprocessor.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
+import 'phone_rtk_guard.dart';
 
 /// Olah ulang satu rekaman: pilih base, kemajuan, lalu ringkasan hasil.
 class ReprocessDialog extends StatefulWidget {
@@ -16,6 +17,7 @@ class ReprocessDialog extends StatefulWidget {
     required this.pickBase,
     required this.onShare,
     required this.averageSeconds,
+    this.mayInterrupt = mayInterruptPhoneRtk,
   });
 
   final RawGnssSession session;
@@ -25,6 +27,9 @@ class ReprocessDialog extends StatefulWidget {
   final Future<String?> Function() pickBase;
   final Future<void> Function(List<String> files) onShare;
   final int averageSeconds;
+
+  /// Phone RTK dijeda selama olah ulang; false = user membatalkan.
+  final Future<bool> Function(BuildContext) mayInterrupt;
 
   @override
   State<ReprocessDialog> createState() => _ReprocessDialogState();
@@ -47,6 +52,7 @@ class _ReprocessDialogState extends State<ReprocessDialog> {
   Future<void> _start({bool pick = false}) async {
     final base = pick ? await widget.pickBase() : null;
     if (!mounted || (pick && base == null)) return;
+    if (!await widget.mayInterrupt(context) || !mounted) return;
     setState(() {
       _running = true;
       _progress = 0;

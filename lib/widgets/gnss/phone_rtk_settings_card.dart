@@ -10,6 +10,7 @@ import '../../utils/app_logger.dart';
 import '../common/template_parts.dart';
 import 'force_full_gnss_card.dart';
 import 'ntrip_account_card.dart';
+import 'phone_rtk_guard.dart';
 import 'phone_rtk_steps.dart';
 
 typedef NtripProbe = Future<NtripProbeResult> Function({
@@ -41,6 +42,10 @@ class PhoneRtkSettingsCard extends StatefulWidget {
   /// masih memakai akun lama.
   final Future<void> Function(bool signedIn)? onAccountChanged;
 
+  /// Uji, ganti, dan keluar akun menghentikan mesin yang sedang jalan; false =
+  /// user membatalkan.
+  final Future<bool> Function(BuildContext) mayInterrupt;
+
   const PhoneRtkSettingsCard({
     super.key,
     required this.store,
@@ -49,6 +54,7 @@ class PhoneRtkSettingsCard extends StatefulWidget {
     this.position,
     this.probe = probeMountpoint,
     this.onAccountChanged,
+    this.mayInterrupt = mayInterruptPhoneRtk,
   });
 
   @override
@@ -201,6 +207,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
           setState(() => _error = 'Enter the user name and password first.');
           return;
         }
+        if (!await widget.mayInterrupt(context) || !mounted) return;
         final outcome = await _probe(p, pw) ?? NtripProbeOutcome.unexpected;
         if (await _store(p, pw, outcome)) return;
         if (mounted && outcome != NtripProbeOutcome.unauthorized) {
@@ -212,8 +219,16 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
   Future<void> _saveUnverified() async {
     final outcome = _unproven;
     if (outcome == null) return;
-    await _whileTesting(() => _store(_profile(), _password.text, outcome,
-        evenUnverified: true));
+    await _whileTesting(() async {
+      final p = _profile();
+      final pw = _password.text;
+      if (!p.hasUser || pw.isEmpty) {
+        setState(() => _error = 'Enter the user name and password first.');
+        return;
+      }
+      if (!await widget.mayInterrupt(context) || !mounted) return;
+      await _store(p, pw, outcome, evenUnverified: true);
+    });
   }
 
   Future<bool> _store(
@@ -239,6 +254,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
   }
 
   Future<void> _checkAgain() => _whileTesting(() async {
+        if (!await widget.mayInterrupt(context) || !mounted) return;
         final p = _profile();
         final outcome = await _probe(p, await widget.store.password(p) ?? '');
         final state = switch (outcome) {
@@ -279,6 +295,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
       });
 
   Future<void> _signOut() async {
+    if (!await widget.mayInterrupt(context) || !mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
