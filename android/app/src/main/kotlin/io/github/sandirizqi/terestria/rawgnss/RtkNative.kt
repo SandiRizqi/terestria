@@ -14,6 +14,8 @@ object RtkNative {
     @JvmStatic external fun setApproxPosition(lat: Double, lon: Double, h: Double)
     /** Rekam koreksi RTCM3 ke berkas; kosong = berhenti. Panggil setelah [open]. */
     @JvmStatic external fun recordBase(path: String)
+    /** Orbit dari berkas RINEX nav, pengisi satelit yang belum dikirim caster. */
+    @JvmStatic external fun loadOrbits(paths: Array<String>): Int
     @JvmStatic external fun close()
     @JvmStatic external fun poll()
 

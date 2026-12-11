@@ -193,6 +193,11 @@ class RawGnssService {
 
   Future<void> stopRtk() => invokeMap('stopRtk');
 
+  /// Orbit satelit dari berkas RINEX nav; hanya mengisi yang belum dikirim
+  /// caster.
+  Future<void> loadOrbits(List<String> paths) =>
+      invokeMap('loadOrbits', {'paths': paths});
+
   /// Jaga mesin RTK tetap menerima data mentah saat app ditinggalkan. False
   /// bila Android menolak (mis. diminta saat app sudah di background).
   Future<bool> keepAlive(bool on) async =>

@@ -48,6 +48,6 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] L4: Rata-rata titik tahan pencilan (3); sebaran & jumlah sampel (8)
 - [x] L5: Bandingkan dengan GPS HP (2)
 - [x] L6: Tetap jalan saat layar mati / pindah app (1)
-- [ ] L7: Orbit harian BKG (9)
+- [x] L7: Orbit harian BKG (9)
 - [ ] L8: Olah ulang di HP (7)
 - [ ] **Checkpoint** (User, HP nyata): layar mati 5 menit tanpa jeda; titik 30 detik; olah ulang sesi

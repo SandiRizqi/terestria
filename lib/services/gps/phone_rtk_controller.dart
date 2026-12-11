@@ -8,6 +8,7 @@ import '../../utils/app_logger.dart';
 import '../location_service_v2.dart' show FixQuality, meetsFixRequirement;
 import 'ntrip_caster.dart';
 import '../gps_settings_service.dart';
+import 'daily_orbits.dart';
 import 'ntrip_sourcetable.dart';
 import 'phone_agreement.dart';
 import 'raw_gnss_recordings.dart';
@@ -186,6 +187,8 @@ class PhoneRtkController {
     NtripCasterStore? casters,
     RawGnssRecordings? recordings,
     bool Function()? recordEnabled,
+    DailyOrbits? orbits,
+    this.orbitsEvery = const Duration(hours: 2),
     this.staleAfter = const Duration(seconds: 5),
     this.recheckEvery = const Duration(minutes: 5),
     this.retryEvery = const Duration(seconds: 20),
@@ -194,6 +197,7 @@ class PhoneRtkController {
         _casters = casters ?? NtripCasterStore(),
         _recordings = recordings ??
             RawGnssRecordings(service: service ?? RawGnssService.instance),
+        _orbits = orbits ?? DailyOrbits(),
         _recordEnabled = recordEnabled ??
             (() => GpsSettingsService().settings.phoneRtkRecord);
 
@@ -203,6 +207,9 @@ class PhoneRtkController {
   final NtripCasterStore _casters;
   final RawGnssRecordings _recordings;
   final bool Function() _recordEnabled;
+  final DailyOrbits _orbits;
+  final Duration orbitsEvery;
+  Timer? _orbitsTimer;
 
   /// Rekaman yang dimulai di sini; rekaman manual user tidak dihentikan.
   bool _recording = false;
@@ -280,6 +287,8 @@ class PhoneRtkController {
       });
       await _startEngine(session, choice);
       if (session != _session) return;
+      unawaited(_loadOrbits(session));
+      _orbitsTimer = Timer.periodic(orbitsEvery, (_) => _loadOrbits(session));
       await _keepAlive(true);
       if (session != _session) return;
       await _startRecording(session);
@@ -335,6 +344,18 @@ class PhoneRtkController {
                 '(${choice.hasDistance ? '${choice.distanceKm.toStringAsFixed(1)} km' : 'station chosen by the caster'})'
             : 'Phone RTK started without corrections',
         tag: 'RTK');
+  }
+
+  /// Orbit harian mempercepat posisi pertama: caster mengirim orbit satu per
+  /// satu, dan tidak selalu untuk semua satelit. Tanpa internet: dilewati.
+  Future<void> _loadOrbits(int session) async {
+    try {
+      final files = await _orbits.files();
+      if (files.isEmpty || session != _session) return;
+      await _service.loadOrbits(files);
+    } catch (e) {
+      logWarn('Daily satellite orbits not available: $e', tag: 'RTK');
+    }
   }
 
   Future<void> _keepAlive(bool on) async {
@@ -566,6 +587,8 @@ class PhoneRtkController {
     _lastAt = null;
     _lastPoint = null;
     _agreement.reset();
+    _orbitsTimer?.cancel();
+    _orbitsTimer = null;
     await _keepAlive(false);
     await _stopRecording();
     try {

@@ -143,6 +143,10 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         if (isRunning) worker.execute { RtkNative.recordBase(baseFile) }
     }
 
+    /** Orbit harian ([DailyOrbits] di Dart); berlaku juga untuk start berikutnya. */
+    fun loadOrbits(paths: List<String>) =
+        worker.execute { RtkNative.loadOrbits(paths.toTypedArray()) }
+
     // Tick: jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap
     // laporkan status koreksi agar layar tidak terlihat macet.
     private val worker = RtkWorker(

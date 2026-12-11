@@ -184,5 +184,52 @@ int main(void) {
     rover_epoch(env, t, rr, 1.0, NO_RANGE);
     CHECK(OUT[0] == 0 && strstr(E.diag, "range 0") && strchr(E.diag, ';'), "tanpa pseudorange: diagnosa menyebut range 0");
     printf("%s\n", E.diag);
+
+    /* Mulai baru tanpa satu pun pesan ephemeris dari caster: orbit berkas harian. */
+    {
+        char path[] = "/tmp/brdcXXXXXX", *paths[1] = {path};
+        arr_t files = {1, paths};
+        rnxopt_t ro;
+        FILE *fp = fdopen(mkstemp(path), "w");
+        memset(&ro, 0, sizeof(ro));
+        ro.rnxver = 304; ro.navsys = SYS_ALL;
+        outrnxnavh(fp, &ro, &N);
+        for (i = 0; i < N.n; i++) if (N.eph[i].sat) outrnxnavb(fp, &ro, N.eph + i);
+        fclose(fp);
+
+        rtkfree(&E.rtk); free_rtcm(&E.rtcm);
+        memset(&E, 0, sizeof(E));
+        set_phone_options(&E.opt, 15.0);
+        rtkinit(&E.rtk, &E.opt); init_rtcm(&E.rtcm); strinit(&E.base); E.open = 1;
+        for (worst = sol = 0, i = ep; ep < i + 20; ep++) {
+            t = timeadd(t0, ep);
+            TX.time = t;
+            TX.obs.n = observe(t, rb, TX.obs.data, 0.3, 1.0, 5);
+            send(1006, 0, t); send(1075, 1, t); send(1095, 1, t); send(1125, 0, t);
+            if (ep == i) {
+                rover_epoch(env, t, rr, 0.1, NORMAL);
+                CHECK(OUT[0] == 0 && strstr(E.diag, "orbit 0"), "belum ada orbit sama sekali");
+                CHECK(JFN(loadOrbits)(env, NULL, (jobjectArray)&files) == 79, "berkas harian terbaca");
+            }
+            rover_epoch(env, t, rr, 0.1, NORMAL);
+            if (!OUT[0]) { printf("%s\n", E.diag); continue; }
+            sol++;
+            if (miss(pr, rr) > worst) worst = miss(pr, rr);
+        }
+        printf("%d/20 posisi, galat terbesar %.1f m; %s\n", sol, worst, E.diag);
+        CHECK(sol == 20 && worst < 15, "posisi langsung keluar dengan orbit harian");
+
+        /* Orbit dari caster tidak ditimpa. */
+        i = satno(SYS_GPS, 5) - 1;
+        E.rtcm.nav.eph[i] = N.eph[i]; E.rtcm.nav.eph[i].iode = 99;
+        E.dailyTime.time = 0;
+        use_daily_orbits(t);
+        CHECK(E.rtcm.nav.eph[i].iode == 99, "orbit caster yang masih baru dipertahankan");
+        E.rtcm.nav.eph[i].toe = timeadd(t, -9000);
+        E.dailyTime.time = 0;
+        use_daily_orbits(t);
+        CHECK(E.rtcm.nav.eph[i].iode != 99, "orbit caster yang basi diganti");
+        unlink(path);
+    }
     return bad;
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
+import 'package:geoform_app/services/gps/daily_orbits.dart';
 import 'package:geoform_app/services/gps/phone_agreement.dart';
 import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
 import 'package:geoform_app/services/gps/raw_gnss_recordings.dart';
@@ -67,6 +68,11 @@ class _SlowStore extends NtripCasterStore {
     return CachedSourcetable(p.host, p.port, DateTime.now(),
         const [NtripCasterProfile.inacorsNearest]);
   }
+}
+
+class _FakeOrbits extends DailyOrbits {
+  @override
+  Future<List<String>> files() async => ['/cache/2026345.rnx'];
 }
 
 void main() {
@@ -515,6 +521,19 @@ void main() {
       await c.stop();
       expect(keep().last, false);
       expect(calls.last.method, 'stopRtk');
+    });
+
+    test('orbit harian dikirim ke mesin yang sedang jalan', () async {
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true),
+          casters: NtripCasterStore(secrets: MemorySecrets()),
+          recordEnabled: () => false,
+          orbits: _FakeOrbits());
+      await c.start(requiredQuality: FixQuality.any);
+      await tick();
+      final sent = calls.singleWhere((m) => m.method == 'loadOrbits');
+      expect((sent.arguments as Map)['paths'], ['/cache/2026345.rnx']);
+      await c.stop();
     });
 
     test('batas wajar mengikuti akurasi GPS HP', () {

@@ -29,6 +29,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  *     `<id>.rtcm3` selama mesin RTK jalan
  *   startRtk({host, port, mountpoint, user, password, sendGga,
  *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
+ *   loadOrbits({paths}) — berkas RINEX nav harian untuk mesin RTK
  *   keepAlive({on}) — jaga mesin RTK saat app di background (PhoneRtkService)
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
  *     — rahasia kecil terenkripsi Keystore (SecureStore)
@@ -119,6 +120,10 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             "stopRtk" -> {
                 rtk.stop()
                 result.success(mapOf("running" to false))
+            }
+            "loadOrbits" -> {
+                rtk.loadOrbits(call.argument<List<String>>("paths") ?: emptyList())
+                result.success(null)
             }
             "keepAlive" -> {
                 val on = call.argument<Boolean>("on") ?: false

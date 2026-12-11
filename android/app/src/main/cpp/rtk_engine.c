@@ -28,6 +28,7 @@
 #define FILTER_OFF_EPOCHS 5      /* epoch berturut-turut berbeda -> filter dimulai lagi */
 #endif
 #define FLOAT_HOLD 10.0          /* s, Float bertahan saat carrier phase sesaat < 4 */
+#define DAILY_EVERY 60.0         /* s antar pengisian orbit dari berkas harian */
 #define BASE_POS_WAIT 60.0       /* s menunggu posisi stasiun base yang baru */
 
 typedef struct {
@@ -61,6 +62,7 @@ typedef struct {
     int reflected;              /* sinyal pantulan yang dibuang; -1 = tak dinilai */
     double dgnss[3];            /* posisi DGNSS dari penyaring (ECEF) */
     gtime_t dgnssTime;
+    gtime_t dailyTime;          /* terakhir orbit harian dipakai mengisi */
     int off;                    /* epoch berturut-turut solusi RTK jauh dari dgnss */
     gtime_t floatTime;          /* terakhir kali solusi Float/Fix */
     char err[256];
@@ -69,6 +71,9 @@ typedef struct {
 } engine_t;
 
 static engine_t E;
+
+/* Orbit dari berkas harian (RINEX); bertahan melewati open/close. */
+static nav_t DAILY;
 
 /* Callback UI yang wajib disediakan aplikasi RTKLIB (postpos/convrnx). */
 int showmsg(const char *format, ...) { return 0; }
@@ -114,6 +119,31 @@ static int rtcm_type(int index) {
  */
 static int by_sat(const void *a, const void *b) {
     return (int)((const obsd_t *)a)->sat - (int)((const obsd_t *)b)->sat;
+}
+
+/*
+ * Isi satelit yang orbitnya belum datang dari caster, atau sudah > 2 jam,
+ * dengan orbit berkas harian yang terdekat waktunya. Caster tetap utama.
+ */
+static void use_daily_orbits(gtime_t t) {
+    static int best[MAXSAT];
+    int i;
+    if (!DAILY.n || (E.dailyTime.time && fabs(timediff(t, E.dailyTime)) < DAILY_EVERY)) return;
+    E.dailyTime = t;
+    for (i = 0; i < MAXSAT; i++) best[i] = -1;
+    for (i = 0; i < DAILY.n; i++) {
+        const eph_t *e = DAILY.eph + i;
+        int s = e->sat - 1, sys = satsys(e->sat, NULL);
+        double dt = timediff(e->toe, t);
+        if (!(sys & E.opt.navsys) || fabs(dt) > MAXDTOE) continue;
+        if (sys == SYS_GAL && ((e->code & (1 << 8)) || dt >= 0.0)) continue; /* I/NAV, seperti 1046 */
+        if (best[s] < 0 || fabs(dt) < fabs(timediff(DAILY.eph[best[s]].toe, t))) best[s] = i;
+    }
+    for (i = 0; i < MAXSAT; i++) {
+        eph_t *e = E.rtcm.nav.eph + i;
+        if (best[i] < 0 || (e->sat && fabs(timediff(e->toe, t)) <= MAXDTOE)) continue;
+        *e = DAILY.eph[best[i]];
+    }
 }
 
 /* Penyaring pantulan; posisi sebelumnya dipakai bila umurnya < 30 s. */
@@ -427,6 +457,26 @@ JNIEXPORT void JNICALL JFN(recordBase)(JNIEnv *env, jclass cls, jstring jpath) {
     (*env)->ReleaseStringUTFChars(env, jpath, path);
 }
 
+/** Ganti orbit harian dengan isi berkas RINEX nav [jpaths]. Return jumlahnya. */
+JNIEXPORT jint JNICALL JFN(loadOrbits)(JNIEnv *env, jclass cls, jobjectArray jpaths) {
+    nav_t nav;
+    int i, n = (*env)->GetArrayLength(env, jpaths);
+    memset(&nav, 0, sizeof(nav));
+    for (i = 0; i < n; i++) {
+        jstring j = (jstring)(*env)->GetObjectArrayElement(env, jpaths, i);
+        const char *path = (*env)->GetStringUTFChars(env, j, NULL);
+        readrnx(path, 1, "", NULL, &nav, NULL);
+        (*env)->ReleaseStringUTFChars(env, j, path);
+        (*env)->DeleteLocalRef(env, j);
+    }
+    pthread_mutex_lock(&LOCK);
+    freenav(&DAILY, 0xFF);
+    DAILY = nav;
+    E.dailyTime.time = 0;
+    pthread_mutex_unlock(&LOCK);
+    return nav.n;
+}
+
 /** Posisi GPS HP (derajat, tinggi elipsoid m) untuk GGA sebelum ada solusi. */
 JNIEXPORT void JNICALL JFN(setApproxPosition)(JNIEnv *env, jclass cls,
                                               jdouble lat, jdouble lon, jdouble h) {
@@ -512,6 +562,7 @@ JNIEXPORT jdoubleArray JNICALL JFN(processEpoch)(JNIEnv *env, jclass cls,
             obs[k].LLI[idx] = (uint8_t)lli[i];
         }
         qsort(obs, nobs, sizeof(obsd_t), by_sat);
+        use_daily_orbits(t);
         if (nobs > 0) screen_reflections(obs, nobs, t);
         /* base: epoch terbaru (umur dicek RTKLIB lewat maxtdiff) */
         for (j = 0; j < E.nbase && nobs < MAXOBS * 2; j++) obs[nobs++] = E.baseobs[j];
