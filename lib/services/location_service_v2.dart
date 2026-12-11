@@ -410,6 +410,13 @@ Future<bool> initialize({bool requestBackground = true}) async {
         accuracy: point.accuracy);
   }
 
+  /// Provider Phone RTK, tetapi posisinya sedang diambil dari GPS HP (koreksi
+  /// putus, meleset, atau GPS HP lebih akurat) dan [point] memenuhi syarat.
+  bool phoneReplacesRtk(GeoPoint point) =>
+      _currentProvider == LocationProvider.rawGnss &&
+      !phoneRtk.isStreaming &&
+      pointMeetsCurrentRequirement(point);
+
   /// Get continuous location stream based on active provider
   Stream<GeoPoint> getActiveLocationStream() {
     if (isRtkProvider && isRtkConnected && isRtkStreaming) {

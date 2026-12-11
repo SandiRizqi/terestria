@@ -28,6 +28,7 @@ class TrackingEngine {
     Stream<GeoPoint>? phoneFeed,
     Stream<GeoPoint>? emlidFeed,
     Stream<GeoPoint>? phoneRtkFeed,
+    bool Function(GeoPoint phonePoint)? phoneReplacesRtk,
     void Function(String text)? setNotificationText,
     Future<void> Function()? onFeedStart,
     Future<void> Function()? onFeedStop,
@@ -36,6 +37,7 @@ class TrackingEngine {
   })  : _phoneFeed = phoneFeed,
         _emlidFeed = emlidFeed,
         _phoneRtkFeed = phoneRtkFeed,
+        _phoneReplacesRtk = phoneReplacesRtk,
         _setNotificationText = setNotificationText,
         _onFeedStart = onFeedStart,
         _onFeedStop = onFeedStop,
@@ -56,6 +58,7 @@ class TrackingEngine {
     phoneFeed: LocationServiceV2().backgroundLocationStream,
     emlidFeed: LocationServiceV2().emlidLocationStream,
     phoneRtkFeed: LocationServiceV2().phoneRtk.points,
+    phoneReplacesRtk: LocationServiceV2().phoneReplacesRtk,
     setNotificationText: (t) => LocationServiceV2().setTrackingNotificationText(t),
     onFeedStart: () => LocationServiceV2().startGpsLog(),
     onFeedStop: () => LocationServiceV2().stopGpsLog(),
@@ -73,6 +76,9 @@ class TrackingEngine {
   final Stream<GeoPoint>? _phoneFeed;
   final Stream<GeoPoint>? _emlidFeed;
   final Stream<GeoPoint>? _phoneRtkFeed;
+
+  /// Titik GPS HP ini sedang menggantikan Phone RTK (juga di marker)?
+  final bool Function(GeoPoint phonePoint)? _phoneReplacesRtk;
   final void Function(String text)? _setNotificationText;
   final Future<void> Function()? _onFeedStart;
   final Future<void> Function()? _onFeedStop;
@@ -163,12 +169,19 @@ class TrackingEngine {
 
   /// SATU-SATUNYA jalur titik ke sesi: feed HP (background service) dan feed
   /// RTK (socket Emlid) masing-masing hanya masuk ke sesi bersumber sama.
+  /// Kecuali Phone RTK: selama app memakai GPS HP sebagai gantinya, titik HP
+  /// masuk juga ke sesi Phone RTK supaya jalurnya tidak bolong.
   /// Tak bergantung pada layar mana pun yang terbuka.
   void _subscribeFeeds() {
     _unsubscribeFeeds();
     final phone = _phoneFeed;
     if (phone != null) {
-      _feedSubs.add(phone.listen((p) => _onFix(p, TrackSource.phone)));
+      _feedSubs.add(phone.listen((p) {
+        _onFix(p, TrackSource.phone);
+        if (_phoneReplacesRtk?.call(p) ?? false) {
+          manager.ingest(p, source: TrackSource.rawGnss);
+        }
+      }));
     }
     final emlid = _emlidFeed;
     if (emlid != null) {

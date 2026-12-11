@@ -193,6 +193,45 @@ void main() {
     await rtk.close();
   });
 
+  test('sesi Phone RTK menerima GPS HP hanya selama RTK tidak dipakai',
+      () async {
+    final phone = StreamController<GeoPoint>.broadcast();
+    final rtk = StreamController<GeoPoint>.broadcast();
+    var fallback = false;
+    final m = TrackingSessionManager(maxConcurrent: 3);
+    final e = TrackingEngine(
+      manager: m,
+      startService: svc.start,
+      stopService: svc.stop,
+      sendHeartbeat: () {},
+      isServiceRunning: () => svc.running,
+      periodicTimer: (_, __) => _FakeTimer(),
+      phoneFeed: phone.stream,
+      phoneRtkFeed: rtk.stream,
+      phoneReplacesRtk: (_) => fallback,
+    )..attach();
+    m.start(_proj('hp'));
+    m.start(_proj('rtk'), source: TrackSource.rawGnss);
+    m.start(_proj('emlid'), source: TrackSource.emlid);
+    await settle();
+
+    rtk.add(_gp(0));
+    phone.add(_gp(1));
+    await settle();
+    expect(m.sessionFor('rtk')!.points.length, 1);
+
+    fallback = true;
+    phone.add(_gp(2));
+    await settle();
+    expect(m.sessionFor('rtk')!.points.length, 2);
+    expect(m.sessionFor('hp')!.points.length, 2);
+    expect(m.sessionFor('emlid')!.points, isEmpty);
+
+    e.detach();
+    await phone.close();
+    await rtk.close();
+  });
+
   group('notifikasi & log GPS', () {
     late List<String> labels;
     late List<String> logEvents;

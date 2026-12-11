@@ -79,7 +79,7 @@ Temuan: pada rekaman Xiaomi akurasi yang tampil < 1 m padahal galatnya ±3,3 m (
 - [x] A1: Akurasi Float/DGPS memuat galat HP yang tidak dilihat filter (≥ 3 m); Fix tetap
 - [x] A2: Sinyal kembar (L1 C/A dan L1C) tidak saling menimpa
 - [x] A3: GPS HP dipakai bila lebih akurat; batas beda posisi diperketat dari 15 m (← A1)
-- [ ] A4: Tracking Phone RTK tidak bolong selama GPS HP yang dipakai (← A3)
+- [x] A4: Tracking Phone RTK tidak bolong selama GPS HP yang dipakai (← A3)
 - [ ] A5: Syarat mutu: bawaan Phone RTK "Any"; teks tidak lagi menjanjikan < 2 m dari Float (← A1)
 - [ ] **Menunggu user**: rekaman sesi yang bergeser 10–20 m, untuk mencari sumber fase yang melenceng. Setelan mesin (cek Doppler, batas fase, mulai ulang lebih cepat) sudah dicoba: tidak menolong.
 

@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
 import 'package:geoform_app/services/gps/ntrip_probe.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
+import 'package:geoform_app/services/gps/rtk_solution.dart';
 import 'package:geoform_app/services/location_service_v2.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -115,6 +117,32 @@ void main() {
     await service.ntripAccountChanged(signedIn: true);
     await settle();
     expect(engine.last, 'start:baru');
+  });
+
+  test('GPS HP menggantikan RTK: hanya saat RTK tidak dipakai dan syarat terpenuhi',
+      () async {
+    final hp = GeoPoint(
+        latitude: -6.2, longitude: 106.8, accuracy: 4, timestamp: DateTime.now());
+    Future<void> require(FixQuality q) => service.setLocationProvider(
+        provider: LocationProvider.rawGnss, requiredFixQuality: q);
+    RtkSolution sol(double sd) => RtkSolution(
+        time: DateTime.now(), q: 2, lat: -6.2, lon: 106.8, h: 0,
+        sdn: sd, sde: sd, phone: const PhonePosition(-6.2, 106.8, 4));
+
+    await require(FixQuality.any);
+    expect(service.phoneReplacesRtk(hp), isTrue, reason: 'belum ada posisi RTK');
+    rtk.onSolutionForTest(sol(2.2));
+    expect(service.phoneReplacesRtk(hp), isFalse);
+    for (var i = 0; i < 5; i++) {
+      rtk.onSolutionForTest(sol(6));
+    }
+    expect(service.phoneReplacesRtk(hp), isTrue, reason: 'GPS HP lebih akurat');
+
+    await require(FixQuality.fix);
+    expect(service.phoneReplacesRtk(hp), isFalse, reason: 'user meminta Fix');
+    await service.setLocationProvider(
+        provider: LocationProvider.phone, requiredFixQuality: FixQuality.any);
+    expect(service.phoneReplacesRtk(hp), isFalse);
   });
 
   test('provider lain: perubahan akun tidak menyalakan mesin', () async {
