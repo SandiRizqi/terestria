@@ -60,6 +60,8 @@ object GnssObsConverter {
         val adrState: Int,
         val adrMeters: Double,
         val carrierFrequencyHz: Double?,
+        /** Huruf kode RINEX dari HP ("C" = C/A); null = Android < 10. */
+        val codeType: String? = null,
     )
 
     data class Obs(
@@ -97,6 +99,15 @@ object GnssObsConverter {
         return "signals ${meas.size}, no time lock $tow, imprecise $uncertain"
     }
 
+    /**
+     * L1C pada GPS/QZSS: frekuensinya sama dengan L1 C/A, tetapi hitungan
+     * carrier phase-nya lain. Bila bergantian mengisi satu satelit, fasenya
+     * meloncat tanpa tanda. Base mengirim C/A, jadi hanya C/A yang dipakai.
+     */
+    private fun secondL1(m: Meas, band: String): Boolean =
+        band == "L1" && (m.sys == "GPS" || m.sys == "QZS") &&
+            m.codeType != null && m.codeType != "C" && m.codeType != "UNKNOWN"
+
     /** Waktu kirim satelit sudah pasti (bukan hanya tahu milidetiknya). */
     private fun timeKnown(m: Meas): Boolean =
         if (m.sys == "GLO") m.state and (STATE_GLO_TOD_DECODED or STATE_GLO_TOD_KNOWN) != 0
@@ -111,8 +122,11 @@ object GnssObsConverter {
         val rxLong = clock.timeNanos - fullBias
         val leap = clock.leapSecond ?: 18
         val out = ArrayList<Obs>(meas.size)
+        val seen = HashSet<Triple<String, Int, String>>()
         for (m in meas) {
             val band = GnssCodes.band(m.sys, m.carrierFrequencyHz)
+            // Tanpa jenis kode: yang pertama disebut HP, jangan saling menimpa.
+            if (secondL1(m, band) || !seen.add(Triple(m.sys, m.svid, band))) continue
             val frac = m.timeOffsetNanos - clock.biasNanos
             val pr = pseudorange(m, rxLong, frac, leap)
             val wavelength = C / (m.carrierFrequencyHz ?: defaultFrequency(m.sys))

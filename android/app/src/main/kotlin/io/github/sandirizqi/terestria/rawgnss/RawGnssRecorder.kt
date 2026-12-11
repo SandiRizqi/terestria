@@ -184,6 +184,7 @@ object RawGnssAdapter {
             adrState = m.accumulatedDeltaRangeState,
             adrMeters = m.accumulatedDeltaRangeMeters,
             carrierFrequencyHz = if (m.hasCarrierFrequencyHz()) m.carrierFrequencyHz.toDouble() else null,
+            codeType = if (Build.VERSION.SDK_INT >= 29 && m.hasCodeType()) m.codeType else null,
         )
     }
 }

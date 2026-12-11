@@ -28,8 +28,8 @@ class GnssObsConverterTest {
     private fun meas(
         sys: String, svTime: Long, state: Int = GnssObsConverter.STATE_TOW_DECODED,
         adrState: Int = 0, adrMeters: Double = 0.0, prr: Double = 0.0,
-        freq: Double? = 1575.42e6, unc: Long = 10,
-    ) = GnssObsConverter.Meas(sys, 7, 0.0, state, svTime, unc, 42.0, prr, adrState, adrMeters, freq)
+        freq: Double? = 1575.42e6, unc: Long = 10, codeType: String? = null, cn0: Double = 42.0,
+    ) = GnssObsConverter.Meas(sys, 7, 0.0, state, svTime, unc, cn0, prr, adrState, adrMeters, freq, codeType)
 
     /** svTime agar PR ≈ [pr] terhadap tRx di skala [scaleNs]. */
     private fun svTimeFor(tRxScale: Double, pr: Double, period: Long): Long {
@@ -84,12 +84,9 @@ class GnssObsConverterTest {
     fun towBelumDiketahuiAtauTidakPastiDibuang() {
         val rx = gpsNs(LocalDateTime.of(2026, 12, 8, 10, 0, 0))
         val sv = svTimeFor(Math.floorMod(rx, NS_WEEK).toDouble(), 22e6, NS_WEEK)
-        val e = GnssObsConverter.convert(
-            clockAt(rx),
-            listOf(meas("GPS", sv, state = GnssObsConverter.STATE_CODE_LOCK), meas("GPS", sv, unc = 5000)),
-        )!!
-        assertNull(e.obs[0].pseudorange)
-        assertNull(e.obs[1].pseudorange)
+        for (m in listOf(meas("GPS", sv, state = GnssObsConverter.STATE_CODE_LOCK), meas("GPS", sv, unc = 5000))) {
+            assertNull(GnssObsConverter.convert(clockAt(rx), listOf(m))!!.obs.single().pseudorange)
+        }
     }
 
     @Test
@@ -161,5 +158,34 @@ class GnssObsConverterTest {
         assertFalse("sama", lost(3))
         assertTrue("berubah", lost(4))
         assertFalse("sesudahnya", lost(4))
+    }
+
+    /** L1 C/A dan L1C: frekuensi sama, hitungan carrier phase berbeda. */
+    private fun kembar(vararg m: Pair<String?, Double>, sys: String = "QZS", freq: Double = 1575.42e6): List<Double?> {
+        val rx = gpsNs(LocalDateTime.of(2026, 12, 8, 10, 0, 0))
+        val sv = svTimeFor(Math.floorMod(rx, NS_WEEK) - bias, 36_000_000.0, NS_WEEK)
+        return GnssObsConverter.convert(clockAt(rx), m.map { (code, cn0) ->
+            meas(sys, sv, adrState = GnssObsConverter.ADR_VALID, adrMeters = cn0, codeType = code, cn0 = cn0, freq = freq)
+        })!!.obs.map { it.cn0 }
+    }
+
+    @Test
+    fun sinyalKembarL1HanyaCaYangDipakai() {
+        assertEquals(listOf(33.0), kembar("C" to 33.0, "X" to 39.0))
+        assertEquals(listOf(33.0), kembar("X" to 39.0, "C" to 33.0))
+        assertEquals(listOf(33.0), kembar("L" to 39.0, "C" to 33.0, sys = "GPS"))
+        assertEquals("C/A hilang sesaat: L1C tidak menggantikannya", emptyList<Double>(), kembar("X" to 39.0))
+    }
+
+    @Test
+    fun sinyalKembarTanpaJenisKodeTidakSalingMenimpa() {
+        assertEquals(listOf(33.0), kembar(null to 33.0, null to 39.0))
+        assertEquals(listOf(33.0), kembar("UNKNOWN" to 33.0))
+    }
+
+    @Test
+    fun jenisKodeBandLainTidakDisaring() {
+        assertEquals(listOf(40.0), kembar("X" to 40.0, freq = 1176.45e6))
+        assertEquals(listOf(40.0), kembar("X" to 40.0, sys = "GAL"))
     }
 }
