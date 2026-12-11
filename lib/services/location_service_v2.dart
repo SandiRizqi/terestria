@@ -580,7 +580,10 @@ Future<bool> initialize({bool requestBackground = true}) async {
     if (provider == LocationProvider.rawGnss) {
       // Mesin yang sudah jalan dibiarkan (Float tidak hilang) kecuali akun atau
       // mountpoint berubah. Start tidak ditunggu: di sinyal buruk bisa lama.
-      if (!wasRtk) await _phoneGps.startTracking();
+      if (!wasRtk) {
+        await _phoneGps.startTracking();
+        await phoneRtk.setEnabled(true); // dipilih sengaja = ingin menyala
+      }
       if (!phoneRtk.isRunning || await phoneRtk.configChanged()) {
         await phoneRtk.stop();
         unawaited(_startPhoneRtk());
@@ -591,6 +594,12 @@ Future<bool> initialize({bool requestBackground = true}) async {
     logDebug('📍 Provider set to: ${provider.name}, Quality: ${requiredFixQuality.name}');
   }
   
+  /// Saklar On/Off Phone RTK; provider tetap Phone RTK saat Off.
+  Future<void> setPhoneRtkOn(bool on) async {
+    await phoneRtk.setEnabled(on);
+    if (on && !phoneRtk.isRunning) unawaited(_startPhoneRtk());
+  }
+
   /// Akun NTRIP diganti atau keluar saat Phone RTK jalan: mesin masih memakai
   /// akun lama. Tanpa akun tidak ada koreksi, jadi mesin berhenti.
   Future<void> ntripAccountChanged({required bool signedIn}) async {

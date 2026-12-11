@@ -389,6 +389,35 @@ void main() {
       await c.stop();
     });
 
+    test('Off bertahan: start() dari layar lain tidak menyalakan mesin',
+        () async {
+      final store = _OfflineStore(NtripCasterStore(secrets: MemorySecrets()));
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      PhoneRtkController make() => PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: store);
+      var c = make();
+      await c.start(requiredQuality: FixQuality.corrected);
+      await c.setEnabled(false);
+      expect(engineCalls(), ['start:u', 'stop']);
+      expect(c.enabled.value, isFalse);
+      calls.clear();
+
+      await c.start(requiredQuality: FixQuality.corrected);
+      expect(engineCalls(), isEmpty);
+      expect(c.status.value.state, PhoneRtkState.off);
+
+      // Juga setelah app dibuka ulang.
+      c = make();
+      await c.start(requiredQuality: FixQuality.corrected);
+      expect(engineCalls(), isEmpty);
+      expect(c.enabled.value, isFalse);
+
+      await c.setEnabled(true);
+      await c.start(requiredQuality: FixQuality.corrected);
+      expect(engineCalls(), ['start:u']);
+      await c.stop();
+    });
+
     test('streamingSince bertahan selama tersambung, hilang saat putus', () {
       RtkSolution s(String state) => RtkSolution(
           time: DateTime(2026), q: 0, lat: 0, lon: 0, h: 0,

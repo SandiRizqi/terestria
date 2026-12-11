@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../models/geo_data_model.dart';
 import '../../utils/app_logger.dart';
 import '../location_service_v2.dart' show FixQuality, meetsFixRequirement;
@@ -230,6 +232,23 @@ class PhoneRtkController {
   /// Semua solusi berposisi (termasuk di bawah syarat: recordable=false).
   Stream<GeoPoint> get points => _points.stream;
 
+  static const _enabledKey = 'phone_rtk.enabled';
+
+  /// Pilihan user On/Off (tersimpan). Off: [start] tidak menyalakan apa pun,
+  /// dari layar mana pun dipanggil.
+  final enabled = ValueNotifier<bool>(true);
+
+  Future<bool> loadEnabled() async => enabled.value =
+      (await SharedPreferences.getInstance()).getBool(_enabledKey) ?? true;
+
+  /// Off langsung menghentikan mesin. On hanya mengizinkan; pemanggil yang
+  /// memanggil [start].
+  Future<void> setEnabled(bool on) async {
+    enabled.value = on;
+    await (await SharedPreferences.getInstance()).setBool(_enabledKey, on);
+    if (!on) await stop();
+  }
+
   FixQuality required = FixQuality.any;
 
   /// Sedang capture titik (rata-rata): mountpoint tidak boleh diganti.
@@ -272,6 +291,11 @@ class PhoneRtkController {
     final session = ++_session;
     status.value = const PhoneRtkStatus(state: PhoneRtkState.starting);
     try {
+      if (!await loadEnabled()) {
+        if (session == _session) status.value = const PhoneRtkStatus();
+        return;
+      }
+      if (session != _session) return;
       final at = await seed;
       final profile = await _casters.loadProfile();
       final pw = profile.hasUser ? await _casters.password(profile) : null;

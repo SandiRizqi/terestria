@@ -106,7 +106,8 @@ List<GpsBanner> phoneRtkBannersFor(
     case PhoneRtkState.off:
       return const [
         GpsBanner(orange, Icons.power_settings_new,
-            'Phone RTK is off — using phone GPS. Open Location Provider.')
+            'Phone RTK is off — using phone GPS. Turn it on with the switch '
+            'below.')
       ];
     case PhoneRtkState.error:
       return [

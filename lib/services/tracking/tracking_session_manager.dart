@@ -97,8 +97,12 @@ class TrackingSessionManager extends ChangeNotifier {
 
   /// Sesi merekam yang memakai sumber SELAIN [source] — untuk memperingatkan
   /// user saat mengganti provider (sesi itu berhenti menerima titik).
-  int recordingOnOtherSource(TrackSource source) => _sessions.values
-      .where((s) => s.isRecording && s.source != source)
+  int recordingOnOtherSource(TrackSource source) =>
+      recordingCount - recordingFrom(source);
+
+  /// Sesi yang sedang merekam dari [source].
+  int recordingFrom(TrackSource source) => _sessions.values
+      .where((s) => s.isRecording && s.source == source)
       .length;
 
   /// Fan-out satu titik GPS ke semua sesi merekam bersumber [source].

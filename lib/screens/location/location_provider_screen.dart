@@ -16,6 +16,7 @@ import '../../services/gps/ntrip_caster.dart';
 import '../../services/gps/ntrip_probe.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../widgets/gnss/phone_rtk_settings_card.dart';
+import '../../widgets/gnss/phone_rtk_switch.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
@@ -108,6 +109,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     // Load saved location settings
     await _locationService.loadLocationSettings();
     if (_locationService.currentProvider == LocationProvider.rawGnss) {
+      await _locationService.phoneRtk.loadEnabled();
       _loadRoughPosition();
     }
 
@@ -812,6 +814,19 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                 ],
                 if (_selectedProvider == LocationProvider.rawGnss) ...[
                   const SizedBox(height: 16),
+                  // Sebelum disimpan sebagai provider, Save yang menyalakan.
+                  if (_locationService.currentProvider ==
+                      LocationProvider.rawGnss) ...[
+                    PhoneRtkSwitch(
+                      enabled: _locationService.phoneRtk.enabled,
+                      status: _locationService.phoneRtk.status,
+                      isCapturing: () => _locationService.phoneRtk.capturing,
+                      recordingSessions: () => TrackingSessionManager.instance
+                          .recordingFrom(TrackSource.rawGnss),
+                      onChanged: _locationService.setPhoneRtkOn,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   PhoneRtkSettingsCard(
                     key: _phoneRtkKey,
                     store: _casterStore,

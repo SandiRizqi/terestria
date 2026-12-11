@@ -60,6 +60,7 @@ import '../../utils/ui_feedback.dart';
 import '../../widgets/readiness/daily_readiness_check.dart';
 import '../readiness/field_readiness_screen.dart';
 import '../../widgets/collection/gps_status_banners.dart';
+import '../../widgets/gnss/phone_rtk_switch.dart';
 import '../../widgets/collection/accuracy_summary.dart';
 import '../../services/project_rules.dart';
 import '../../widgets/map/feature_pick_sheet.dart';
@@ -1640,8 +1641,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         !_locationService.isRtkConnected) {
       showInfoFeedback(
           context,
-          'Phone RTK is not running. Open Location Provider to start it, or '
-          'switch to Phone GPS.',
+          'Phone RTK is not running. Turn it on with the switch on the map, or '
+          'change the Location Provider to Phone GPS.',
           warning: true,
           duration: const Duration(seconds: 5));
       return;
@@ -3921,6 +3922,17 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               isPaused: _isPaused,
               lastEmlidDataTime: () => _locationService.lastEmlidDataTime,
             ),
+            if (_locationService.currentProvider == LocationProvider.rawGnss) ...[
+              const SizedBox(height: 6),
+              PhoneRtkSwitch(
+                enabled: _locationService.phoneRtk.enabled,
+                status: _locationService.phoneRtk.status,
+                isCapturing: () => _locationService.phoneRtk.capturing,
+                recordingSessions: () => TrackingSessionManager.instance
+                    .recordingFrom(TrackSource.rawGnss),
+                onChanged: _locationService.setPhoneRtkOn,
+              ),
+            ],
             const SizedBox(height: 4),
             // Koordinat Crosshair
             Container(
