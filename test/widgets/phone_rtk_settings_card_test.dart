@@ -66,6 +66,21 @@ void main() {
     expect(find.text('This phone cannot do Phone RTK'), findsOneWidget);
   });
 
+  testWidgets('tes di dalam ruangan: diminta mengulang, bukan ditolak', (t) async {
+    final caps = RawGnssCapabilities.fromMap(
+        {'api': 33, 'measurementsSupported': true, 'epochs': 0, 'sats': 0});
+    await t.pumpWidget(host(PhoneRtkSettingsCard(
+      store: NtripCasterStore(secrets: MemorySecrets()),
+      onCheck: () async => RawGnssCheck(
+          caps, evaluateRawGnss(caps, isAndroid: true), DateTime(2026)),
+    )));
+    await settle(t);
+    await t.tap(find.text('Check'));
+    await settle(t);
+    expect(find.text('This phone cannot do Phone RTK'), findsNothing);
+    expect(find.text('Not enough satellites to check'), findsOneWidget);
+  });
+
   testWidgets('save: password ke SecretStore, field dikosongkan', (t) async {
     final secrets = MemorySecrets();
     final store = NtripCasterStore(secrets: secrets);

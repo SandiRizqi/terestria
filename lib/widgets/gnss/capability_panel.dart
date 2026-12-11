@@ -64,13 +64,20 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
             _Verdict(c.eligibility),
             const SizedBox(height: 12),
             _row('Android API', '${c.capabilities.api}'),
-            _row('Raw measurements', c.capabilities.hasRawMeasurements ? 'Yes' : 'No'),
+            _row(
+                'Raw measurements',
+                c.capabilities.hasRawMeasurements ||
+                        c.capabilities.measurementsSupported
+                    ? 'Yes'
+                    : 'No'),
             _row(
                 'Carrier phase',
                 c.capabilities.hasCarrierPhase
                     ? 'Yes (${c.capabilities.adrSats > 0 ? '${c.capabilities.adrSats} sats, ' : ''}'
                         '${(c.capabilities.adrValidRatio * 100).toStringAsFixed(0)}% valid)'
-                    : 'No'),
+                    : c.eligibility.inconclusive
+                        ? '–'
+                        : 'No'),
             _row('Dual frequency (L5/E5a)', c.capabilities.hasL5 ? 'Yes' : 'No'),
             _row(
                 'Constellations',
@@ -125,8 +132,10 @@ class _Verdict extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = e.eligible
-        ? (e.notes.isEmpty ? AppTheme.successColor : AppTheme.warningColor)
+    final color = e.eligible || e.inconclusive
+        ? (e.eligible && e.notes.isEmpty
+            ? AppTheme.successColor
+            : AppTheme.warningColor)
         : AppTheme.errorColor;
     return Container(
       padding: const EdgeInsets.all(12),
@@ -137,7 +146,14 @@ class _Verdict extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(e.eligible ? Icons.check_circle : Icons.block, color: color, size: 20),
+          Icon(
+              e.eligible
+                  ? Icons.check_circle
+                  : e.inconclusive
+                      ? Icons.help_outline
+                      : Icons.block,
+              color: color,
+              size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(e.message, style: const TextStyle(fontSize: 13))),
         ],

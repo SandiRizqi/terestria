@@ -10,6 +10,9 @@ enum RawGnssBlocker {
   notAndroid,
   apiTooLow,
   noRawMeasurements,
+
+  /// Belum cukup satelit untuk menilai (mis. di dalam ruangan).
+  noSignal,
   noCarrierPhase,
   needsForceFullTracking,
 }
@@ -42,6 +45,9 @@ const double minAdrValidRatio = 0.5;
 /// belum tentu berarti tidak bisa RTK.
 const int minAdrSats = 5;
 
+/// Di bawah ini sinyal terlalu lemah untuk menyimpulkan "tanpa carrier phase".
+const int minJudgeSats = 4;
+
 class RawGnssCapabilities {
   final int api;
   final bool hasRawMeasurements;
@@ -61,6 +67,12 @@ class RawGnssCapabilities {
   /// dilaporkan oleh native versi lama).
   final int adrSats;
 
+  /// Android menyatakan raw GNSS didukung walau belum ada satelit.
+  final bool measurementsSupported;
+
+  /// Satelit terbanyak dalam satu epoch; null = native versi lama.
+  final int? sats;
+
   const RawGnssCapabilities({
     required this.api,
     required this.hasRawMeasurements,
@@ -70,6 +82,8 @@ class RawGnssCapabilities {
     required this.constellations,
     required this.epochs,
     this.adrSats = 0,
+    this.measurementsSupported = false,
+    this.sats,
   });
 
   factory RawGnssCapabilities.fromMap(Map<dynamic, dynamic> m) {
@@ -87,6 +101,8 @@ class RawGnssCapabilities {
           cons is List ? cons.map((e) => e.toString()).toList() : const [],
       epochs: asInt(m['epochs']),
       adrSats: asInt(m['adrSats']),
+      measurementsSupported: asBool(m['measurementsSupported']),
+      sats: m['sats'] == null ? null : asInt(m['sats']),
     );
   }
 }
@@ -101,6 +117,9 @@ class RawGnssEligibility {
 
   const RawGnssEligibility._(
       this.eligible, this.blocker, this.notes, this.message);
+
+  /// Belum ada jawaban, bukan "tidak didukung": ulangi di tempat terbuka.
+  bool get inconclusive => blocker == RawGnssBlocker.noSignal;
 }
 
 RawGnssEligibility evaluateRawGnss(RawGnssCapabilities c,
@@ -115,6 +134,15 @@ RawGnssEligibility evaluateRawGnss(RawGnssCapabilities c,
   if (c.api < rawGnssMinApi) {
     return no(RawGnssBlocker.apiTooLow,
         'Phone RTK needs Android 7 or newer. This phone runs API ${c.api}.');
+  }
+  final noSats = c.epochs == 0 && c.measurementsSupported;
+  final tooFewSats =
+      c.epochs > 0 && !c.hasCarrierPhase && (c.sats ?? minJudgeSats) < minJudgeSats;
+  if (noSats || tooFewSats) {
+    return no(
+        RawGnssBlocker.noSignal,
+        'Not enough satellites received to tell. Go outside under open sky, '
+        'wait a minute, then check again.');
   }
   if (!c.hasRawMeasurements || c.epochs == 0) {
     return no(RawGnssBlocker.noRawMeasurements,

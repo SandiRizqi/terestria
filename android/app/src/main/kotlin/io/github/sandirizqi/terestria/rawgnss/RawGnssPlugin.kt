@@ -258,6 +258,8 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
      */
     private fun probe(seconds: Int, result: Result) {
         var epochs = 0
+        var anyEvent = false // event kosong tetap bukti raw GNSS didukung
+        var sats = 0 // satelit terbanyak dalam satu epoch
         var total = 0
         var adrValid = 0
         var adrSats = 0 // satelit ber-ADR valid terbanyak dalam satu epoch
@@ -285,12 +287,16 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                     "constellations" to cons.toList(),
                     "epochs" to epochs,
                     "adrSats" to adrSats,
+                    "measurementsSupported" to (!notSupported && (anyEvent || hub.reportsMeasurements)),
+                    "sats" to sats,
                 )
             )
         }
 
         onEvent = { event ->
+            anyEvent = true
             if (event.measurements.isNotEmpty()) epochs++
+            sats = maxOf(sats, event.measurements.distinctBy { it.constellationType to it.svid }.size)
             val adrThisEpoch = hashSetOf<String>()
             for (m in event.measurements) {
                 total++

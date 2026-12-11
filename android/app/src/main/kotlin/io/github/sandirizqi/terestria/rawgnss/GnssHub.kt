@@ -64,6 +64,10 @@ class GnssHub(context: Context) {
     val isGpsEnabled: Boolean
         get() = lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
 
+    /** Chip menyatakan mendukung raw measurement (Android 12+). */
+    val reportsMeasurements: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && lm.gnssCapabilities.hasMeasurements()
+
     fun addMeasurementListener(
         onEvent: (GnssMeasurementsEvent) -> Unit,
         onStatus: (Int) -> Unit = {},

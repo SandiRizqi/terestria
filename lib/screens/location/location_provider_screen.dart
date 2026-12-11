@@ -406,7 +406,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
         }
         if (!mounted) return;
       }
-      if (!check.eligibility.eligible) {
+      // Belum ada satelit (menyiapkan di dalam ruangan): boleh disimpan, GPS HP
+      // dipakai sampai RTK memberi posisi.
+      if (!check.eligibility.eligible && !check.eligibility.inconclusive) {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(

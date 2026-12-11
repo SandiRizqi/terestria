@@ -42,6 +42,31 @@ void main() {
       expect(e.blocker, RawGnssBlocker.noRawMeasurements);
     });
 
+    test('API mendukung tapi belum ada satelit (dalam ruangan) → belum bisa dinilai', () {
+      // Galaxy A22 di dalam ruangan: event tiap detik, isinya 0 satelit.
+      final e = evaluateRawGnss(
+          RawGnssCapabilities.fromMap({
+            'api': 33, 'hasRawMeasurements': false, 'measurementsSupported': true,
+            'hasCarrierPhase': false, 'adrValidRatio': 0.0, 'epochs': 0, 'sats': 0,
+          }),
+          isAndroid: true);
+      expect(e.blocker, RawGnssBlocker.noSignal);
+      expect(e.inconclusive, isTrue);
+      expect(e.message, contains('open sky'));
+    });
+
+    test('baru 2 satelit tanpa carrier phase → belum bisa dinilai', () {
+      RawGnssEligibility at(int sats) => evaluateRawGnss(
+          RawGnssCapabilities.fromMap({
+            'api': 33, 'hasRawMeasurements': true, 'measurementsSupported': true,
+            'hasCarrierPhase': false, 'adrValidRatio': 0.0, 'epochs': 12, 'sats': sats,
+          }),
+          isAndroid: true);
+      expect(at(2).blocker, RawGnssBlocker.noSignal);
+      expect(at(12).blocker, RawGnssBlocker.noCarrierPhase);
+      expect(at(12).inconclusive, isFalse);
+    });
+
     test('Android 9–11 tanpa carrier phase → minta Force full GNSS', () {
       final e = evaluateRawGnss(caps(api: 29, carrier: false, adrRatio: 0),
           isAndroid: true);

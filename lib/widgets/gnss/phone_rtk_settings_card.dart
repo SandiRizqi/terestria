@@ -318,9 +318,10 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
 
   Widget _eligibility() {
     final c = _check;
-    final ok = c?.eligibility.eligible;
+    final retry = c?.eligibility.inconclusive == true;
+    final ok = retry ? null : c?.eligibility.eligible;
     final color = ok == null
-        ? AppTheme.textSecondary
+        ? (retry ? AppTheme.warningText : AppTheme.textSecondary)
         : ok
             ? AppTheme.primaryGreen
             : AppTheme.errorColor;
@@ -343,7 +344,9 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
               children: [
                 Text(
                   ok == null
-                      ? 'Phone not checked yet'
+                      ? (retry
+                          ? 'Not enough satellites to check'
+                          : 'Phone not checked yet')
                       : ok
                           ? 'This phone supports Phone RTK'
                           : 'This phone cannot do Phone RTK',
