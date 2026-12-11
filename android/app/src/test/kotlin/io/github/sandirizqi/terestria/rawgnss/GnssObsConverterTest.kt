@@ -137,4 +137,29 @@ class GnssObsConverterTest {
         assertEquals(LocalDateTime.of(2026, 12, 8, 9, 59, 59), t3)
         assertEquals(59.999, sec3, 1e-9)
     }
+
+    @Test
+    fun waktuMilidetikAmbiguDibuang() {
+        val rx = gpsNs(LocalDateTime.of(2026, 12, 8, 10, 0, 0))
+        val sv = svTimeFor(Math.floorMod(rx, NS_WEEK) - bias, 22_000_000.0, NS_WEEK)
+        val st = GnssObsConverter.STATE_TOW_DECODED or GnssObsConverter.STATE_MSEC_AMBIGUOUS
+        val m = listOf(meas("GPS", sv, state = st))
+        assertNull(GnssObsConverter.convert(clockAt(rx), m)!!.obs.single().pseudorange)
+        assertTrue(GnssObsConverter.rejected(clockAt(rx), m).contains("no time lock 1"))
+    }
+
+    @Test
+    fun loncatanJamMemutusCarrierPhaseSekali() {
+        val rx = gpsNs(LocalDateTime.of(2026, 12, 8, 10, 0, 0))
+        val m = listOf(meas("GPS", 1L, adrState = 1, adrMeters = 100.0))
+        val jumps = ClockJumps()
+        fun lost(count: Int): Boolean {
+            val c = clockAt(rx).copy(discontinuityCount = count)
+            return GnssObsConverter.convert(c, m, jumps.jumped(c))!!.obs.single().lossOfLock
+        }
+        assertFalse("epoch pertama", lost(3))
+        assertFalse("sama", lost(3))
+        assertTrue("berubah", lost(4))
+        assertFalse("sesudahnya", lost(4))
+    }
 }

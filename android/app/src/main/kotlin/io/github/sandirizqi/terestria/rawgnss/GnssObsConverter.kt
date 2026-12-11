@@ -23,6 +23,7 @@ object GnssObsConverter {
     // GnssMeasurement.STATE_* (nilai tetap dari Android API)
     const val STATE_CODE_LOCK = 1
     const val STATE_TOW_DECODED = 8
+    const val STATE_MSEC_AMBIGUOUS = 16
     const val STATE_GLO_TOD_DECODED = 128
     const val STATE_TOW_KNOWN = 16384
     const val STATE_GLO_TOD_KNOWN = 32768
@@ -43,6 +44,8 @@ object GnssObsConverter {
         val fullBiasNanos: Long?,
         val biasNanos: Double = 0.0,
         val leapSecond: Int? = null,
+        /** HardwareClockDiscontinuityCount, lihat [ClockJumps]. */
+        val discontinuityCount: Int = 0,
     )
 
     data class Meas(
@@ -88,16 +91,22 @@ object GnssObsConverter {
         var uncertain = 0
         for (m in meas) {
             if (m.sys == "SBS") continue
-            val known = if (m.sys == "GLO") STATE_GLO_TOD_DECODED or STATE_GLO_TOD_KNOWN
-                else STATE_TOW_DECODED or STATE_TOW_KNOWN
-            if (m.state and known == 0) tow++
+            if (!timeKnown(m)) tow++
             else if (m.receivedSvTimeUncertaintyNanos > MAX_TIME_UNCERTAINTY_NS) uncertain++
         }
         return "signals ${meas.size}, no time lock $tow, imprecise $uncertain"
     }
 
-    /** null bila jam belum punya FullBias (waktu GPS belum diketahui). */
-    fun convert(clock: Clock, meas: List<Meas>): Epoch? {
+    /** Waktu kirim satelit sudah pasti (bukan hanya tahu milidetiknya). */
+    private fun timeKnown(m: Meas): Boolean =
+        if (m.sys == "GLO") m.state and (STATE_GLO_TOD_DECODED or STATE_GLO_TOD_KNOWN) != 0
+        else m.state and (STATE_TOW_DECODED or STATE_TOW_KNOWN) != 0 && m.state and STATE_MSEC_AMBIGUOUS == 0
+
+    /**
+     * null bila jam belum punya FullBias (waktu GPS belum diketahui).
+     * [clockJumped] = jam chip meloncat: carrier phase tidak tersambung lagi.
+     */
+    fun convert(clock: Clock, meas: List<Meas>, clockJumped: Boolean = false): Epoch? {
         val fullBias = clock.fullBiasNanos ?: return null
         val rxLong = clock.timeNanos - fullBias
         val leap = clock.leapSecond ?: 18
@@ -108,7 +117,7 @@ object GnssObsConverter {
             val pr = pseudorange(m, rxLong, frac, leap)
             val wavelength = C / (m.carrierFrequencyHz ?: defaultFrequency(m.sys))
             val adrOk = m.adrState and ADR_VALID != 0 && m.adrState and ADR_RESET == 0
-            val lol = m.adrState and (ADR_RESET or ADR_CYCLE_SLIP) != 0
+            val lol = clockJumped || m.adrState and (ADR_RESET or ADR_CYCLE_SLIP) != 0
             out += Obs(
                 sys = m.sys,
                 prn = m.svid,
@@ -125,19 +134,17 @@ object GnssObsConverter {
     }
 
     private fun pseudorange(m: Meas, rxLong: Long, frac: Double, leap: Int): Double? {
-        if (m.receivedSvTimeUncertaintyNanos > MAX_TIME_UNCERTAINTY_NS) return null
+        if (m.receivedSvTimeUncertaintyNanos > MAX_TIME_UNCERTAINTY_NS || !timeKnown(m)) return null
         val tRx: Double
         val period: Long
         when (m.sys) {
             "GLO" -> {
-                if (m.state and (STATE_GLO_TOD_DECODED or STATE_GLO_TOD_KNOWN) == 0) return null
                 val day = Math.floorMod(rxLong + GLO_OFFSET_NS - leap * 1_000_000_000L, NS_DAY)
                 tRx = day.toDouble() + frac
                 period = NS_DAY
             }
             "SBS" -> return null
             else -> {
-                if (m.state and (STATE_TOW_DECODED or STATE_TOW_KNOWN) == 0) return null
                 val shifted = if (m.sys == "BDS") rxLong - BDS_OFFSET_NS else rxLong
                 tRx = Math.floorMod(shifted, NS_WEEK).toDouble() + frac
                 period = NS_WEEK
@@ -158,4 +165,15 @@ object GnssObsConverter {
 
     /** Detik GPS (float) — dipakai untuk tes & log. */
     fun gpsSeconds(e: Epoch): Double = e.gpsTimeNanos / 1e9 + e.gpsTimeFracNanos / 1e9
+}
+
+/** Mendeteksi loncatan jam chip antar epoch (satu objek per pemakai). */
+class ClockJumps {
+    private var last: Int? = null
+
+    fun jumped(c: GnssObsConverter.Clock): Boolean {
+        val before = last
+        last = c.discontinuityCount
+        return before != null && before != c.discontinuityCount
+    }
 }

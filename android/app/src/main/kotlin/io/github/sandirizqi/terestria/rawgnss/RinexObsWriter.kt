@@ -111,7 +111,10 @@ class RinexObsWriter(private val body: Appendable) {
             val ch = SYS_CHAR[o.sys] ?: continue
             val code = signalCode(o.sys, o.band) ?: continue
             if (o.pseudorange == null && o.carrierCycles == null) continue
-            val sat = ch + o.prn.toString().padStart(2, '0')
+            if (o.sys == "GLO" && o.prn !in 1..27) continue // svid FCN, bukan slot
+            // Android memberi QZSS svid 193+; RINEX J01 = PRN 193.
+            val prn = if (o.sys == "QZS") o.prn - 192 else o.prn
+            val sat = ch + prn.toString().padStart(2, '0')
             bySat.getOrPut(sat) { linkedMapOf() }[code] = o
         }
         if (bySat.isEmpty()) return false

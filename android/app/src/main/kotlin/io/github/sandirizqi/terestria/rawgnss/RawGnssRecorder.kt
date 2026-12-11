@@ -26,12 +26,14 @@ class RawGnssRecorder(private val hub: GnssHub) {
     private var approx: DoubleArray? = null
     private var startedAtMs = 0L
     private var lastError: String? = null
+    private var jumps = ClockJumps()
 
     val isRecording get() = sessionId != null
 
     private val onEvent: (GnssMeasurementsEvent) -> Unit = { e ->
         try {
-            val epoch = GnssObsConverter.convert(RawGnssAdapter.clock(e.clock), e.measurements.mapNotNull(RawGnssAdapter::meas))
+            val clock = RawGnssAdapter.clock(e.clock)
+            val epoch = GnssObsConverter.convert(clock, e.measurements.mapNotNull(RawGnssAdapter::meas), jumps.jumped(clock))
             val w = writer
             if (epoch != null && w != null && w.write(epoch) && w.epochCount % 10 == 0) out?.flush()
         } catch (t: Throwable) {
@@ -56,6 +58,7 @@ class RawGnssRecorder(private val hub: GnssHub) {
         writer = RinexObsWriter(o)
         approx = null
         lastError = null
+        jumps = ClockJumps()
         startedAtMs = System.currentTimeMillis()
         hub.addMeasurementListener(onEvent)
         hub.addLocationListener(onLocation)
@@ -133,6 +136,7 @@ object RawGnssAdapter {
         fullBiasNanos = if (c.hasFullBiasNanos()) c.fullBiasNanos else null,
         biasNanos = if (c.hasBiasNanos()) c.biasNanos else 0.0,
         leapSecond = if (c.hasLeapSecond()) c.leapSecond else null,
+        discontinuityCount = c.hardwareClockDiscontinuityCount,
     )
 
     fun meas(m: GnssMeasurement): GnssObsConverter.Meas? {

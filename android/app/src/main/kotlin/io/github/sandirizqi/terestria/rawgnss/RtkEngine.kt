@@ -123,6 +123,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
 
     @Volatile private var config: Config? = null
     @Volatile private var lastEventMs = 0L
+    private val jumps = ClockJumps()
 
     // Tick: jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap
     // laporkan status koreksi agar layar tidak terlihat macet.
@@ -169,7 +170,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
 
     private fun process(clock: GnssObsConverter.Clock, meas: List<GnssObsConverter.Meas>) {
         val rejected = GnssObsConverter.rejected(clock, meas)
-        val epoch = GnssObsConverter.convert(clock, meas) ?: return emit(DoubleArray(16), rejected)
+        val epoch = GnssObsConverter.convert(clock, meas, jumps.jumped(clock)) ?: return emit(DoubleArray(16), rejected)
         val a = roverArrays(epoch)
         val sol = RtkNative.processEpoch(a.week, a.tow, a.sys, a.prn, a.code, a.p, a.l, a.d, a.snr, a.lli)
         emit(sol, if (a.prn.isEmpty()) rejected else "$rejected | ${RtkNative.diagnosis()}")

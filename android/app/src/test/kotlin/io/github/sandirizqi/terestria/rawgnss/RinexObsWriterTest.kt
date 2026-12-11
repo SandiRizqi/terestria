@@ -87,4 +87,17 @@ class RinexObsWriterTest {
         listOf("G ", "R ", "E ", "C ", "J ", "I ").forEach { p -> assertTrue(p, lines.any { it.startsWith(p) && it.endsWith("SYS / # / OBS TYPES") }) }
         assertEquals("END OF HEADER", lines.last().substring(60).trim())
     }
+
+    @Test
+    fun qzssMemakaiNomorRinexBukanSvidAndroid() {
+        val body = StringBuilder()
+        RinexObsWriter(body).write(GnssObsConverter.Epoch(0, 0.0, listOf(obs("QZS", 193, "L1"), obs("QZS", 199, "L1"))))
+        assertTrue(body.toString(), body.lines()[1].startsWith("J01"))
+        assertTrue(body.toString(), body.lines()[2].startsWith("J07"))
+    }
+
+    @Test
+    fun glonassTanpaNomorSlotDibuang() {
+        assertFalse(RinexObsWriter(StringBuilder()).write(GnssObsConverter.Epoch(0, 0.0, listOf(obs("GLO", 100, "G1")))))
+    }
 }
