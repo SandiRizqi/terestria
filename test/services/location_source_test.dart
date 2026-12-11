@@ -59,10 +59,27 @@ void main() {
 
     test('pengguna lama Phone RTK + Fix diturunkan sekali saja', () async {
       SharedPreferences.setMockInitialValues({'fix_quality': 3});
-      expect(await load(LocationProvider.rawGnss, FixQuality.fix), FixQuality.corrected);
+      expect(await load(LocationProvider.rawGnss, FixQuality.fix), FixQuality.any);
       expect((await SharedPreferences.getInstance()).getInt('fix_quality'),
-          FixQuality.corrected.index);
+          FixQuality.any.index);
       expect(await load(LocationProvider.rawGnss, FixQuality.fix), FixQuality.fix);
+    });
+
+    test('Corrected bawaan lama tidak lagi bisa dicapai Float: diganti sekali saja',
+        () async {
+      SharedPreferences.setMockInitialValues(
+          {'fix_quality': 4, 'phone_rtk_accepts_float_v1': true});
+      expect(await load(LocationProvider.rawGnss, FixQuality.corrected), FixQuality.any);
+      expect((await SharedPreferences.getInstance()).getInt('fix_quality'),
+          FixQuality.any.index);
+      expect(await load(LocationProvider.rawGnss, FixQuality.corrected),
+          FixQuality.corrected, reason: 'dipilih user sesudahnya');
+    });
+
+    test('Corrected untuk Emlid tidak disentuh', () async {
+      SharedPreferences.setMockInitialValues({'phone_rtk_accepts_float_v1': true});
+      expect(await load(LocationProvider.emlid, FixQuality.corrected),
+          FixQuality.corrected);
     });
 
     test('instalasi baru: Fix yang dipilih kemudian tidak diubah', () async {
@@ -103,7 +120,7 @@ void main() {
       expect(meetsFixRequirement(FixQuality.float, 'float', accuracy: 2.5), isTrue);
       expect(FixQuality.corrected.index, 4, reason: 'indeks tersimpan di prefs');
       expect(qualityForProvider(LocationProvider.rawGnss, FixQuality.fix),
-          FixQuality.corrected);
+          FixQuality.any);
       expect(qualityForProvider(LocationProvider.phone, FixQuality.corrected),
           FixQuality.any);
       expect(qualityForProvider(LocationProvider.emlid, FixQuality.fix),

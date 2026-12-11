@@ -1206,7 +1206,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                             ),
                             DropdownMenuItem(
                               value: FixQuality.float,
-                              child: Text('Float or better (~dm accuracy)'),
+                              child: Text('Float or better (~dm on an RTK receiver)'),
                             ),
                             DropdownMenuItem(
                               value: FixQuality.fix,

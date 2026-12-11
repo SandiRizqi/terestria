@@ -34,15 +34,15 @@ class PhoneRtkSteps extends StatelessWidget {
       ),
       (
         'Tap the save icon at the top right',
-        'Keep Required Fix Quality on "Corrected" so DGPS and Float positions '
-            'can be used; Fix is a bonus on phones.',
+        'Keep Required Fix Quality on "Any": the app uses Phone RTK or the '
+            'phone\'s own GPS, whichever is more accurate.',
         false
       ),
       (
         'Start in the open',
         'Hold the phone still, screen up, away from trees and buildings. '
-            'Float usually comes within 1–3 minutes; accuracy keeps improving '
-            'while you wait.',
+            'Float usually comes within 1–3 minutes and is good for about '
+            '3–5 m. For better than that, use an RTK receiver.',
         false
       ),
     ];

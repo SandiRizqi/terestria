@@ -54,8 +54,9 @@ bool shouldUseLiveEmlidPoint({
 String? phoneFixTier(double accuracy, double goodFixThresholdMeters) =>
     accuracy <= goodFixThresholdMeters ? 'autonomous' : null;
 
-/// Batas akurasi horizontal (m) DGPS/Float untuk [FixQuality.corrected]. Float
-/// yang baru mulai konvergen bisa lebih buruk dari GPS HP biasa (±3–5 m).
+/// Batas akurasi horizontal (m) DGPS/Float untuk [FixQuality.corrected].
+/// Receiver RTK bisa mencapainya; HP hanya saat Fix, karena akurasi Float-nya
+/// memuat galat khas HP (≥ 3 m).
 const double correctedMaxAccuracyMeters = 2;
 
 /// Apakah [fixQuality] memenuhi [required]? (versi pure dari
@@ -81,29 +82,37 @@ bool meetsFixRequirement(FixQuality required, String? fixQuality,
   }
 }
 
-/// Syarat kualitas saat user berpindah ke [provider]: Phone RTK mulai dari
-/// "corrected"; GPS HP tidak pernah terkoreksi, jadi kembali ke "any".
+/// Syarat kualitas saat user berpindah ke [provider]. Phone RTK mulai dari
+/// "any": app sudah memilih yang lebih akurat antara RTK dan GPS HP. GPS HP
+/// tidak pernah terkoreksi, jadi "corrected" kembali ke "any".
 FixQuality qualityForProvider(LocationProvider provider, FixQuality current) =>
     switch (provider) {
-      LocationProvider.rawGnss => FixQuality.corrected,
+      LocationProvider.rawGnss => FixQuality.any,
       LocationProvider.phone when current == FixQuality.corrected => FixQuality.any,
       _ => current,
     };
 
 
-/// Sekali per instalasi: versi lama membuat Phone RTK hanya merekam saat Fix,
-/// padahal HP jarang Fix. Ditandai pada pemuatan pertama apa pun provider-nya,
-/// agar "Fix" yang dipilih user sesudahnya tidak ikut diturunkan.
+/// Sekali per instalasi: bawaan versi lama membuat Phone RTK tidak merekam apa
+/// pun. Yang pertama "Fix" (HP jarang Fix), lalu "Corrected" (Float HP tidak
+/// pernah 2 m sejak akurasinya jujur). Ditandai pada pemuatan pertama apa pun
+/// provider-nya, agar pilihan user sesudahnya tidak ikut diubah.
 Future<FixQuality> migrateRtkQuality(SharedPreferences prefs,
     LocationProvider provider, FixQuality current) async {
-  const done = 'phone_rtk_accepts_float_v1';
-  if (prefs.getBool(done) == true) return current;
-  await prefs.setBool(done, true);
-  if (provider != LocationProvider.rawGnss || current != FixQuality.fix) {
-    return current;
+  const steps = {
+    'phone_rtk_accepts_float_v1': FixQuality.fix,
+    'phone_rtk_accepts_any_v2': FixQuality.corrected,
+  };
+  var quality = current;
+  for (final MapEntry(key: done, value: old) in steps.entries) {
+    if (prefs.getBool(done) == true) continue;
+    await prefs.setBool(done, true);
+    if (provider == LocationProvider.rawGnss && current == old) {
+      quality = FixQuality.any;
+      await prefs.setInt('fix_quality', quality.index);
+    }
   }
-  await prefs.setInt('fix_quality', FixQuality.corrected.index);
-  return FixQuality.corrected;
+  return quality;
 }
 
 /// Ringkasan status Emlid untuk UI.

@@ -197,6 +197,7 @@ void main() {
           required: FixQuality.corrected, now: now);
       expect(b.single.text, contains('4.2 m'));
       expect(b.single.text, contains('2 m or better'));
+      expect(b.single.text, contains('set Required Fix Quality to Any'));
     });
 
     test('posisi basi → fallback GPS HP', () {

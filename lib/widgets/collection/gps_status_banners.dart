@@ -194,16 +194,17 @@ List<GpsBanner> phoneRtkBannersFor(
     banners.add(GpsBanner(
         orange,
         Icons.gps_not_fixed,
-        'Phone RTK ${q.toUpperCase()} ±${acc.toStringAsFixed(1)} m — wait until it '
-        'is ${correctedMaxAccuracyMeters.toStringAsFixed(0)} m or better; '
-        'points are not recorded yet'));
+        'Phone RTK ${q.toUpperCase()} ±${acc.toStringAsFixed(1)} m — Corrected '
+        'needs ${correctedMaxAccuracyMeters.toStringAsFixed(0)} m or better, '
+        'which phones only reach with FIX; points are not recorded. To record '
+        'them, set Required Fix Quality to Any.'));
   } else if (!meetsFixRequirement(required, q)) {
     banners.add(GpsBanner(
         red,
         Icons.gps_not_fixed,
         'Phone RTK ${q.toUpperCase()} — below the required '
         '${required.name.toUpperCase()}; points are not recorded'
-        '${q == 'float' || q == 'dgps' ? '. To use it, set Required Fix Quality to Corrected.' : ''}'));
+        '${q == 'float' || q == 'dgps' ? '. To use it, set Required Fix Quality to Any.' : ''}'));
   }
   final mp = st.mountpoint;
   // Jarak nyata dari posisi base yang dikirim caster; sourcetable hanya
