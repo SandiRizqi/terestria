@@ -19,6 +19,8 @@
 #include "nlos_screen.h"
 
 #define GGA_INTERVAL 10.0
+#define GGA_MOVE 2000.0          /* m, posisi yang dikirim ke caster baru diganti sejauh ini */
+#define STATION_LOCK 15.0        /* s diam sebelum pindah stasiun; < maxtdiff agar posisi tidak putus */
 #ifndef FILTER_MAX_OFF
 #define FILTER_MAX_OFF 20.0      /* m, beda solusi RTK - DGNSS yang wajar */
 #endif
@@ -37,6 +39,9 @@ typedef struct {
     obsd_t baseobs[MAXOBS];
     int nbase;
     int obsStaid;               /* ID stasiun pengirim observasi base */
+    double obsHeard;            /* s, terakhir stasiun itu terdengar */
+    int nextStaid;              /* stasiun lain yang posisinya sudah diketahui */
+    double nextPos[3];
     int posStaid;               /* ID stasiun pengirim posisi base */
     int waitPos;                /* stasiun berganti, posisinya belum datang */
     double waitSince;
@@ -44,6 +49,7 @@ typedef struct {
     gtime_t lastgga;
     int hasApprox;              /* posisi kasar HP (GPS biasa) tersedia */
     double approx[3];           /* ECEF (m), dipakai GGA sebelum ada solusi */
+    double ggapos[3];           /* ECEF (m), posisi terakhir yang dikirim ke caster */
     long long bytes;
     long long bytesWindow;      /* byte sejak cek laju terakhir */
     gtime_t rateTime;
@@ -126,22 +132,46 @@ static void reset_filter(void) {
     memcpy(E.rtk.rb, rb, sizeof(rb));
 }
 
+/* Posisi stasiun base; berbeda dari yang dipakai = filter mulai dari awal. */
+static void set_base_position(int staid, const double *pos) {
+    double d[3];
+    int j, known = norm(E.rtk.rb, 3) > 0.0;
+    for (j = 0; j < 3; j++) d[j] = pos[j] - E.rtk.rb[j];
+    for (j = 0; j < 3; j++) E.rtk.rb[j] = pos[j];
+    for (j = 3; j < 6; j++) E.rtk.rb[j] = 0.0;
+    if (E.waitPos || (known && norm(d, 3) > 1.0)) {
+        reset_filter();
+        E.nbase = 0; /* observasi terakhir milik stasiun lama */
+    }
+    E.posStaid = staid;
+    E.waitPos = 0;
+}
+
 /*
  * Satu pesan RTCM selesai di-decode ([ret] = input_rtcm3, [now] detik).
- * Mountpoint "nearest"/VRS bisa berganti stasiun di tengah aliran: observasi
- * stasiun baru ditahan sampai posisinya datang, lalu filter mulai dari awal.
+ * Mountpoint "nearest"/VRS bisa berganti stasiun di tengah aliran, kadang
+ * bolak-balik. Stasiun yang dipakai dipertahankan sampai diam STATION_LOCK;
+ * setelah itu observasi stasiun baru ditahan sampai posisinya diketahui, lalu
+ * filter mulai dari awal.
  */
 static void base_message(int ret, double now) {
-    int j;
+    int j, staid = E.rtcm.staid;
+    int other = staid && E.obsStaid && staid != E.obsStaid;
+    int locked = other && now - E.obsHeard < STATION_LOCK;
     if (ret == 1 && E.rtcm.obsflag) {
         int nb = E.rtcm.obs.n < MAXOBS ? E.rtcm.obs.n : MAXOBS;
         E.rtcm.obsflag = 0;
-        if (E.obsStaid && E.rtcm.staid && E.rtcm.staid != E.obsStaid &&
-            E.rtcm.staid != E.posStaid) {
-            E.waitPos = 1;
-            E.waitSince = now;
+        if (locked) return;
+        if (other && staid != E.posStaid) {
+            if (staid == E.nextStaid) {
+                set_base_position(staid, E.nextPos);
+            } else {
+                E.waitPos = 1;
+                E.waitSince = now;
+            }
         }
-        if (E.rtcm.staid) E.obsStaid = E.rtcm.staid;
+        if (staid) E.obsStaid = staid;
+        E.obsHeard = now;
         if (E.waitPos && now - E.waitSince < BASE_POS_WAIT) {
             E.nbase = 0;
             return;
@@ -157,18 +187,13 @@ static void base_message(int ret, double now) {
         int type = getbitu(E.rtcm.buff, 24, 12);
         /* Posisi stasiun 1005/1006 = ARP (standar RTCM) → dipakai langsung
          * sebagai posisi base. */
-        double d[3];
-        int known = norm(E.rtk.rb, 3) > 0.0;
         if (type != 1005 && type != 1006) return; /* 1008/1033: antena saja */
-        for (j = 0; j < 3; j++) d[j] = E.rtcm.sta.pos[j] - E.rtk.rb[j];
-        for (j = 0; j < 3; j++) E.rtk.rb[j] = E.rtcm.sta.pos[j];
-        for (j = 3; j < 6; j++) E.rtk.rb[j] = 0.0;
-        if (E.waitPos || (known && norm(d, 3) > 1.0)) {
-            reset_filter();
-            E.nbase = 0; /* observasi terakhir milik stasiun lama */
+        if (locked) {
+            E.nextStaid = staid;
+            matcpy(E.nextPos, E.rtcm.sta.pos, 3, 1);
+            return;
         }
-        E.posStaid = E.rtcm.staid;
-        E.waitPos = 0;
+        set_base_position(staid, E.rtcm.sta.pos);
     }
 }
 
@@ -208,8 +233,17 @@ static void poll_base(void) {
  * menerima posisi rover. Solusi RTKLIB sendiri butuh ephemeris dari caster itu,
  * jadi sebelum ada solusi dipakai posisi GPS HP; kalau tidak, keduanya saling
  * menunggu sampai timeout. GGA dikirim segera setelah tersambung (juga setelah
- * sambung ulang), lalu tiap GGA_INTERVAL.
+ * sambung ulang), lalu tiap GGA_INTERVAL. Posisinya baru diganti setelah pindah
+ * GGA_MOVE: posisi yang goyang membuat caster berganti stasiun.
  */
+static void freeze_gga(double *rr) {
+    double d[3];
+    int j;
+    for (j = 0; j < 3; j++) d[j] = rr[j] - E.ggapos[j];
+    if (norm(d, 3) > GGA_MOVE) matcpy(E.ggapos, rr, 3, 1);
+    matcpy(rr, E.ggapos, 3, 1);
+}
+
 static void send_gga(void) {
     gtime_t now = utc2gpst(timeget());
     uint8_t buff[1024];
@@ -230,6 +264,7 @@ static void send_gga(void) {
         sol.ns = 8;
         for (j = 0; j < 3; j++) sol.rr[j] = E.approx[j];
     }
+    freeze_gga(sol.rr);
     n = outnmea_gga(buff, &sol);
     if (strwrite(&E.base, buff, n) > 0) E.lastgga = now; /* gagal: coba lagi */
 }
