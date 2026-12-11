@@ -112,8 +112,7 @@ List<GpsBanner> phoneRtkBannersFor(
     case PhoneRtkState.off:
       return const [
         GpsBanner(orange, Icons.power_settings_new,
-            'Phone RTK is off — using phone GPS. Turn it on with the switch '
-            'below.')
+            'Phone RTK is off — using phone GPS.')
       ];
     case PhoneRtkState.error:
       return [
@@ -224,13 +223,7 @@ class GpsStatusBanners extends StatefulWidget {
   final DateTime? Function() lastEmlidDataTime;
   final int emlidStaleSeconds;
 
-  /// Diisi bila provider Phone RTK aktif; menggantikan banner Emlid/HP.
-  final ValueListenable<PhoneRtkStatus>? phoneRtk;
-  final FixQuality requiredQuality;
-
   const GpsStatusBanners({
-    this.phoneRtk,
-    this.requiredQuality = FixQuality.any,
     super.key,
     required this.location,
     required this.emlidStatus,
@@ -255,7 +248,6 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
     super.initState();
     widget.location.addListener(_recompute);
     widget.emlidStatus.addListener(_recompute);
-    widget.phoneRtk?.addListener(_recompute);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _recompute());
     _banners = _compute();
   }
@@ -271,10 +263,6 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
       oldWidget.emlidStatus.removeListener(_recompute);
       widget.emlidStatus.addListener(_recompute);
     }
-    if (oldWidget.phoneRtk != widget.phoneRtk) {
-      oldWidget.phoneRtk?.removeListener(_recompute);
-      widget.phoneRtk?.addListener(_recompute);
-    }
     _banners = _compute();
   }
 
@@ -283,22 +271,11 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
     _ticker?.cancel();
     widget.location.removeListener(_recompute);
     widget.emlidStatus.removeListener(_recompute);
-    widget.phoneRtk?.removeListener(_recompute);
     super.dispose();
   }
 
   List<GpsBanner> _compute() {
     final now = DateTime.now();
-    final rtk = widget.phoneRtk;
-    if (rtk != null) {
-      return [
-        if (widget.isTracking && widget.isPaused)
-          const GpsBanner(Color(0xFF1565C0), Icons.pause_circle,
-              'Tracking paused — points are not recorded'),
-        ...phoneRtkBannersFor(rtk.value,
-            required: widget.requiredQuality, now: now),
-      ];
-    }
     final last = widget.lastEmlidDataTime();
     return gpsBannersFor(
       usingEmlid: widget.usingEmlid,
@@ -320,12 +297,36 @@ class _GpsStatusBannersState extends State<GpsStatusBanners> {
   }
 
   @override
+  Widget build(BuildContext context) => _BannerList(_banners);
+}
+
+/// Penjelasan status Phone RTK, untuk layar Location Provider (di peta hanya
+/// label singkat, lihat `phoneRtkLabel`).
+class PhoneRtkBanners extends StatelessWidget {
+  final ValueListenable<PhoneRtkStatus> status;
+  final FixQuality requiredQuality;
+  const PhoneRtkBanners(
+      {super.key, required this.status, required this.requiredQuality});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: status,
+        builder: (_, st, __) => _BannerList(phoneRtkBannersFor(st,
+            required: requiredQuality, now: DateTime.now())),
+      );
+}
+
+class _BannerList extends StatelessWidget {
+  final List<GpsBanner> banners;
+  const _BannerList(this.banners);
+
+  @override
   Widget build(BuildContext context) {
-    if (_banners.isEmpty) return const SizedBox.shrink();
+    if (banners.isEmpty) return const SizedBox.shrink();
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final b in _banners)
+        for (final b in banners)
           Container(
             width: double.infinity,
             margin: const EdgeInsets.only(top: 6),

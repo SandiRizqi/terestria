@@ -60,7 +60,7 @@ import '../../utils/ui_feedback.dart';
 import '../../widgets/readiness/daily_readiness_check.dart';
 import '../readiness/field_readiness_screen.dart';
 import '../../widgets/collection/gps_status_banners.dart';
-import '../../widgets/gnss/phone_rtk_switch.dart';
+import '../../widgets/gnss/phone_rtk_label.dart';
 import '../../widgets/collection/accuracy_summary.dart';
 import '../../services/project_rules.dart';
 import '../../widgets/map/feature_pick_sheet.dart';
@@ -1641,8 +1641,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         !_locationService.isRtkConnected) {
       showInfoFeedback(
           context,
-          'Phone RTK is not running. Turn it on with the switch on the map, or '
-          'change the Location Provider to Phone GPS.',
+          'Phone RTK is not running. Turn it on or choose Phone GPS in '
+          'Location Provider.',
           warning: true,
           duration: const Duration(seconds: 5));
       return;
@@ -3904,35 +3904,22 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             // Info card mengikuti fix GPS lewat notifier (tanpa rebuild peta).
-            ValueListenableBuilder<GeoPoint?>(
-              valueListenable: _locationNotifier,
-              builder: (context, _, __) => _buildInfoCard(),
+            ListenableBuilder(
+              listenable: Listenable.merge(
+                  [_locationNotifier, _locationService.phoneRtk.status]),
+              builder: (context, _) => _buildInfoCard(),
             ),
-            GpsStatusBanners(
-              phoneRtk: _locationService.currentProvider ==
-                      LocationProvider.rawGnss
-                  ? _locationService.phoneRtk.status
-                  : null,
-              requiredQuality: _locationService.currentFixQuality,
-              location: _locationNotifier,
-              emlidStatus: _locationService.emlidStatus,
-              usingEmlid:
-                  _locationService.currentProvider == LocationProvider.emlid,
-              isTracking: _isTracking,
-              isPaused: _isPaused,
-              lastEmlidDataTime: () => _locationService.lastEmlidDataTime,
-            ),
-            if (_locationService.currentProvider == LocationProvider.rawGnss) ...[
-              const SizedBox(height: 6),
-              PhoneRtkSwitch(
-                enabled: _locationService.phoneRtk.enabled,
-                status: _locationService.phoneRtk.status,
-                isCapturing: () => _locationService.phoneRtk.capturing,
-                recordingSessions: () => TrackingSessionManager.instance
-                    .recordingFrom(TrackSource.rawGnss),
-                onChanged: _locationService.setPhoneRtkOn,
+            // Phone RTK: cukup label di sebelah akurasi (phoneRtkLabel).
+            if (_locationService.currentProvider != LocationProvider.rawGnss)
+              GpsStatusBanners(
+                location: _locationNotifier,
+                emlidStatus: _locationService.emlidStatus,
+                usingEmlid:
+                    _locationService.currentProvider == LocationProvider.emlid,
+                isTracking: _isTracking,
+                isPaused: _isPaused,
+                lastEmlidDataTime: () => _locationService.lastEmlidDataTime,
               ),
-            ],
             const SizedBox(height: 4),
             // Koordinat Crosshair
             Container(
@@ -4116,7 +4103,14 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
 
     final loc = _currentLocation;
-    final isEmlid = _locationService.isRtkProvider;
+    final isEmlid = _locationService.currentProvider == LocationProvider.emlid;
+    final rtk = _locationService.currentProvider == LocationProvider.rawGnss
+        ? _locationService.phoneRtk
+        : null;
+    final rtkLabel = rtk == null
+        ? null
+        : phoneRtkLabel(rtk.status.value,
+            streaming: rtk.isStreaming, quality: loc?.fixQuality);
     final acc = loc?.accuracy;
     final meetsReq =
         loc != null && _locationService.pointMeetsCurrentRequirement(loc);
@@ -4133,7 +4127,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     final statusText = drawing
         ? 'Drawing mode'
         : _isTracking
-            ? (_isPaused ? 'Paused' : 'Tracking')
+            ? (_isPaused
+                ? 'Paused'
+                : rtk != null && !(rtk.isStreaming && meetsReq)
+                    ? 'Tracking · not recording'
+                    : 'Tracking')
             : (_session?.pendingSave ?? false)
                 ? 'Stopped — not saved yet'
                 : 'Ready';
@@ -4148,15 +4146,16 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             ? (_isPaused ? Colors.orange : Colors.red)
             : AppTheme.textPrimary;
 
-    final quality = isEmlid
-        ? '${_locationService.currentProvider == LocationProvider.rawGnss ? 'Phone RTK' : 'RTK'} '
-            '${(loc?.fixQuality ?? (_locationService.isRtkConnected ? '…' : 'OFF')).toUpperCase()}'
-        : 'Phone GPS';
-    final qualityColor = isEmlid
-        ? (loc?.fixQuality != null
-            ? _getFixQualityColor(loc!.fixQuality!)
-            : Colors.orange.shade800)
-        : Colors.blueGrey.shade600;
+    final quality = rtkLabel?.text ??
+        (isEmlid
+            ? 'RTK ${(loc?.fixQuality ?? (_locationService.isRtkConnected ? '…' : 'OFF')).toUpperCase()}'
+            : 'Phone GPS');
+    final qualityColor = rtkLabel?.color ??
+        (isEmlid
+            ? (loc?.fixQuality != null
+                ? _getFixQualityColor(loc!.fixQuality!)
+                : Colors.orange.shade800)
+            : Colors.blueGrey.shade600);
 
     return Container(
       decoration: AppTheme.getCardDecoration.copyWith(

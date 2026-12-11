@@ -7,6 +7,7 @@ import '../../services/tracking/tracking_session.dart';
 import '../../services/tracking/tracking_session_manager.dart';
 import '../../models/geo_data_model.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/collection/gps_status_banners.dart';
 import '../../widgets/common/template_parts.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
@@ -824,6 +825,10 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                       recordingSessions: () => TrackingSessionManager.instance
                           .recordingFrom(TrackSource.rawGnss),
                       onChanged: _locationService.setPhoneRtkOn,
+                    ),
+                    PhoneRtkBanners(
+                      status: _locationService.phoneRtk.status,
+                      requiredQuality: _locationService.currentFixQuality,
                     ),
                     const SizedBox(height: 12),
                   ],
