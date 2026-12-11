@@ -61,5 +61,5 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [ ] **Checkpoint 1** (User, HP nyata): sign in benar/salah, ganti user, sign out
 - [x] N4: Tombol On/Off Phone RTK di peta dan Location Provider
 - [x] N5: Peringatan saat masih menyala tanpa dipakai (tidak mati otomatis); tombol notifikasi benar-benar mematikan (← N4)
-- [ ] N6: Status "Force full GNSS" selalu terlihat, dengan cara mematikannya
+- [x] N6: Status "Force full GNSS" selalu terlihat, dengan cara mematikannya
 - [ ] **Checkpoint 2** (User, HP nyata): baterai On vs Off 30 menit; peringatan; tracking layar mati

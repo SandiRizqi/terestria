@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../services/gps/force_full_gnss.dart';
+import '../../services/gps/raw_gnss_capability.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
 import '../common/template_parts.dart';
 
-/// Petunjuk langkah demi langkah bila Developer options atau "Force full GNSS
-/// measurements" belum aktif. Status dibaca ulang setiap app kembali ke depan
-/// (mis. setelah user dari Settings); kartu hilang bila semuanya sudah aktif.
+/// Status "Force full GNSS measurements" (On / Off / tidak terbaca) dengan cara
+/// mengubahnya. Petunjuk langkah demi langkah langsung tampil bila setelan itu
+/// dibutuhkan (Android 9-11). Status dibaca ulang setiap app kembali ke depan
+/// (mis. setelah user dari Settings).
 class ForceFullGnssCard extends StatefulWidget {
   /// Status & API Android; default dari [RawGnssService]. Null = bukan Android.
   final Future<({DeveloperGnssStatus status, int api})?> Function()? load;
@@ -34,8 +36,8 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
   ForceFullGnssGuide? _guide;
   bool _changing = false;
 
-  /// Setelan menyala dan app boleh mematikannya.
-  bool _canTurnOff = false;
+  ({DeveloperGnssStatus status, int api})? _read;
+  bool _showSteps = false;
 
   @override
   void initState() {
@@ -61,8 +63,7 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
       if (!mounted) return;
       setState(() {
         _guide = r == null ? null : forceFullGnssGuide(r.status, api: r.api);
-        _canTurnOff =
-            r != null && r.status.canWrite && r.status.forceFullGnss == true;
+        _read = r;
       });
     } catch (_) {
       // Status tak terbaca (build tanpa plugin): tidak menampilkan apa-apa.
@@ -98,25 +99,10 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
 
   @override
   Widget build(BuildContext context) {
+    final read = _read;
+    if (read == null) return const SizedBox.shrink();
     final g = _guide;
-    if (g == null) {
-      if (!_canTurnOff) return const SizedBox.shrink();
-      return TemplateGroupCard(
-        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-        child: Row(children: [
-          const Icon(Icons.check_circle, color: AppTheme.primaryGreen, size: 20),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Text('Force full GNSS measurements is on',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          ),
-          TextButton(
-            onPressed: _changing ? null : () => _set(false),
-            child: const Text('Turn off'),
-          ),
-        ]),
-      );
-    }
+    if (g == null || (!g.required && !_showSteps)) return _state(read, g);
     final color = g.required ? AppTheme.errorColor : AppTheme.warningColor;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -181,6 +167,68 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
             ),
             TextButton(onPressed: _refresh, child: const Text('Check again')),
           ]),
+        ],
+      ),
+    );
+  }
+
+  /// Ringkasan; [g] null = setelan menyala.
+  Widget _state(({DeveloperGnssStatus status, int api}) read, ForceFullGnssGuide? g) {
+    final on = g == null;
+    final needed = read.api < fullTrackingRequestApi;
+    final title = on
+        ? 'Force full GNSS measurements is on'
+        : g.unknown
+            ? 'Force full GNSS measurements: unknown'
+            : 'Force full GNSS measurements is off';
+    final detail = needed
+        ? 'Phone RTK needs it on this Android version. It only matters while '
+            'an app reads raw satellite data, so turning Phone RTK off is '
+            'enough to save battery.'
+        : on
+            ? 'Not needed on this phone: Terestria asks for continuous GNSS '
+                'itself while Phone RTK is on. You can turn this off.'
+            : g.unknown
+                ? 'This phone does not let apps read this setting. It is not '
+                    'needed here and can stay off.'
+                : 'Not needed on this phone. Turn it on only if Phone RTK '
+                    'keeps losing Float.';
+    final canWrite = read.status.canWrite;
+    return TemplateGroupCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Icon(on ? Icons.toggle_on : Icons.toggle_off_outlined,
+                color: on ? AppTheme.primaryGreen : AppTheme.textSecondary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          Text(detail,
+              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary)),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: _changing
+                  ? null
+                  : canWrite
+                      ? () => _set(!on)
+                      : on
+                          ? () => _open(GuideAction.openDeveloperOptions)
+                          : () => setState(() => _showSteps = true),
+              child: Text(canWrite
+                  ? (on ? 'Turn off' : 'Turn on now')
+                  : on
+                      ? 'Turn off in Developer options'
+                      : 'How to turn it on'),
+            ),
+          ),
         ],
       ),
     );
