@@ -222,6 +222,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
         _eligibility(),
         const SizedBox(height: 12),
         const ForceFullGnssCard(),
+        const SizedBox(height: 12),
         TemplateGroupCard(
           padding: const EdgeInsets.all(16),
           child: Column(

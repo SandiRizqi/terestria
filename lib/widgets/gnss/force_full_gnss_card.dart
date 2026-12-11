@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/gps/force_full_gnss.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
+import '../common/template_parts.dart';
 
 /// Petunjuk langkah demi langkah bila Developer options atau "Force full GNSS
 /// measurements" belum aktif. Status dibaca ulang setiap app kembali ke depan
@@ -31,7 +32,10 @@ class ForceFullGnssCard extends StatefulWidget {
 class _ForceFullGnssCardState extends State<ForceFullGnssCard>
     with WidgetsBindingObserver {
   ForceFullGnssGuide? _guide;
-  bool _turningOn = false;
+  bool _changing = false;
+
+  /// Setelan menyala dan app boleh mematikannya.
+  bool _canTurnOff = false;
 
   @override
   void initState() {
@@ -55,7 +59,11 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
     try {
       final r = await (widget.load ?? RawGnssService.instance.developerSettings)();
       if (!mounted) return;
-      setState(() => _guide = r == null ? null : forceFullGnssGuide(r.status, api: r.api));
+      setState(() {
+        _guide = r == null ? null : forceFullGnssGuide(r.status, api: r.api);
+        _canTurnOff =
+            r != null && r.status.canWrite && r.status.forceFullGnss == true;
+      });
     } catch (_) {
       // Status tak terbaca (build tanpa plugin): tidak menampilkan apa-apa.
     }
@@ -69,17 +77,17 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
     }
   }
 
-  Future<void> _turnOn() async {
-    setState(() => _turningOn = true);
+  Future<void> _set(bool on) async {
+    setState(() => _changing = true);
     Map<dynamic, dynamic>? r;
     try {
       r = await (widget.setForceFullGnss ??
-          RawGnssService.instance.setForceFullGnss)(true);
+          RawGnssService.instance.setForceFullGnss)(on);
     } catch (e) {
       r = {'error': '$e'};
     }
     if (!mounted) return;
-    setState(() => _turningOn = false);
+    setState(() => _changing = false);
     if (r?['success'] != true) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('${r?['error'] ?? 'The setting could not be changed.'}'),
@@ -91,7 +99,24 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
   @override
   Widget build(BuildContext context) {
     final g = _guide;
-    if (g == null) return const SizedBox.shrink();
+    if (g == null) {
+      if (!_canTurnOff) return const SizedBox.shrink();
+      return TemplateGroupCard(
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+        child: Row(children: [
+          const Icon(Icons.check_circle, color: AppTheme.primaryGreen, size: 20),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text('Force full GNSS measurements is on',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          ),
+          TextButton(
+            onPressed: _changing ? null : () => _set(false),
+            child: const Text('Turn off'),
+          ),
+        ]),
+      );
+    }
     final color = g.required ? AppTheme.errorColor : AppTheme.warningColor;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -145,7 +170,7 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
           Wrap(spacing: 8, runSpacing: 4, children: [
             if (g.canTurnOn)
               FilledButton.icon(
-                onPressed: _turningOn ? null : _turnOn,
+                onPressed: _changing ? null : () => _set(true),
                 icon: const Icon(Icons.toggle_on, size: 18),
                 label: const Text('Turn on now'),
               ),

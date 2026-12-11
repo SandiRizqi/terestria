@@ -43,6 +43,39 @@ void main() {
     expect(find.byType(FilledButton), findsNothing);
   });
 
+  testWidgets('with the adb permission the setting can be turned on and off here',
+      (tester) async {
+    var on = false;
+    final asked = <bool>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: ForceFullGnssCard(
+            load: () async => (
+              status: DeveloperGnssStatus(
+                  developerOptions: true, forceFullGnss: on, canWrite: true),
+              api: 33
+            ),
+            setForceFullGnss: (v) async {
+              asked.add(v);
+              on = v;
+              return {'success': true};
+            },
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('Turn on now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Force full GNSS measurements is on'), findsOneWidget);
+
+    await tester.tap(find.text('Turn off'));
+    await tester.pumpAndSettle();
+    expect(asked, [true, false]);
+    expect(find.text('Turn on now'), findsOneWidget);
+  });
+
   testWidgets('coming back from Settings re-checks and hides the guide once the switch is on',
       (tester) async {
     await pump(tester, [
