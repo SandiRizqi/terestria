@@ -10,6 +10,7 @@ import 'notification_settings_screen.dart';
 import 'notification_map_screen.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/gnss/phone_rtk_reminder.dart';
 
 class NotificationsScreen extends StatefulWidget {
   /// Untuk test: muat daftar & jumlah belum dibaca (bawaan dari DB) dan
@@ -712,9 +713,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.pop(context);
-                        Navigator.push(
+                        await Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (context) => NotificationMapScreen(
@@ -723,6 +724,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                           ),
                         );
+                        if (mounted) remindPhoneRtkStillOn(this.context);
                       },
                       icon: const Icon(Icons.map),
                       label: const Text('View on map'),

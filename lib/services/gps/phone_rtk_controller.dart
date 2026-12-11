@@ -10,6 +10,7 @@ import '../../utils/app_logger.dart';
 import '../location_service_v2.dart' show FixQuality, meetsFixRequirement;
 import 'ntrip_caster.dart';
 import '../gps_settings_service.dart';
+import '../tracking/tracking_session_manager.dart';
 import 'daily_orbits.dart';
 import 'ntrip_sourcetable.dart';
 import 'phone_agreement.dart';
@@ -194,14 +195,17 @@ class PhoneRtkController {
     this.staleAfter = const Duration(seconds: 5),
     this.recheckEvery = const Duration(minutes: 5),
     this.retryEvery = const Duration(seconds: 20),
-    this.backgroundLimit = const Duration(minutes: 30),
+    bool Function()? isTracking,
+    this.remindEvery = const Duration(minutes: 30),
   })  : _service = service ?? RawGnssService.instance,
         _casters = casters ?? NtripCasterStore(),
         _recordings = recordings ??
             RawGnssRecordings(service: service ?? RawGnssService.instance),
         _orbits = orbits ?? DailyOrbits(),
         _recordEnabled = recordEnabled ??
-            (() => GpsSettingsService().settings.phoneRtkRecord);
+            (() => GpsSettingsService().settings.phoneRtkRecord),
+        _isTracking = isTracking ??
+            (() => TrackingSessionManager.instance.recordingCount > 0);
 
   static final PhoneRtkController instance = PhoneRtkController();
 
@@ -221,9 +225,10 @@ class PhoneRtkController {
   /// Jeda coba lagi bila akun ada tetapi mountpoint belum bisa dipilih.
   final Duration retryEvery;
 
-  /// Lama Phone RTK dijaga setelah app ditinggalkan (hemat baterai). Saat
-  /// tracking, service tracking yang menjaga prosesnya.
-  final Duration backgroundLimit;
+  /// Jeda peringatan "masih menyala" setelah app ditinggalkan. Mesin tidak
+  /// pernah dimatikan otomatis (keputusan user 2026-12-11).
+  final Duration remindEvery;
+  final bool Function() _isTracking;
   Timer? _backgroundTimer;
 
   final status = ValueNotifier<PhoneRtkStatus>(const PhoneRtkStatus());
@@ -313,6 +318,7 @@ class PhoneRtkController {
       if (session != _session) return;
       unawaited(_loadOrbits(session));
       _orbitsTimer = Timer.periodic(orbitsEvery, (_) => _loadOrbits(session));
+      _service.onTurnOffRequested = () => setEnabled(false);
       await _keepAlive(true);
       if (session != _session) return;
       await _startRecording(session);
@@ -400,10 +406,12 @@ class PhoneRtkController {
   void onAppBackground() {
     if (!isRunning) return;
     _backgroundTimer?.cancel();
-    _backgroundTimer = Timer(backgroundLimit, () {
-      logInfo('Phone RTK paused: app in background for '
-          '${backgroundLimit.inMinutes} min', tag: 'RTK');
-      unawaited(_keepAlive(false));
+    _backgroundTimer = Timer.periodic(remindEvery, (_) {
+      if (_isTracking()) return;
+      logInfo('Phone RTK still on in the background', tag: 'RTK');
+      unawaited(_service.remindStillOn().catchError((Object e) {
+        logWarn('Phone RTK reminder: $e', tag: 'RTK');
+      }));
     });
   }
 

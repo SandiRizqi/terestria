@@ -228,6 +228,16 @@ class RawGnssService {
   Future<bool> keepAlive(bool on) async =>
       (await invokeMap('keepAlive', {'on': on}))?['on'] == true;
 
+  /// Notifikasi "Phone RTK is still on" (hanya bila service-nya jalan).
+  /// Hilang pada [keepAlive] berikutnya.
+  Future<void> remindStillOn() => invokeMap('remindStillOn');
+
+  /// Tombol "Turn off" di notifikasi Phone RTK.
+  set onTurnOffRequested(Future<void> Function() f) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'turnOffRequested') await f();
+      });
+
   Future<bool> rtkRunning() async =>
       (await invokeMap('rtkRunning'))?['running'] == true;
 

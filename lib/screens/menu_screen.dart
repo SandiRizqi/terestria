@@ -14,6 +14,7 @@ import '../services/app_reset/logout_guard.dart';
 import '../services/sync_service.dart';
 import '../services/firebase_messaging_service.dart';
 import '../widgets/connectivity/connectivity_indicator.dart';
+import '../widgets/gnss/phone_rtk_reminder.dart';
 import 'auth/login_screen.dart';
 import 'project/projects_screen.dart';
 import 'analysis/analysis_types_screen.dart';
@@ -384,7 +385,10 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                     title: 'Navigation',
                     description: 'Route & navigate',
                     color: AppTheme.primaryGreen,
-                    onTap: () => _open(const NavigationScreen()),
+                    onTap: () async {
+                      await _open(const NavigationScreen());
+                      if (context.mounted) remindPhoneRtkStillOn(context);
+                    },
                   ),
                   HomeMenuCard(
                     icon: Icons.analytics_rounded,

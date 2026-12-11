@@ -33,6 +33,8 @@ import io.flutter.plugin.common.MethodChannel.Result
  *   reprocess({obs, base, out, orbits, elevationMaskDeg}) → {epochs, fix, float,
  *     dgps} / reprocessProgress() / cancelReprocess() — olah ulang rekaman
  *   keepAlive({on}) — jaga mesin RTK saat app di background (PhoneRtkService)
+ *   remindStillOn() — notifikasi bahwa Phone RTK masih menyala
+ *   → Dart: turnOffRequested() — tombol "Turn off" di notifikasi
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
  *     / secureDeleteAll({name: awalan}) — rahasia kecil terenkripsi Keystore (SecureStore)
  *   developerSettings() → {api, developerOptions, forceFullGnss?} — forceFullGnss
@@ -56,7 +58,9 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
     private val secure = SecureStore(context)
 
     fun register(messenger: BinaryMessenger) {
-        MethodChannel(messenger, CHANNEL).setMethodCallHandler(this)
+        val channel = MethodChannel(messenger, CHANNEL)
+        channel.setMethodCallHandler(this)
+        PhoneRtkService.onTurnOff = { main.post { channel.invokeMethod("turnOffRequested", null) } }
         EventChannel(messenger, "$CHANNEL/satellites")
             .setStreamHandler(SatelliteStream(hub) { hasFineLocation() })
         EventChannel(messenger, "$CHANNEL/solution").setStreamHandler(rtk)
@@ -146,6 +150,10 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 val on = call.argument<Boolean>("on") ?: false
                 if (!on) PhoneRtkService.stop(context)
                 result.success(mapOf("on" to (on && hasFineLocation() && PhoneRtkService.start(context))))
+            }
+            "remindStillOn" -> {
+                PhoneRtkService.remindStillOn(context)
+                result.success(null)
             }
             "rtkRunning" -> result.success(mapOf("running" to rtk.isRunning))
             "developerSettings" -> result.success(developerSettings())

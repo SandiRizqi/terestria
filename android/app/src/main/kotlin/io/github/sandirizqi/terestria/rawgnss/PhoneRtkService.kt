@@ -28,6 +28,8 @@ class PhoneRtkService : Service() {
         private const val TAG = "PhoneRtkService"
         private const val CHANNEL = "phone_rtk"
         private const val ID = 7731
+        private const val REMINDER_CHANNEL = "phone_rtk_reminder"
+        private const val REMINDER_ID = 7732
         private const val ACTION_STOP = "io.github.sandirizqi.terestria.PHONE_RTK_STOP"
 
         /**
@@ -44,6 +46,16 @@ class PhoneRtkService : Service() {
             false
         }
 
+        /** Tombol "Turn off" di notifikasi; diisi plugin. */
+        @Volatile var onTurnOff: (() -> Unit)? = null
+
+        @Volatile private var running: PhoneRtkService? = null
+
+        /** Notifikasi terpisah agar berbunyi sekali; diam bila service mati. */
+        fun remindStillOn(context: Context) {
+            running?.remind()
+        }
+
         fun stop(context: Context) {
             context.stopService(Intent(context, PhoneRtkService::class.java))
         }
@@ -55,6 +67,7 @@ class PhoneRtkService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            onTurnOff?.invoke()
             stopSelf()
             return START_NOT_STICKY
         }
@@ -69,6 +82,9 @@ class PhoneRtkService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        running = this
+        // App dibuka lagi: peringatannya tidak berlaku.
+        notifications().cancel(REMINDER_ID)
         if (wakeLock == null) {
             wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "terestria:phone-rtk")
@@ -83,17 +99,37 @@ class PhoneRtkService : Service() {
     }
 
     override fun onDestroy() {
+        running = null
+        notifications().cancel(REMINDER_ID)
         wakeLock?.release()
         wakeLock = null
         super.onDestroy()
     }
 
-    private fun notification(): Notification {
-        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+    private fun notifications() =
+        getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+
+    private fun notification(): Notification =
+        builder(CHANNEL, "Phone RTK", NotificationManager.IMPORTANCE_LOW)
+            .setContentTitle("Phone RTK is running")
+            .setContentText("Receiving satellite signals and corrections")
+            .setOngoing(true)
+            .build()
+
+    private fun remind() {
+        notifications().notify(
+            REMINDER_ID,
+            builder(REMINDER_CHANNEL, "Phone RTK reminder", NotificationManager.IMPORTANCE_DEFAULT)
+                .setContentTitle("Phone RTK is still on")
+                .setContentText("It uses battery. Turn it off if you are done.")
+                .setAutoCancel(true)
+                .build())
+    }
+
+    private fun builder(channel: String, name: String, importance: Int): Notification.Builder {
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Phone RTK", NotificationManager.IMPORTANCE_LOW))
-            Notification.Builder(this, CHANNEL)
+            notifications().createNotificationChannel(NotificationChannel(channel, name, importance))
+            Notification.Builder(this, channel)
         } else {
             @Suppress("DEPRECATION") Notification.Builder(this)
         }
@@ -105,11 +141,7 @@ class PhoneRtkService : Service() {
             this, 1, Intent(this, PhoneRtkService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE)
         return b.setSmallIcon(R.drawable.ic_stat_edit_location)
-            .setContentTitle("Phone RTK is running")
-            .setContentText("Receiving satellite signals and corrections")
             .setContentIntent(open)
-            .setOngoing(true)
-            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Pause in background", stop).build())
-            .build()
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Turn off", stop).build())
     }
 }

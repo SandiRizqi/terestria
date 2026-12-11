@@ -20,6 +20,7 @@ import '../data_collection/data_collection_screen.dart';
 import 'edit_geo_data_screen.dart';
 import 'create_project_screen.dart';
 import '../../widgets/geo_data_list_item.dart';
+import '../../widgets/gnss/phone_rtk_reminder.dart';
 import '../../widgets/project/project_detail_header.dart';
 import '../../widgets/project/geo_data_list_tile.dart';
 import '../../widgets/project/selection_app_bar.dart';
@@ -1859,6 +1860,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         builder: (context) => DataCollectionScreen(project: _currentProject),
       ),
     );
+    if (mounted) remindPhoneRtkStillOn(context);
 
     // Selalu reload — edit/delete dari map juga mengubah local data
     await _loadGeoData();
