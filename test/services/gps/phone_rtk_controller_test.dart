@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
+import 'package:geoform_app/services/gps/phone_agreement.dart';
 import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
 import 'package:geoform_app/services/gps/raw_gnss_recordings.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
@@ -449,6 +450,49 @@ void main() {
         await c.stop();
         expect(recCalls(), ['stopRtk']);
       });
+    });
+
+    test('terus jauh dari GPS HP: RTK tidak dipakai, lalu dipakai lagi', () async {
+      late MockStreamHandlerEventSink out;
+      messenger.setMockStreamHandler(solutionCh,
+          MockStreamHandler.inline(onListen: (args, sink) => out = sink));
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true),
+          casters: NtripCasterStore(secrets: MemorySecrets()),
+          recordEnabled: () => false);
+      await c.start(requiredQuality: FixQuality.any);
+      final got = <GeoPoint>[];
+      c.points.listen(got.add);
+      var t = 0;
+      Future<void> send(int n, double metres) async {
+        for (var i = 0; i < n; i++) {
+          out.success({
+            't': t++ * 1000, 'q': 2, 'lat': -6.2, 'lon': 106.8, 'h': 5,
+            'phone': {'lat': -6.2 + metres / 111195, 'lon': 106.8, 'acc': 5.0},
+          });
+        }
+        await tick();
+      }
+
+      await send(20, 8);
+      expect(c.status.value.phoneGap, isNull);
+      await send(5, 80); // sesaat
+      expect(c.isStreaming, isTrue);
+      await send(25, 80);
+      expect(c.status.value.phoneGap, closeTo(80, 2));
+      expect(c.isStreaming, isFalse);
+      expect(c.lastRecordablePoint, isNull);
+      final n = got.length;
+      await send(30, 8);
+      expect(c.status.value.phoneGap, isNull);
+      expect(c.isStreaming, isTrue);
+      expect(got.length, greaterThan(n));
+      await c.stop();
+    });
+
+    test('batas wajar mengikuti akurasi GPS HP', () {
+      expect(PhoneAgreement.limitFor(4), 15);
+      expect(PhoneAgreement.limitFor(20), 50);
     });
 
     test('captureAveraged mengunci capturing selama jendela', () async {

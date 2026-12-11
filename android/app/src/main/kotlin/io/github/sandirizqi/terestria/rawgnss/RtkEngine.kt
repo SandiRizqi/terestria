@@ -32,6 +32,9 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
             else "$user:$password@$host:$port/$mountpoint"
     }
 
+    /** Posisi hitungan chip HP sendiri (tanpa koreksi). */
+    data class PhonePosition(val lat: Double, val lon: Double, val accuracy: Double, val timeMs: Long)
+
     /** Larik sejajar per sinyal untuk RtkNative.processEpoch. */
     class RoverArrays(
         val week: Int,
@@ -72,6 +75,9 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
             )
         }
 
+        /** Posisi GPS HP lebih lama dari ini tidak dibandingkan dengan RTK. */
+        private const val PHONE_MAX_AGE_MS = 5000L
+
         /** Tanpa epoch HP selama ini → status tetap dikirim dari poll. */
         private const val STATUS_GAP_MS = 2500L
 
@@ -80,7 +86,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         /** Hasil JNI (solusi + status) → map event untuk Dart. */
         fun solutionEvent(
             sol: DoubleArray, st: DoubleArray, message: String, baseSats: Array<String>,
-            config: Config?, timeMs: Long, diagnosis: String = "",
+            config: Config?, timeMs: Long, diagnosis: String = "", phone: PhonePosition? = null,
         ): Map<String, Any?> {
             val msgs = ArrayList<Map<String, Any>>()
             val nm = st.getOrElse(7) { 0.0 }.toInt()
@@ -114,6 +120,9 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
                 "rtcmBps" to st.getOrElse(2) { 0.0 },
                 "rtcmMsgs" to msgs,
                 "baseSats" to baseSats.toList(),
+                "phone" to phone?.takeIf { timeMs - it.timeMs <= PHONE_MAX_AGE_MS }?.let {
+                    mapOf("lat" to it.lat, "lon" to it.lon, "acc" to it.accuracy)
+                },
             )
         }
     }
@@ -124,6 +133,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     @Volatile private var config: Config? = null
     @Volatile private var lastEventMs = 0L
     private val jumps = ClockJumps()
+    @Volatile private var phone: PhonePosition? = null
 
     /** Berkas rekaman koreksi; bertahan melewati stop/start mesin. */
     @Volatile private var baseFile = ""
@@ -151,6 +161,9 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     /** GPS HP → posisi kasar untuk GGA (InaCORS butuh sebelum mengirim data). */
     private val onLocation: (Location) -> Unit = { l ->
         val h = if (l.hasAltitude()) l.altitude else 0.0
+        if (l.hasAccuracy()) {
+            phone = PhonePosition(l.latitude, l.longitude, l.accuracy.toDouble(), System.currentTimeMillis())
+        }
         worker.execute { RtkNative.setApproxPosition(l.latitude, l.longitude, h) }
     }
 
@@ -191,7 +204,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         lastEventMs = System.currentTimeMillis()
         val ev = solutionEvent(
             sol, RtkNative.status(), RtkNative.statusMessage(), RtkNative.baseSatellites(),
-            config, lastEventMs, diagnosis,
+            config, lastEventMs, diagnosis, phone,
         )
         main.post { sink?.success(ev) }
     }

@@ -35,6 +35,9 @@ class RtkSolution {
   /// Ringkasan mesin: kenapa epoch ini (tidak) punya posisi.
   final String diagnosis;
 
+  /// Posisi hitungan chip HP pada saat yang sama; null = belum ada / basi.
+  final PhonePosition? phone;
+
   const RtkSolution({
     required this.time,
     required this.q,
@@ -59,6 +62,7 @@ class RtkSolution {
     this.rtcmMsgs = const [],
     this.baseSats = const {},
     this.diagnosis = '',
+    this.phone,
   });
 
   bool get hasPosition => q != 0;
@@ -79,6 +83,7 @@ class RtkSolution {
   static RtkSolution? fromEvent(Object? e) {
     if (e is! Map) return null;
     final b = e['base'];
+    final p = e['phone'];
     final n = e['ntrip'];
     final msgs = e['rtcmMsgs'];
     final sats = e['baseSats'];
@@ -117,8 +122,20 @@ class RtkSolution {
           : const [],
       baseSats: sats is List ? sats.map((s) => '$s').toSet() : const {},
       diagnosis: '${e['diag'] ?? ''}',
+      phone: p is Map
+          ? PhonePosition(_d(p['lat']), _d(p['lon']), _d(p['acc']))
+          : null,
     );
   }
+}
+
+class PhonePosition {
+  final double lat;
+  final double lon;
+
+  /// Akurasi horizontal yang dilaporkan HP (m).
+  final double accuracy;
+  const PhonePosition(this.lat, this.lon, this.accuracy);
 }
 
 class RtkBase {

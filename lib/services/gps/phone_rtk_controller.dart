@@ -9,6 +9,7 @@ import '../location_service_v2.dart' show FixQuality, meetsFixRequirement;
 import 'ntrip_caster.dart';
 import '../gps_settings_service.dart';
 import 'ntrip_sourcetable.dart';
+import 'phone_agreement.dart';
 import 'raw_gnss_recordings.dart';
 import 'raw_gnss_service.dart';
 import 'rtk_solution.dart';
@@ -127,6 +128,10 @@ class PhoneRtkStatus {
 
   /// Sejak kapan koreksi mengalir; null = tidak tersambung.
   final DateTime? streamingSince;
+
+  /// Jarak (m) ke posisi GPS HP bila keduanya terus tidak cocok; posisi RTK
+  /// tidak dipakai selama itu. null = cocok.
+  final double? phoneGap;
   const PhoneRtkStatus({
     this.state = PhoneRtkState.off,
     this.message,
@@ -134,12 +139,15 @@ class PhoneRtkStatus {
     this.noCorrections = false,
     this.last,
     this.streamingSince,
+    this.phoneGap,
   });
 
   Duration? streamingFor(DateTime now) =>
       streamingSince == null ? null : now.difference(streamingSince!);
 
-  PhoneRtkStatus withSolution(RtkSolution s, DateTime now) => PhoneRtkStatus(
+  PhoneRtkStatus withSolution(RtkSolution s, DateTime now, {double? phoneGap}) =>
+      PhoneRtkStatus(
+        phoneGap: phoneGap,
         state: state,
         message: message,
         mountpoint: mountpoint,
@@ -166,6 +174,7 @@ class PhoneRtkStatus {
         noCorrections: noCorrections ?? this.noCorrections,
         last: last ?? this.last,
         streamingSince: streamingSince,
+        phoneGap: phoneGap,
       );
 }
 
@@ -216,6 +225,7 @@ class PhoneRtkController {
   StreamSubscription<RtkSolution>? _sub;
   Timer? _recheck;
   Timer? _retry;
+  final _agreement = PhoneAgreement();
   GeoPoint? _seed;
   GeoPoint? _lastPoint;
   DateTime? _lastAt;
@@ -470,7 +480,21 @@ class PhoneRtkController {
 
   void _onSolution(RtkSolution s) {
     _logSolution(s);
-    status.value = status.value.withSolution(s, DateTime.now());
+    _agreement.add(s);
+    final gap = _agreement.gap;
+    if ((gap == null) != (status.value.phoneGap == null)) {
+      logInfo(
+          gap == null
+              ? 'Phone RTK agrees with the phone GPS again'
+              : 'Phone RTK is ${gap.toStringAsFixed(0)} m from the phone GPS, '
+                  'not used',
+          tag: 'RTK');
+    }
+    status.value = status.value.withSolution(s, DateTime.now(), phoneGap: gap);
+    if (gap != null) {
+      _lastAt = null; // isStreaming false → seluruh app memakai GPS HP
+      return;
+    }
     if (!s.hasPosition) return;
     final p = geoPointFromRtk(s, required);
     _lastPoint = p;
@@ -504,6 +528,7 @@ class PhoneRtkController {
     _sub = null;
     _lastAt = null;
     _lastPoint = null;
+    _agreement.reset();
     await _stopRecording();
     try {
       await _service.stopRtk();

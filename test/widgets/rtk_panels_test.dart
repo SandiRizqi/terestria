@@ -112,6 +112,14 @@ void main() {
       expect(phoneRtkBannersFor(running(sol()), required: FixQuality.fix, now: now),
           isEmpty);
     });
+    test('jauh dari GPS HP → satu banner dengan jaraknya', () {
+      final b = phoneRtkBannersFor(
+          running(sol()).withSolution(sol(), now, phoneGap: 82.4),
+          required: FixQuality.fix,
+          now: now);
+      expect(b.single.text, contains('82 m away'));
+      expect(b.single.text, contains('Using phone GPS'));
+    });
     test('FLOAT saat syarat FIX → banner merah', () {
       final b = phoneRtkBannersFor(running(sol(q: 2)), required: FixQuality.fix, now: now);
       expect(b.single.text, contains('FLOAT'));

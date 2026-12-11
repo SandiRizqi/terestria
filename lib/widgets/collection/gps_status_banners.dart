@@ -126,6 +126,14 @@ List<GpsBanner> phoneRtkBannersFor(
           'Using phone GPS.')
     ];
   }
+  if (st.phoneGap case final gap?) {
+    return [
+      GpsBanner(red, Icons.wrong_location_outlined,
+          'Phone RTK is ${gap.toStringAsFixed(0)} m away from the phone\'s own '
+          'GPS — satellite signals are probably reflected. Using phone GPS. '
+          'Move to open sky.')
+    ];
+  }
   final last = st.last;
   final age = last == null ? null : now.difference(last.time).inSeconds;
   if (last == null || !last.hasPosition || age! > staleSeconds) {

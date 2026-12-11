@@ -46,7 +46,7 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] L2: GGA dibekukan sampai pindah 2 km (4); kunci stasiun (5)
 - [x] L3: Rekam koreksi dan data mentah otomatis (6)
 - [x] L4: Rata-rata titik tahan pencilan (3); sebaran & jumlah sampel (8)
-- [ ] L5: Bandingkan dengan GPS HP (2)
+- [x] L5: Bandingkan dengan GPS HP (2)
 - [ ] L6: Tetap jalan saat layar mati / pindah app (1)
 - [ ] L7: Orbit harian BKG (9)
 - [ ] L8: Olah ulang di HP (7)

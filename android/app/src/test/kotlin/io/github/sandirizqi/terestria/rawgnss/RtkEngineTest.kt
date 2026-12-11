@@ -61,4 +61,12 @@ class RtkEngineTest {
         @Suppress("UNCHECKED_CAST") assertEquals("off", (off["ntrip"] as Map<String, Any?>)["state"])
         assertNull(off["base"])
     }
+
+    @Test
+    fun posisiHpIkutHanyaBilaMasihBaru() {
+        val p = RtkEngine.PhonePosition(-6.2, 106.8, 4.0, 1000L)
+        fun at(ms: Long) = RtkEngine.solutionEvent(DoubleArray(16), DoubleArray(8), "", emptyArray(), null, ms, "", p)["phone"]
+        assertEquals(mapOf("lat" to -6.2, "lon" to 106.8, "acc" to 4.0), at(3000L))
+        assertNull(at(7000L))
+    }
 }
