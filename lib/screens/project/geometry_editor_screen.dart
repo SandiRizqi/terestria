@@ -282,7 +282,8 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
               subtitle: Text(p.isManual
                   ? 'Placed manually'
                   : 'GPS ±${p.accuracy!.toStringAsFixed(1)} m'
-                      '${p.fixQuality == null ? '' : ' · ${p.fixQuality!.toUpperCase()}'}'),
+                      '${p.fixQuality == null ? '' : ' · ${p.fixQuality!.toUpperCase()}'}'
+                      '${p.samples == null ? '' : ' · ${p.samples} samples'}'),
               onTap: () {
                 Navigator.pop(ctx);
                 _select(i);

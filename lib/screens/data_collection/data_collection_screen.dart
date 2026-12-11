@@ -12,6 +12,7 @@ import 'package:flutter_compass/flutter_compass.dart';
 import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
+import '../../services/gps_settings_service.dart';
 import '../../services/compass/compass_target.dart';
 import '../../widgets/compass/compass_panel.dart' show CompassFormTarget;
 import '../../widgets/compass/compass_sheet.dart';
@@ -2103,16 +2104,19 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       minAccuracy: widget.project.minAccuracy,
       now: DateTime.now(),
     );
-    // Phone RTK: rata-rata 10 dtk dari epoch yang memenuhi syarat kualitas;
+    // Phone RTK: rata-rata beberapa detik dari epoch yang memenuhi syarat kualitas;
     // mountpoint tidak diganti selama itu.
     final rtk = _locationService.phoneRtk;
     if (capture is GpsPointCapture &&
         _locationService.currentProvider == LocationProvider.rawGnss &&
         rtk.isStreaming) {
       setState(() => _averaging = true);
-      showInfoFeedback(context, 'Averaging Phone RTK for 10 s — hold still…',
-          duration: const Duration(seconds: 10));
-      final averaged = await rtk.captureAveraged();
+      final window = Duration(
+          seconds: GpsSettingsService().settings.phoneRtkAverageSeconds);
+      showInfoFeedback(context,
+          'Averaging Phone RTK for ${window.inSeconds} s — hold still…',
+          duration: window);
+      final averaged = await rtk.captureAveraged(window: window);
       if (!mounted) return;
       setState(() => _averaging = false);
       if (averaged == null) {
@@ -2120,7 +2124,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         showInfoFeedback(
             context,
             'No Phone RTK position met the '
-            '"${_locationService.currentFixQuality.name}" requirement in 10 s. '
+            '"${_locationService.currentFixQuality.name}" requirement in ${window.inSeconds} s. '
             'Point not added.',
             warning: true,
             duration: const Duration(seconds: 4));

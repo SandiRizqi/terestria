@@ -151,6 +151,13 @@ class GeoExport {
         if (project.geometryType == GeometryType.point &&
             first?.fixQuality != null)
           'fixQuality': first!.fixQuality,
+        if (project.geometryType == GeometryType.point &&
+            first?.samples != null) ...{
+          'gpsSamples': first!.samples,
+          if (first.sdNorth != null) 'gpsSdNorthM': first.sdNorth,
+          if (first.sdEast != null) 'gpsSdEastM': first.sdEast,
+          if (first.sdUp != null) 'gpsSdUpM': first.sdUp,
+        },
       };
       // Atribut form (nama field = label) — menimpa metadata bila labelnya
       // sama, seperti perilaku sebelumnya.

@@ -16,6 +16,14 @@ class GeoPoint {
   final String? fixQuality; // RTK fix quality: fix, float, autonomous, etc.
   final int? satelliteCount; // Number of satellites used
 
+  /// Titik hasil rata-rata Phone RTK: jumlah epoch dan simpangan baku (m).
+  /// Lokal dan ekspor saja; belum dikirim ke server (lihat
+  /// `SyncService.buildGeoDataPayload`).
+  final int? samples;
+  final double? sdNorth;
+  final double? sdEast;
+  final double? sdUp;
+
   /// Flag RUNTIME (bukan data tersimpan): true = titik ini layak DIREKAM ke
   /// jalur track (lolos warm-up + akurasi + anti-outlier + bukan drift diam).
   /// false = tampilkan sebagai marker saja, JANGAN direkam. Default true agar
@@ -39,6 +47,10 @@ class GeoPoint {
     required this.timestamp,
     this.fixQuality,
     this.satelliteCount,
+    this.samples,
+    this.sdNorth,
+    this.sdEast,
+    this.sdUp,
     this.recordable = true,
     this.rawLatitude,
     this.rawLongitude,
@@ -58,6 +70,10 @@ class GeoPoint {
       timestamp: timestamp,
       fixQuality: fixQuality,
       satelliteCount: satelliteCount,
+      samples: samples,
+      sdNorth: sdNorth,
+      sdEast: sdEast,
+      sdUp: sdUp,
       recordable: recordable,
     );
   }
@@ -73,6 +89,10 @@ class GeoPoint {
       'timestamp': timestamp.toUtc().toIso8601String(),
       'fixQuality': fixQuality,
       'satelliteCount': satelliteCount,
+      if (samples != null) 'samples': samples,
+      if (sdNorth != null) 'sdNorth': sdNorth,
+      if (sdEast != null) 'sdEast': sdEast,
+      if (sdUp != null) 'sdUp': sdUp,
     };
   }
 
@@ -90,6 +110,10 @@ class GeoPoint {
       fixQuality: parseString(json['fixQuality'] ?? json['fix_quality']),
       satelliteCount:
           parseInt(json['satelliteCount'] ?? json['satellite_count']),
+      samples: parseInt(json['samples']),
+      sdNorth: parseDouble(json['sdNorth']),
+      sdEast: parseDouble(json['sdEast']),
+      sdUp: parseDouble(json['sdUp']),
     );
   }
 
@@ -117,6 +141,10 @@ class GeoPoint {
       timestamp: timestamp ?? this.timestamp,
       fixQuality: fixQuality ?? this.fixQuality,
       satelliteCount: satelliteCount ?? this.satelliteCount,
+      samples: samples,
+      sdNorth: sdNorth,
+      sdEast: sdEast,
+      sdUp: sdUp,
       recordable: recordable ?? this.recordable,
       rawLatitude: rawLatitude,
       rawLongitude: rawLongitude,

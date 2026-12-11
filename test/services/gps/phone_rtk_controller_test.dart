@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -120,14 +121,71 @@ void main() {
   });
 
   group('averageRtkPoints', () {
-    test('rata-rata hanya titik recordable; kualitas terburuk', () {
+    GeoPoint at(double east, double north, {String q = 'float', double up = 10, double acc = 1}) =>
+        GeoPoint(
+            latitude: -6.2 + north / 111320,
+            longitude: 106.8 + east / (111320 * math.cos(6.2 * math.pi / 180)),
+            altitude: up,
+            accuracy: acc,
+            timestamp: DateTime(2026),
+            fixQuality: q,
+            satelliteCount: 15);
+    double off(GeoPoint p) => math.sqrt(
+        math.pow((p.latitude + 6.2) * 111320, 2) +
+            math.pow((p.longitude - 106.8) * 111320 * math.cos(6.2 * math.pi / 180), 2));
+
+    test('epoch yang meleset dibuang, sebaran dan jumlah sampel dicatat', () {
+      final a = averageRtkPoints([
+        for (var i = 0; i < 27; i++) at((i % 3 - 1) * 0.5, (i % 5 - 2) * 0.2),
+        for (var i = 0; i < 3; i++) at(25, -10),
+      ])!;
+      expect(off(a), lessThan(0.1));
+      expect(a.samples, 27);
+      expect(a.sdEast, closeTo(0.41, 0.05));
+      expect(a.sdNorth, closeTo(0.28, 0.05));
+      expect(a.sdUp, 0);
+      expect(a.accuracy, lessThan(1.3));
+    });
+
+    test('tinggi yang meleset juga dibuang', () {
+      final a = averageRtkPoints([
+        for (var i = 0; i < 20; i++) at(0, 0, up: 10 + (i % 3) * 0.3),
+        at(0, 0, up: 60),
+      ])!;
+      expect(a.samples, 20);
+      expect(a.altitude, closeTo(10.3, 0.1));
+    });
+
+    test('kurang dari 10 epoch: tidak ada yang dibuang', () {
+      final a = averageRtkPoints([at(0, 0), at(0, 0), at(0, 0), at(9, 0)])!;
+      expect(a.samples, 4);
+    });
+
+    test('kualitas terbaik saja, bila cukup banyak', () {
+      final a = averageRtkPoints([
+        for (var i = 0; i < 15; i++) at(0, 0, q: 'fix'),
+        for (var i = 0; i < 15; i++) at(2, 0, q: 'float'),
+      ])!;
+      expect(a.fixQuality, 'fix');
+      expect(a.samples, 15);
+      expect(off(a), lessThan(0.01));
+      // Satu Fix di antara Float bisa Fix palsu: tidak menentukan titik.
+      final b = averageRtkPoints([
+        at(5, 0, q: 'fix'),
+        for (var i = 0; i < 29; i++) at((i % 3 - 1) * 0.1, 0, q: 'float'),
+      ])!;
+      expect(b.fixQuality, 'float');
+      expect(off(b), lessThan(0.1));
+    });
+
+    test('rata-rata hanya titik recordable; tanpa sebaran besar', () {
       final a = averageRtkPoints([
         pt(-6.2, 106.8, 'fix'),
-        pt(-6.20000002, 106.80000002, 'float'),
+        pt(-6.20000002, 106.80000002, 'fix'),
         pt(-7.0, 107.0, 'autonomous', rec: false), // dibuang
       ])!;
       expect(a.latitude, closeTo(-6.20000001, 1e-9));
-      expect(a.fixQuality, 'float');
+      expect(a.fixQuality, 'fix');
       expect(a.accuracy, greaterThanOrEqualTo(0.02));
       expect(a.accuracy, lessThan(0.05));
     });

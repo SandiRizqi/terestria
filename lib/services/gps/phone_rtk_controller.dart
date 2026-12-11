@@ -39,46 +39,77 @@ GeoPoint geoPointFromRtk(RtkSolution s, FixQuality required) {
 
 const _qualityRank = {'fix': 4, 'float': 3, 'dgps': 2, 'autonomous': 1};
 
-/// Rata-rata titik capture (hanya yang memenuhi syarat). Akurasi = RMS
-/// akurasi titik digabung sebaran posisi (tidak dibagi √n: galat antar
-/// epoch berkorelasi). Kualitas = yang terburuk di jendela.
+double _mean(List<double> v) => v.reduce((a, b) => a + b) / v.length;
+
+double _median(List<double> v) {
+  final s = [...v]..sort();
+  final m = s.length ~/ 2;
+  return s.length.isOdd ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+double _sd(List<double> v) {
+  final m = _mean(v);
+  return math.sqrt(_mean([for (final x in v) (x - m) * (x - m)]));
+}
+
+/// Buang epoch lebih dari 3 σ kokoh (1,4826 × MAD) dari median, horizontal
+/// atau tinggi. Butuh ≥ 10 epoch, dan hasilnya dipakai hanya bila sepertiganya
+/// tersisa. Lantai 5 cm: epoch yang hampir sama tidak saling membuang.
+List<T> _trimOutliers<T>(List<T> pts, List<double Function(T)> axes) {
+  if (pts.length < 10) return pts;
+  var kept = pts;
+  for (final axis in axes) {
+    final v = pts.map(axis).toList();
+    final mid = _median(v);
+    final mad = _median([for (final x in v) (x - mid).abs()]);
+    final limit = math.max(3 * 1.4826 * mad, 0.05);
+    kept = kept.where((p) => (axis(p) - mid).abs() <= limit).toList();
+  }
+  return kept.length * 3 >= pts.length ? kept : pts;
+}
+
+/// Rata-rata titik capture (hanya yang memenuhi syarat), tahan terhadap epoch
+/// yang meleset. Kualitas terbaik saja bila itu ≥ sepertiga epoch; kalau tidak,
+/// kualitas di bawahnya ikut (satu Fix di antara Float bisa Fix palsu).
+/// Akurasi = RMS akurasi epoch digabung sebaran posisi (tidak dibagi √n: galat
+/// antar epoch berkorelasi).
 GeoPoint? averageRtkPoints(List<GeoPoint> points) {
-  final pts = points.where((p) => p.recordable).toList();
-  if (pts.isEmpty) return null;
-  final n = pts.length;
-  final lat = pts.map((p) => p.latitude).reduce((a, b) => a + b) / n;
-  final lon = pts.map((p) => p.longitude).reduce((a, b) => a + b) / n;
-  final alts = pts.map((p) => p.altitude).whereType<double>().toList();
-  final alt = alts.isEmpty ? null : alts.reduce((a, b) => a + b) / alts.length;
+  final ok = points.where((p) => p.recordable).toList();
+  if (ok.isEmpty) return null;
+  int rank(GeoPoint p) => _qualityRank[p.fixQuality] ?? 0;
+  var floor = ok.map(rank).reduce(math.max);
+  while (ok.where((p) => rank(p) >= floor).length * 3 < ok.length) {
+    floor--;
+  }
 
-  // Sebaran horizontal (m) di sekitar rata-rata.
   const mPerDegLat = 111320.0;
-  final mPerDegLon = mPerDegLat * math.cos(lat * math.pi / 180);
-  var spread2 = 0.0;
-  for (final p in pts) {
-    final dy = (p.latitude - lat) * mPerDegLat;
-    final dx = (p.longitude - lon) * mPerDegLon;
-    spread2 += dx * dx + dy * dy;
-  }
-  spread2 /= n;
-  final accs = pts.map((p) => p.accuracy).whereType<double>().toList();
-  final acc2 = accs.isEmpty
-      ? 0.0
-      : accs.map((a) => a * a).reduce((a, b) => a + b) / accs.length;
+  final lat0 = ok.first.latitude, lon0 = ok.first.longitude;
+  final mPerDegLon = mPerDegLat * math.cos(lat0 * math.pi / 180);
+  double north(GeoPoint p) => (p.latitude - lat0) * mPerDegLat;
+  double east(GeoPoint p) => (p.longitude - lon0) * mPerDegLon;
+  final pts = _trimOutliers(ok.where((p) => rank(p) >= floor).toList(), [
+    north,
+    east,
+    if (ok.every((p) => p.altitude != null)) (GeoPoint p) => p.altitude!,
+  ]);
 
-  String? worst;
-  for (final p in pts) {
-    final r = _qualityRank[p.fixQuality] ?? 0;
-    if (worst == null || r < (_qualityRank[worst] ?? 0)) worst = p.fixQuality;
-  }
+  final n = pts.map(north).toList(), e = pts.map(east).toList();
+  final alts = pts.map((p) => p.altitude).whereType<double>().toList();
+  final accs = pts.map((p) => p.accuracy).whereType<double>().toList();
+  final sdN = _sd(n), sdE = _sd(e);
+  final acc2 = accs.isEmpty ? 0.0 : _mean([for (final a in accs) a * a]);
   return GeoPoint(
-    latitude: _round(lat, rtkCoordinateDecimals),
-    longitude: _round(lon, rtkCoordinateDecimals),
-    altitude: alt,
-    accuracy: math.sqrt(acc2 + spread2),
+    latitude: _round(lat0 + _mean(n) / mPerDegLat, rtkCoordinateDecimals),
+    longitude: _round(lon0 + _mean(e) / mPerDegLon, rtkCoordinateDecimals),
+    altitude: alts.isEmpty ? null : _mean(alts),
+    accuracy: math.sqrt(acc2 + sdN * sdN + sdE * sdE),
     timestamp: pts.last.timestamp,
-    fixQuality: worst,
+    fixQuality: pts.reduce((a, b) => rank(a) <= rank(b) ? a : b).fixQuality,
     satelliteCount: pts.map((p) => p.satelliteCount ?? 0).reduce(math.min),
+    samples: pts.length,
+    sdNorth: _round(sdN, 3),
+    sdEast: _round(sdE, 3),
+    sdUp: alts.isEmpty ? null : _round(_sd(alts), 3),
   );
 }
 
@@ -450,7 +481,7 @@ class PhoneRtkController {
   /// Kumpulkan titik selama [window] lalu rata-ratakan (hanya yang lolos
   /// syarat). Mountpoint dikunci selama capture.
   Future<GeoPoint?> captureAveraged(
-      {Duration window = const Duration(seconds: 10)}) async {
+      {required Duration window}) async {
     final got = <GeoPoint>[];
     capturing = true;
     final sub = points.listen(got.add);

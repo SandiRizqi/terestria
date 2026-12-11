@@ -5,6 +5,7 @@ import 'package:geoform_app/models/form_field_model.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/project_model.dart';
 import 'package:geoform_app/services/export/geo_export.dart';
+import 'package:geoform_app/services/sync_service.dart';
 
 final _t = DateTime.utc(2026, 9, 29, 3);
 
@@ -51,6 +52,30 @@ void main() {
       final coords = (e.collection['features'] as List).single['geometry']
           ['coordinates'] as List;
       expect(coords, [106.8, -6.2]);
+    });
+
+    test('titik rata-rata: sebaran ikut tersimpan & diekspor, tidak ke server', () {
+      final p = GeoPoint(
+          latitude: -6.2, longitude: 106.8, accuracy: 1.2, timestamp: _t,
+          fixQuality: 'float', samples: 27, sdNorth: 0.3, sdEast: 0.4, sdUp: 1.1);
+      final back = GeoPoint.fromJson(
+          jsonDecode(jsonEncode(p.copyWith(speed: 1).toJson()))
+              as Map<String, dynamic>);
+      expect((back.samples, back.sdNorth, back.sdEast, back.sdUp),
+          (27, 0.3, 0.4, 1.1));
+      expect(_p(1, 1).toJson().containsKey('samples'), isFalse);
+
+      final project = _project(GeometryType.point);
+      final props = (GeoExport.geoJson(project, [_data('a', [back])])
+              .collection['features'] as List)
+          .single['properties'] as Map;
+      expect(props['gpsSamples'], 27);
+      expect(props['gpsSdEastM'], 0.4);
+
+      // Field baru di geoform_geodata menunggu persetujuan.
+      final sent = SyncService.buildGeoDataPayload(
+          _data('a', [back]), project, const {})['points'] as List;
+      expect((sent.single as Map).keys, isNot(contains('samples')));
     });
 
     test('garis butuh ≥2 posisi berbeda', () {
