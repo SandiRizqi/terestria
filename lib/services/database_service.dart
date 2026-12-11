@@ -50,6 +50,7 @@ class DatabaseService {
   Future<void> close() async {
     final db = _database;
     _database = null;
+    _opening = null;
     await db?.close();
   }
 
@@ -76,7 +77,7 @@ class DatabaseService {
     if (_lockedForReset) throw const DatabaseResetInProgress();
     if (_database != null) return _database!;
     final generation = _generation;
-    final db = await _initDatabase();
+    final db = await _open();
     // Dikunci saat open berjalan → handle ini menunjuk berkas yang akan
     // dihapus; jangan dipakai.
     if (_lockedForReset || generation != _generation) {
@@ -84,6 +85,19 @@ class DatabaseService {
       throw const DatabaseResetInProgress();
     }
     return _database ??= db;
+  }
+
+  static Future<Database>? _opening;
+
+  /// Permintaan yang datang selagi DB dibuka menunggu pembukaan yang sama.
+  Future<Database> _open() {
+    final running = _opening;
+    if (running != null) return running;
+    late final Future<Database> opening;
+    opening = _initDatabase().whenComplete(() {
+      if (identical(_opening, opening)) _opening = null;
+    });
+    return _opening = opening;
   }
 
   Future<Database> _initDatabase() async {
@@ -117,7 +131,9 @@ class DatabaseService {
   Future<void> _backupBeforeGeometrySplit(String path) async {
     try {
       if (!await databaseExists(path)) return;
-      final old = await openReadOnlyDatabase(path);
+      // Koneksi terpisah: default-nya berbagi koneksi per path, sehingga
+      // close() di bawah bisa menutup DB utama yang sedang dipakai.
+      final old = await openReadOnlyDatabase(path, singleInstance: false);
       final version = await old.getVersion();
       await old.close();
       if (version >= 9 || version == 0) return;

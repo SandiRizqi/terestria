@@ -72,3 +72,4 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] V5: Semua aksi yang menghentikan mesin bertanya dulu saat tracking
 - [x] V6: Folder sementara base `.gz` dihapus
 - [x] V7: Peta pengambilan data bersih: Phone RTK hanya label di sebelah akurasi; saklar dan penjelasan di Location Provider (masukan user 2026-12-11)
+- [x] V8: DB tidak lagi tertutup saat beberapa bagian membukanya bersamaan (instal baru)
