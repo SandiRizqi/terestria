@@ -15,6 +15,7 @@ import java.io.FileOutputStream
 class MainActivity: FlutterActivity() {
     private val CHANNEL = "io.github.sandirizqi.terestria/python"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var rawGnss: io.github.sandirizqi.terestria.rawgnss.RawGnssPlugin? = null
 
     private class RenderOutcome(
         val data: Map<String, Any>? = null,
@@ -72,6 +73,12 @@ class MainActivity: FlutterActivity() {
         }
     }
 
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        rawGnss?.dispose()
+        rawGnss = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -85,8 +92,8 @@ class MainActivity: FlutterActivity() {
         PdfTilesPlugin().register(flutterEngine.dartExecutor.binaryMessenger)
 
         // Raw GNSS / Phone RTK (SPEC.md)
-        io.github.sandirizqi.terestria.rawgnss.RawGnssPlugin(applicationContext)
-            .register(flutterEngine.dartExecutor.binaryMessenger)
+        rawGnss = io.github.sandirizqi.terestria.rawgnss.RawGnssPlugin(applicationContext)
+            .also { it.register(flutterEngine.dartExecutor.binaryMessenger) }
         
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {

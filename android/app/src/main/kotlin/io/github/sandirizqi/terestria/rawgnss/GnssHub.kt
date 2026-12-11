@@ -103,6 +103,15 @@ class GnssHub(context: Context) {
         releaseIfIdle()
     }
 
+    /** Lepas semua pendengar; GPS berhenti. */
+    fun releaseAll() {
+        measurementListeners.clear()
+        measurementStatusListeners.clear()
+        statusListeners.clear()
+        locationListeners.clear()
+        releaseIfIdle()
+    }
+
     private fun idle() = measurementListeners.isEmpty() && statusListeners.isEmpty() &&
         locationListeners.isEmpty()
 

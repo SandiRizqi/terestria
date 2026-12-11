@@ -46,7 +46,10 @@ class PhoneRtkService : Service() {
             false
         }
 
-        /** Tombol "Turn off" di notifikasi; diisi plugin. */
+        /**
+         * Tombol "Turn off" di notifikasi; diisi plugin, yang menghentikan mesin
+         * langsung (tidak bergantung pada Dart).
+         */
         @Volatile var onTurnOff: (() -> Unit)? = null
 
         @Volatile private var running: PhoneRtkService? = null

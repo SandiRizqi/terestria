@@ -56,14 +56,42 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
     private val recorder = RawGnssRecorder(hub)
     private val rtk = RtkEngine(hub)
     private val secure = SecureStore(context)
+    private val satellites = SatelliteStream(hub) { hasFineLocation() }
+    private var turnOff: (() -> Unit)? = null
 
     fun register(messenger: BinaryMessenger) {
         val channel = MethodChannel(messenger, CHANNEL)
         channel.setMethodCallHandler(this)
-        PhoneRtkService.onTurnOff = { main.post { channel.invokeMethod("turnOffRequested", null) } }
+        // Mesin dihentikan di sini; Dart menyusul menyimpan pilihan Off.
+        turnOff = {
+            main.post {
+                rtk.stop()
+                channel.invokeMethod("turnOffRequested", null)
+            }
+        }
+        PhoneRtkService.onTurnOff = turnOff
         EventChannel(messenger, "$CHANNEL/satellites")
-            .setStreamHandler(SatelliteStream(hub) { hasFineLocation() })
+            .setStreamHandler(satellites)
         EventChannel(messenger, "$CHANNEL/solution").setStreamHandler(rtk)
+    }
+
+    /**
+     * Layar app ditutup (mis. Back di Android <= 11): proses bisa tetap hidup
+     * tanpa Dart, jadi semua pemakai GNSS harus dihentikan di sini.
+     */
+    fun dispose() {
+        rtk.cancelReprocess()
+        rtk.stop()
+        rtk.recordBase(null)
+        if (recorder.isRecording) recorder.stop {}
+        satellites.onCancel(null)
+        hub.releaseAll()
+        // Layar baru bisa sudah terbuka sebelum yang lama ditutup: service-nya
+        // milik layar baru.
+        if (PhoneRtkService.onTurnOff === turnOff) {
+            PhoneRtkService.onTurnOff = null
+            PhoneRtkService.stop(context)
+        }
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
