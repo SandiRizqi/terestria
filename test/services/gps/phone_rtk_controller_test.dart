@@ -490,6 +490,33 @@ void main() {
       await c.stop();
     });
 
+    test('dijaga di background sampai batas waktu, dijaga lagi saat dibuka', () async {
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true),
+          casters: NtripCasterStore(secrets: MemorySecrets()),
+          recordEnabled: () => false,
+          backgroundLimit: const Duration(milliseconds: 60));
+      List<Object?> keep() => [
+            for (final m in calls)
+              if (m.method == 'keepAlive') (m.arguments as Map)['on']
+          ];
+      c.onAppBackground(); // mesin mati: tidak ada yang dijaga
+      await c.start(requiredQuality: FixQuality.any);
+      expect(keep(), [true]);
+      c.onAppBackground();
+      await tick();
+      expect(keep(), [true], reason: 'belum sampai batas');
+      c.onAppForeground();
+      c.onAppBackground();
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      expect(keep(), [true, true, false]);
+      c.onAppForeground();
+      expect(keep(), [true, true, false, true]);
+      await c.stop();
+      expect(keep().last, false);
+      expect(calls.last.method, 'stopRtk');
+    });
+
     test('batas wajar mengikuti akurasi GPS HP', () {
       expect(PhoneAgreement.limitFor(4), 15);
       expect(PhoneAgreement.limitFor(20), 50);

@@ -193,6 +193,11 @@ class RawGnssService {
 
   Future<void> stopRtk() => invokeMap('stopRtk');
 
+  /// Jaga mesin RTK tetap menerima data mentah saat app ditinggalkan. False
+  /// bila Android menolak (mis. diminta saat app sudah di background).
+  Future<bool> keepAlive(bool on) async =>
+      (await invokeMap('keepAlive', {'on': on}))?['on'] == true;
+
   Future<bool> rtkRunning() async =>
       (await invokeMap('rtkRunning'))?['running'] == true;
 

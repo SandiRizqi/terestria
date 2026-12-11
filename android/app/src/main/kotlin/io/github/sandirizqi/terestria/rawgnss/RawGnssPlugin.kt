@@ -29,6 +29,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  *     `<id>.rtcm3` selama mesin RTK jalan
  *   startRtk({host, port, mountpoint, user, password, sendGga,
  *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
+ *   keepAlive({on}) — jaga mesin RTK saat app di background (PhoneRtkService)
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
  *     — rahasia kecil terenkripsi Keystore (SecureStore)
  *   developerSettings() → {api, developerOptions, forceFullGnss?} — forceFullGnss
@@ -118,6 +119,11 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             "stopRtk" -> {
                 rtk.stop()
                 result.success(mapOf("running" to false))
+            }
+            "keepAlive" -> {
+                val on = call.argument<Boolean>("on") ?: false
+                if (!on) PhoneRtkService.stop(context)
+                result.success(mapOf("on" to (on && hasFineLocation() && PhoneRtkService.start(context))))
             }
             "rtkRunning" -> result.success(mapOf("running" to rtk.isRunning))
             "developerSettings" -> result.success(developerSettings())

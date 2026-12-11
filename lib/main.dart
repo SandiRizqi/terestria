@@ -8,6 +8,7 @@ import 'package:in_app_update/in_app_update.dart';
 import 'screens/app/init_failure_screen.dart';
 import 'screens/auth/splash_screen.dart';
 import 'theme/app_theme.dart';
+import 'services/gps/phone_rtk_controller.dart';
 import 'services/firebase_messaging_service.dart';
 import 'services/crashlytics_service.dart';
 import 'services/location_service_v2.dart';
@@ -199,10 +200,15 @@ class _TerestriaAppState extends State<TerestriaApp>
     logDebug('📱 [MAIN APP] Lifecycle changed to: $state', tag: 'APP');
 
     if (state == AppLifecycleState.paused) {
+      PhoneRtkController.instance.onAppBackground();
       // App ke background: OS bisa membunuh proses kapan saja tanpa
       // `detached` → cadangkan titik sesi sekarang.
       trackingPersistence?.flushNow();
       AppLogger.flush();
+    }
+
+    if (state == AppLifecycleState.resumed) {
+      PhoneRtkController.instance.onAppForeground();
     }
 
     if (state == AppLifecycleState.detached) {

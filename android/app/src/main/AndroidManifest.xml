@@ -86,6 +86,12 @@
             android:foregroundServiceType="location"
             android:exported="false"
             tools:replace="android:exported" />
+
+        <!-- Phone RTK: data mentah GNSS berhenti di background tanpa service ini -->
+        <service
+            android:name=".rawgnss.PhoneRtkService"
+            android:foregroundServiceType="location"
+            android:exported="false" />
     </application>
 
     <queries>

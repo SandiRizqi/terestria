@@ -189,6 +189,7 @@ class PhoneRtkController {
     this.staleAfter = const Duration(seconds: 5),
     this.recheckEvery = const Duration(minutes: 5),
     this.retryEvery = const Duration(seconds: 20),
+    this.backgroundLimit = const Duration(minutes: 30),
   })  : _service = service ?? RawGnssService.instance,
         _casters = casters ?? NtripCasterStore(),
         _recordings = recordings ??
@@ -210,6 +211,11 @@ class PhoneRtkController {
 
   /// Jeda coba lagi bila akun ada tetapi mountpoint belum bisa dipilih.
   final Duration retryEvery;
+
+  /// Lama Phone RTK dijaga setelah app ditinggalkan (hemat baterai). Saat
+  /// tracking, service tracking yang menjaga prosesnya.
+  final Duration backgroundLimit;
+  Timer? _backgroundTimer;
 
   final status = ValueNotifier<PhoneRtkStatus>(const PhoneRtkStatus());
   final _points = StreamController<GeoPoint>.broadcast();
@@ -274,6 +280,8 @@ class PhoneRtkController {
       });
       await _startEngine(session, choice);
       if (session != _session) return;
+      await _keepAlive(true);
+      if (session != _session) return;
       await _startRecording(session);
       if (session != _session) return;
       _recheck = Timer.periodic(recheckEvery, (_) => _maybeSwitchMountpoint());
@@ -327,6 +335,35 @@ class PhoneRtkController {
                 '(${choice.hasDistance ? '${choice.distanceKm.toStringAsFixed(1)} km' : 'station chosen by the caster'})'
             : 'Phone RTK started without corrections',
         tag: 'RTK');
+  }
+
+  Future<void> _keepAlive(bool on) async {
+    _backgroundTimer?.cancel();
+    _backgroundTimer = null;
+    try {
+      final kept = await _service.keepAlive(on);
+      if (on && !kept) {
+        logWarn('Phone RTK will pause when the app is in the background',
+            tag: 'RTK');
+      }
+    } catch (e) {
+      logWarn('Phone RTK background service: $e', tag: 'RTK');
+    }
+  }
+
+  /// Dipanggil dari siklus hidup app (main.dart).
+  void onAppBackground() {
+    if (!isRunning) return;
+    _backgroundTimer?.cancel();
+    _backgroundTimer = Timer(backgroundLimit, () {
+      logInfo('Phone RTK paused: app in background for '
+          '${backgroundLimit.inMinutes} min', tag: 'RTK');
+      unawaited(_keepAlive(false));
+    });
+  }
+
+  void onAppForeground() {
+    if (isRunning) unawaited(_keepAlive(true));
   }
 
   /// Rekam data mentah + koreksi selama Phone RTK jalan (untuk diolah ulang).
@@ -529,6 +566,7 @@ class PhoneRtkController {
     _lastAt = null;
     _lastPoint = null;
     _agreement.reset();
+    await _keepAlive(false);
     await _stopRecording();
     try {
       await _service.stopRtk();
