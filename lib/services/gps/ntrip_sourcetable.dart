@@ -50,12 +50,16 @@ class NtripMountpoint {
   }
 
   /// Caster memilih sendiri stasiun terdekat dari GGA rover (mis.
-  /// `Nearest-rtcm3` InaCORS): satu base nyata, berlaku di mana saja.
-  bool get isNearest => needsNmea && !isNetwork;
+  /// `Nearest-rtcm3` InaCORS): satu base nyata, berlaku di mana saja. Dikenali
+  /// dari namanya: banyak caster memberi `nmea=1` pada stasiun biasa.
+  bool get isNearest =>
+      needsNmea &&
+      !isNetwork &&
+      RegExp('NEAR|CLOSEST|AUTO').hasMatch('$name $identifier'.toUpperCase());
 
-  /// Koordinat sourcetable hanya bermakna untuk stasiun tetap. Mountpoint ber-
-  /// GGA mengikuti rover; koordinatnya titik sembarang dari operator.
-  bool get hasFixedPosition => !needsNmea;
+  /// Koordinat sourcetable hanya bermakna untuk stasiun tetap. Mountpoint
+  /// nearest / jaringan ber-GGA mengikuti rover; koordinatnya titik sembarang.
+  bool get hasFixedPosition => !needsNmea || (!isNetwork && !isNearest);
 
   /// Koreksi MAC (nama "MAX", bukan "iMAX"): selisih antar-stasiun RTCM
   /// 1014–1017 tidak didukung RTKLIB, jadi hanya master yang terpakai.

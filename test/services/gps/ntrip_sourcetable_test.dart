@@ -113,6 +113,18 @@ ENDSOURCETABLE\r
       }
     });
 
+    test('stasiun biasa ber-nmea=1 bukan "nearest": dipilih yang terdekat', () {
+      final t = parseSourcetable('''SOURCETABLE 200 OK\r
+STR;JAUH;Jauh;RTCM 3.2;;2;GPS;;;-6.20;106.80;1;0;x\r
+STR;DEKAT;Dekat;RTCM 3.2;;2;GPS;;;-0.70;117.40;1;0;x\r
+ENDSOURCETABLE\r
+''').mountpoints;
+      final c = chooseMountpoint(t, -0.5, 117.15)!;
+      expect(c.mountpoint.name, 'DEKAT');
+      expect(c.hasDistance, isTrue);
+      expect(c.tooFar, isTrue); // ±36 km
+    });
+
     test('MAX (MAC) dikenali, iMAX tidak', () {
       expect([for (final m in ina) if (m.isMac) m.name], ['max-rtcm3']);
     });
