@@ -36,7 +36,7 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] R6: Banner jarak base nyata dan banner tanpa akun
 - [x] R7: "Corrected" hanya menerima akurasi ≤ 2 m
 - [x] R8: Save tidak me-restart RTK tanpa perubahan; tes koneksi menjeda mesin
-- [ ] R9: Force full GNSS bisa dimatikan dari app
+- [x] R9: Force full GNSS bisa dimatikan dari app
 - [x] R10: Ganti stasiun base me-reset filter dan menunggu posisi base baru
-- [ ] R11: Probe mendengarkan lebih lama dan menampilkan jarak base
+- [x] R11: Probe mendengarkan lebih lama dan menampilkan jarak base
 - [ ] **Checkpoint** (User, HP nyata): Float di tempat terbuka dengan `Nearest-rtcm3`

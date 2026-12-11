@@ -3,6 +3,9 @@
 //
 //   dart run tool/ntrip_probe.dart [lat] [lon] [host] [port]
 //
+// Tiap mountpoint didengarkan 60 detik agar semua jenis ephemeris terlihat.
+// Hentikan dulu Phone RTK di HP: akun bisa dibatasi satu koneksi.
+//
 // User name dan password diminta saat berjalan (password tidak ditampilkan
 // dan tidak disimpan).
 import 'dart:io';
@@ -26,18 +29,28 @@ Future<void> main(List<String> args) async {
   } finally {
     if (tty) stdin.echoMode = true;
   }
-  stdout.writeln('\nTesting $host:$port near $lat, $lon …\n');
+  stdout.writeln('\nTesting $host:$port near $lat, $lon (about 1 minute per mountpoint) …\n');
 
   for (final mp in const ['Nearest-rtcm3', 'vrs-rtcm3', 'imax-rtcm3', 'max-rtcm3']) {
     final r = await probeMountpoint(
         host: host, port: port, user: user, password: password,
-        mountpoint: mp, lat: lat, lon: lon);
+        mountpoint: mp, lat: lat, lon: lon,
+        listen: const Duration(seconds: 60), untilComplete: false);
     final types = r.messages.keys.toList()..sort();
     stdout.writeln('$mp: ${r.outcome.name}  (${r.statusLine}, ${r.bytes} bytes)');
     stdout.writeln('   RTCM types    : ${types.isEmpty ? '-' : types.join(', ')}');
     stdout.writeln('   observations  : ${r.hasObservations}');
     stdout.writeln('   base position : ${r.hasBasePosition}');
-    stdout.writeln('   ephemeris     : ${r.hasEphemeris}');
+    final km = r.baseKm;
+    stdout.writeln('   base distance : ${km == null ? '-' : '${km.toStringAsFixed(1)} km'}');
+    String eph(String name, List<int> t) =>
+        '$name ${t.any(r.messages.containsKey) ? 'yes' : 'no'}';
+    stdout.writeln('   ephemeris     : ${[
+      eph('GPS', [1019]),
+      eph('Galileo', [1045, 1046]),
+      eph('BeiDou', [1042]),
+      eph('QZSS', [1044]),
+    ].join(', ')}');
     if (r.outcome == NtripProbeOutcome.unauthorized ||
         r.outcome == NtripProbeOutcome.unreachable) {
       stdout.writeln('   ${r.describe(mp)}');

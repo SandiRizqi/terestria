@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
+
+import 'ntrip_sourcetable.dart' show distanceKm;
 
 /// Uji sambungan ke satu mountpoint NTRIP (murni Dart; dipakai tombol "Test
 /// connection" dan `tool/ntrip_probe.dart`).
@@ -30,8 +33,18 @@ class NtripProbeResult {
 
   /// Baris pertama jawaban caster.
   final String statusLine;
+
+  /// Jarak dari posisi uji ke stasiun base (RTCM 1005/1006).
+  final double? baseKm;
   const NtripProbeResult(this.outcome,
-      {this.messages = const {}, this.bytes = 0, this.statusLine = ''});
+      {this.messages = const {},
+      this.bytes = 0,
+      this.statusLine = '',
+      this.baseKm});
+
+  String get _base => baseKm == null
+      ? ''
+      : ' Base station is ${baseKm!.toStringAsFixed(0)} km away.';
 
   bool get ok => outcome == NtripProbeOutcome.ok;
 
@@ -43,11 +56,11 @@ class NtripProbeResult {
   /// Penjelasan untuk user.
   String describe(String mountpoint) => switch (outcome) {
         NtripProbeOutcome.ok when hasEphemeris =>
-          'Connected to $mountpoint. Corrections are arriving.',
+          'Connected to $mountpoint. Corrections are arriving.$_base',
         NtripProbeOutcome.ok =>
           'Connected to $mountpoint and corrections are arriving, but no '
               'satellite orbit data (ephemeris) yet. If Phone RTK shows no '
-              'position, choose another mountpoint.',
+              'position, choose another mountpoint.$_base',
         NtripProbeOutcome.noData =>
           'The account works, but $mountpoint sent no corrections. The area '
               'may not be covered — choose another mountpoint.',
@@ -98,6 +111,32 @@ String ggaSentence(double lat, double lon, DateTime utc) {
 class RtcmTypeScanner {
   final _buf = BytesBuilder(copy: false);
 
+  /// Posisi stasiun base terakhir (derajat) dari pesan 1005/1006.
+  ({double lat, double lon})? base;
+
+  /// [p] = isi pesan 1005/1006: ECEF X/Y/Z 38-bit bertanda, satuan 0,1 mm.
+  static ({double lat, double lon})? _station(List<int> p) {
+    if (p.length < 19) return null;
+    double ecef(int bit) {
+      var v = 0;
+      for (var i = bit; i < bit + 38; i++) {
+        v = (v << 1) | ((p[i >> 3] >> (7 - (i & 7))) & 1);
+      }
+      return (v >= 1 << 37 ? v - (1 << 38) : v) * 1e-4;
+    }
+
+    final x = ecef(34), y = ecef(74), z = ecef(114);
+    final r = math.sqrt(x * x + y * y);
+    if (r < 1 && z.abs() < 1) return null;
+    const a = 6378137.0, e2 = 0.00669437999014;
+    var lat = math.atan2(z, r * (1 - e2));
+    for (var i = 0; i < 5; i++) {
+      final n = a / math.sqrt(1 - e2 * math.pow(math.sin(lat), 2));
+      lat = math.atan2(z + e2 * n * math.sin(lat), r);
+    }
+    return (lat: lat * 180 / math.pi, lon: math.atan2(y, x) * 180 / math.pi);
+  }
+
   static int crc24q(List<int> b, int from, int to) {
     var c = 0;
     for (var i = from; i < to; i++) {
@@ -128,7 +167,13 @@ class RtcmTypeScanner {
         i++;
         continue;
       }
-      if (end - i >= 8) out.add((b[i + 3] << 4) | (b[i + 4] >> 4));
+      if (end - i >= 8) {
+        final type = (b[i + 3] << 4) | (b[i + 4] >> 4);
+        out.add(type);
+        if (type == 1005 || type == 1006) {
+          base = _station(b.sublist(i + 3, end - 3)) ?? base;
+        }
+      }
       i = end;
     }
     _buf.add(Uint8List.sublistView(b, i));
@@ -138,7 +183,8 @@ class RtcmTypeScanner {
 
 /// Minta [mountpoint] seperti rover (NTRIP v1), kirim GGA ([lat], [lon]), dan
 /// baca sampai koreksi lengkap (observasi + posisi base + ephemeris) atau
-/// [listen] habis. Tidak pernah melempar; password tidak pernah dicatat.
+/// [listen] habis ([untilComplete] false: selalu sampai habis, untuk melihat
+/// semua jenis pesan). Tidak pernah melempar; password tidak pernah dicatat.
 Future<NtripProbeResult> probeMountpoint({
   required String host,
   required int port,
@@ -149,6 +195,7 @@ Future<NtripProbeResult> probeMountpoint({
   required double lon,
   Duration connectTimeout = const Duration(seconds: 12),
   Duration listen = const Duration(seconds: 25),
+  bool untilComplete = true,
 }) async {
   final Socket socket;
   try {
@@ -167,7 +214,13 @@ Future<NtripProbeResult> probeMountpoint({
   Timer? gga;
 
   NtripProbeResult result(NtripProbeOutcome o) =>
-      NtripProbeResult(o, messages: messages, bytes: bytes, statusLine: status);
+      NtripProbeResult(o,
+          messages: messages,
+          bytes: bytes,
+          statusLine: status,
+          baseKm: scanner.base == null
+              ? null
+              : distanceKm(lat, lon, scanner.base!.lat, scanner.base!.lon));
   void finish(NtripProbeOutcome o) {
     if (!done.isCompleted) done.complete(result(o));
   }
@@ -187,6 +240,7 @@ Future<NtripProbeResult> probeMountpoint({
       messages[t] = (messages[t] ?? 0) + 1;
     }
     bytes += data.length;
+    if (!untilComplete) return;
     final r = result(NtripProbeOutcome.ok);
     if (r.hasObservations && r.hasBasePosition && r.hasEphemeris) {
       finish(NtripProbeOutcome.ok);
