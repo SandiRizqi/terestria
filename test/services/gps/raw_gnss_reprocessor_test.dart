@@ -147,7 +147,18 @@ void main() {
     await make().run(session(withBase: false), basePath: gz.path);
     expect(baseSeen, 'rinex');
     expect(gz.existsSync(), isTrue);
-    expect(File('${calls.single.arguments['base']}').existsSync(), isFalse);
+    expect(File('${calls.single.arguments['base']}').parent.existsSync(), isFalse,
+        reason: 'folder sementara ikut dihapus');
+
+    final broken = File('${dir.path}/rusak.gz')..writeAsStringSync('bukan gzip');
+    Set<String> temps() => {
+          for (final d in Directory.systemTemp.listSync())
+            if (d.path.contains('rtkbase')) d.path
+        };
+    final before = temps();
+    await expectLater(make().run(session(withBase: false), basePath: broken.path),
+        throwsA(isA<RawGnssException>()));
+    expect(temps(), before);
   });
 
   test('tanpa koreksi / base rusak: alasan sampai ke user', () async {

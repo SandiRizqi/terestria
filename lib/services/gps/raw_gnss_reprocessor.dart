@@ -92,7 +92,7 @@ class RawGnssReprocessor {
       counts = await _whileStopped(() => _service.reprocess(
           obs: session.obsPath, base: opened, out: out, orbits: orbits));
     } finally {
-      if (opened != base) await File(opened).delete();
+      if (opened != base) await File(opened).parent.delete(recursive: true);
     }
     int n(String k) => (counts[k] as num?)?.toInt() ?? 0;
 
@@ -124,11 +124,12 @@ class RawGnssReprocessor {
 
   Future<String> _gunzipped(String path) async {
     if (!path.toLowerCase().endsWith('.gz')) return path;
-    final out = File(
-        '${(await Directory.systemTemp.createTemp('base')).path}/base.dat');
+    final dir = await Directory.systemTemp.createTemp('rtkbase');
+    final out = File('${dir.path}/base.dat');
     try {
       await File(path).openRead().transform(gzip.decoder).pipe(out.openWrite());
     } on Exception {
+      await dir.delete(recursive: true);
       throw const RawGnssException(
           'BAD_BASE', 'The base file could not be unpacked');
     }

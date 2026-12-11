@@ -70,4 +70,4 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] V3: App ditutup (Back di Android ≤ 11) dan tombol notifikasi menghentikan mesin langsung di native
 - [x] V4: Akun NTRIP dihapus di langkah reset sendiri saat logout
 - [ ] V5: Semua aksi yang menghentikan mesin bertanya dulu saat tracking
-- [ ] V6: Folder sementara base `.gz` dihapus
+- [x] V6: Folder sementara base `.gz` dihapus
