@@ -13,6 +13,7 @@ import 'dart:io' show Platform;
 
 import 'gnss_status_screen.dart';
 import '../../services/gps/ntrip_caster.dart';
+import '../../services/gps/ntrip_probe.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../widgets/gnss/phone_rtk_settings_card.dart';
 
@@ -74,6 +75,26 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
   }
 
   /// Posisi kasar untuk jarak mountpoint Phone RTK (tanpa menunggu).
+  /// Tes koneksi memakai akun yang sama dengan mesin RTK; caster bisa menolak
+  /// koneksi kedua, jadi mesin dijeda selama tes.
+  Future<NtripProbeResult> _probeWithRtkPaused({
+    required String host,
+    required int port,
+    required String user,
+    required String password,
+    required String mountpoint,
+    required double lat,
+    required double lon,
+  }) =>
+      _locationService.phoneRtk.whilePaused(() => probeMountpoint(
+          host: host,
+          port: port,
+          user: user,
+          password: password,
+          mountpoint: mountpoint,
+          lat: lat,
+          lon: lon));
+
   void _loadRoughPosition() {
     if (_roughPosition != null || !Platform.isAndroid) return;
     _locationService.getCurrentLocation().then((p) {
@@ -788,6 +809,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                     onCheck: () => RawGnssService.instance.checkEligibility(),
                     initialCheck: RawGnssService.instance.lastCheck,
                     position: _roughPosition,
+                    probe: _probeWithRtkPaused,
                   ),
                 ],
                 // Satelit, sinyal & kemampuan HP (Phone RTK, SPEC.md §3.1b)

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/location_service_v2.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('shouldUseLiveEmlidPoint', () {
@@ -49,6 +50,25 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  group('migrateRtkQuality', () {
+    Future<FixQuality> load(LocationProvider p, FixQuality q) async =>
+        migrateRtkQuality(await SharedPreferences.getInstance(), p, q);
+
+    test('pengguna lama Phone RTK + Fix diturunkan sekali saja', () async {
+      SharedPreferences.setMockInitialValues({'fix_quality': 3});
+      expect(await load(LocationProvider.rawGnss, FixQuality.fix), FixQuality.corrected);
+      expect((await SharedPreferences.getInstance()).getInt('fix_quality'),
+          FixQuality.corrected.index);
+      expect(await load(LocationProvider.rawGnss, FixQuality.fix), FixQuality.fix);
+    });
+
+    test('instalasi baru: Fix yang dipilih kemudian tidak diubah', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect(await load(LocationProvider.phone, FixQuality.any), FixQuality.any);
+      expect(await load(LocationProvider.rawGnss, FixQuality.fix), FixQuality.fix);
     });
   });
 

@@ -51,6 +51,19 @@ class _OfflineStore extends NtripCasterStore {
       throw const NtripException('network', 'offline');
 }
 
+/// Sourcetable baru datang setelah [gate] dibuka (jaringan lambat).
+class _SlowStore extends NtripCasterStore {
+  _SlowStore() : super(secrets: MemorySecrets());
+  final gate = Completer<void>();
+  @override
+  Future<CachedSourcetable> refreshSourcetable(NtripCasterProfile p,
+      {Duration timeout = const Duration(seconds: 15), DateTime? now}) async {
+    await gate.future;
+    return CachedSourcetable(p.host, p.port, DateTime.now(),
+        const [NtripCasterProfile.inacorsNearest]);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -192,6 +205,106 @@ void main() {
       expect(args['lat'], -0.5);
       expect(args['lon'], 117.15);
       await c.stop();
+    });
+
+    Future<void> tick() => Future<void>.delayed(const Duration(milliseconds: 30));
+    List<String> engineCalls() => [
+          for (final c in calls)
+            if (c.method == 'startRtk')
+              'start:${(c.arguments as Map)['user']}'
+            else if (c.method == 'stopRtk')
+              'stop'
+        ];
+
+    test('stop() saat start menunggu jaringan: mesin tidak menyala lagi', () async {
+      final store = _SlowStore();
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: store);
+      final starting = c.start(
+          requiredQuality: FixQuality.corrected, seed: pt(-0.5, 117, 'autonomous'));
+      await tick();
+      await c.stop();
+      store.gate.complete();
+      await starting;
+      expect(engineCalls(), ['stop']);
+      expect(c.status.value.state, PhoneRtkState.off);
+    });
+
+    test('stop() saat menunggu posisi GPS HP juga membatalkan', () async {
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true),
+          casters: NtripCasterStore(secrets: MemorySecrets()));
+      final gps = Completer<GeoPoint?>();
+      final starting =
+          c.start(requiredQuality: FixQuality.corrected, seed: gps.future);
+      await tick();
+      expect(c.isRunning, isTrue, reason: 'status starting sejak awal');
+      await c.stop();
+      gps.complete(null);
+      await starting;
+      expect(engineCalls(), ['stop']);
+    });
+
+    test('ganti akun saat start lama belum selesai: hanya akun baru', () async {
+      final store = _SlowStore();
+      await store.saveProfile(const NtripCasterProfile(user: 'lama'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: store);
+      final seed = pt(-0.5, 117, 'autonomous');
+      final a = c.start(requiredQuality: FixQuality.corrected, seed: seed);
+      await tick();
+      await store.saveProfile(const NtripCasterProfile(user: 'baru'), password: 'p');
+      await c.stop();
+      final b = c.start(requiredQuality: FixQuality.corrected, seed: seed);
+      await tick();
+      store.gate.complete();
+      await Future.wait([a, b]);
+      expect(engineCalls(), ['stop', 'start:baru']);
+      expect(c.status.value.state, PhoneRtkState.running);
+      await c.stop();
+    });
+
+    test('configChanged: hanya bila akun atau mountpoint berubah', () async {
+      final store = _OfflineStore(NtripCasterStore(secrets: MemorySecrets()));
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: store);
+      await c.start(requiredQuality: FixQuality.corrected);
+      expect(await c.configChanged(), isFalse);
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p2');
+      expect(await c.configChanged(), isTrue);
+      await store.saveProfile(
+          const NtripCasterProfile(user: 'u', lockedMountpoint: 'X'), password: 'p');
+      expect(await c.configChanged(), isTrue);
+      await c.stop();
+    });
+
+    test('whilePaused: mesin berhenti selama tes lalu jalan lagi', () async {
+      final store = _OfflineStore(NtripCasterStore(secrets: MemorySecrets()));
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: store);
+      await c.start(requiredQuality: FixQuality.fix);
+      final got = await c.whilePaused(() async {
+        expect(engineCalls(), ['start:u', 'stop']);
+        return 7;
+      });
+      expect(got, 7);
+      await tick();
+      expect(engineCalls(), ['start:u', 'stop', 'start:u']);
+      expect(c.required, FixQuality.fix);
+
+      // Dimatikan user di tengah tes → jangan dinyalakan lagi.
+      calls.clear();
+      await c.whilePaused(() => c.stop());
+      await tick();
+      expect(engineCalls().where((x) => x.startsWith('start')), isEmpty);
+
+      // Mesin mati sejak awal → tes tidak menyalakannya.
+      calls.clear();
+      await c.whilePaused(() async {});
+      expect(engineCalls(), isEmpty);
     });
 
     test('captureAveraged mengunci capturing selama jendela', () async {

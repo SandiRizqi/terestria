@@ -179,6 +179,13 @@ class PhoneRtkController {
   GeoPoint? _lastPoint;
   DateTime? _lastAt;
   NtripCasterProfile? _profile;
+  String? _pw;
+
+  /// Naik setiap start/stop; pekerjaan async sesi lama berhenti bila berbeda.
+  int _session = 0;
+
+  /// Mesin sedang dipindah (retry / ganti mountpoint).
+  bool _switching = false;
   List<NtripMountpoint> _table = const [];
 
   bool get isRunning =>
@@ -192,28 +199,36 @@ class PhoneRtkController {
   GeoPoint? get lastRecordablePoint =>
       _lastPoint != null && _lastPoint!.recordable && isStreaming ? _lastPoint : null;
 
-  /// [seed] = posisi kasar (GPS HP) untuk memilih mountpoint terdekat.
-  Future<void> start({required FixQuality requiredQuality, GeoPoint? seed}) async {
+  /// [seed] = posisi kasar (GPS HP) untuk memilih mountpoint terdekat; boleh
+  /// menyusul. [stop] kapan pun membatalkan start yang masih menunggu.
+  Future<void> start(
+      {required FixQuality requiredQuality, FutureOr<GeoPoint?> seed}) async {
     required = requiredQuality;
     if (isRunning) return;
-    _seed = seed;
+    final session = ++_session;
     status.value = const PhoneRtkStatus(state: PhoneRtkState.starting);
     try {
-      final profile = _profile = await _casters.loadProfile();
+      final at = await seed;
+      final profile = await _casters.loadProfile();
       final pw = profile.hasUser ? await _casters.password(profile) : null;
-      MountpointChoice? choice;
-      if (profile.hasUser && pw != null && pw.isNotEmpty) {
-        choice = await _pickMountpoint(profile, seed);
-      }
+      if (session != _session) return;
+      _seed = at;
+      _profile = profile;
+      _pw = pw;
+      final hasAccount = pw != null && pw.isNotEmpty;
+      final choice = hasAccount ? await _pickMountpoint(profile, at) : null;
+      if (session != _session) return;
       _sub = _service.solutions().listen(_onSolution, onError: (Object e) {
         logWarn('Phone RTK stream error: $e', tag: 'RTK');
       });
-      await _startEngine(profile, pw ?? '', choice);
+      await _startEngine(session, choice);
+      if (session != _session) return;
       _recheck = Timer.periodic(recheckEvery, (_) => _maybeSwitchMountpoint());
-      if (choice == null && pw != null && pw.isNotEmpty) {
-        _retry = Timer.periodic(retryEvery, (_) => _retryCorrections(profile, pw));
+      if (choice == null && hasAccount) {
+        _retry = Timer.periodic(retryEvery, (_) => _retryCorrections());
       }
     } catch (e) {
+      if (session != _session) return;
       await _sub?.cancel();
       _sub = null;
       status.value = PhoneRtkStatus(
@@ -227,8 +242,10 @@ class PhoneRtkController {
     }
   }
 
-  Future<void> _startEngine(
-      NtripCasterProfile p, String pw, MountpointChoice? choice) async {
+  /// Nyalakan mesin native untuk [session]; tanpa efek bila sudah dibatalkan.
+  Future<void> _startEngine(int session, MountpointChoice? choice) async {
+    if (session != _session) return;
+    final p = _profile!;
     final withCaster = choice != null;
     final at = _lastPoint ?? _seed;
     await _service.startRtk(
@@ -236,10 +253,11 @@ class PhoneRtkController {
       port: p.port,
       mountpoint: choice?.mountpoint.name ?? '',
       user: withCaster ? p.user : '',
-      password: withCaster ? pw : '',
+      password: withCaster ? _pw ?? '' : '',
       lat: at?.latitude,
       lon: at?.longitude,
     );
+    if (session != _session) return;
     status.value = status.value.copyWith(
       state: PhoneRtkState.running,
       mountpoint: choice,
@@ -251,6 +269,38 @@ class PhoneRtkController {
                 '(${choice.hasDistance ? '${choice.distanceKm.toStringAsFixed(1)} km' : 'station chosen by the caster'})'
             : 'Phone RTK started without corrections',
         tag: 'RTK');
+  }
+
+  /// Akun, caster, atau mountpoint tersimpan berbeda dari yang dipakai mesin?
+  Future<bool> configChanged() async {
+    final p = await _casters.loadProfile();
+    final pw = p.hasUser ? await _casters.password(p) : null;
+    final used = _profile;
+    return used == null ||
+        (pw ?? '') != (_pw ?? '') ||
+        p.host != used.host ||
+        p.port != used.port ||
+        p.user != used.user ||
+        p.lockedMountpoint != used.lockedMountpoint;
+  }
+
+  /// Jalankan [action] dengan mesin berhenti: caster bisa membatasi satu
+  /// koneksi per akun. Setelahnya mesin jalan lagi dengan akun tersimpan,
+  /// kecuali user mematikannya selama itu.
+  Future<T> whilePaused<T>(Future<T> Function() action) async {
+    if (!isRunning) return action();
+    final at = _lastPoint ?? _seed;
+    await stop();
+    final session = _session;
+    try {
+      return await action();
+    } finally {
+      if (session == _session) {
+        unawaited(start(requiredQuality: required, seed: at).catchError((Object e) {
+          logWarn('Phone RTK could not resume: $e', tag: 'RTK');
+        }));
+      }
+    }
   }
 
   Future<MountpointChoice?> _pickMountpoint(
@@ -283,16 +333,22 @@ class PhoneRtkController {
         current: current, capturing: capturing);
   }
 
-  Future<void> _retryCorrections(NtripCasterProfile p, String pw) async {
+  Future<void> _retryCorrections() async {
+    final p = _profile;
+    if (p == null || capturing || _switching) return;
+    final session = _session;
+    _switching = true;
     try {
       final choice = await _pickMountpoint(p, _lastPoint ?? _seed);
-      if (choice == null || _retry == null) return;
+      if (choice == null || capturing || session != _session) return;
       _retry?.cancel();
       _retry = null;
       await _service.stopRtk();
-      await _startEngine(p, pw, choice);
+      await _startEngine(session, choice);
     } catch (e) {
       logWarn('Phone RTK still without corrections: $e', tag: 'RTK');
+    } finally {
+      _switching = false;
     }
   }
 
@@ -300,7 +356,8 @@ class PhoneRtkController {
     final p = _profile;
     final cur = status.value.mountpoint;
     final here = _lastPoint;
-    if (p == null || cur == null || here == null || !p.autoMountpoint || capturing) {
+    if (p == null || cur == null || here == null || !p.autoMountpoint ||
+        capturing || _switching) {
       return;
     }
     final next = chooseMountpoint(_table, here.latitude, here.longitude,
@@ -308,9 +365,16 @@ class PhoneRtkController {
     if (next == null || next.mountpoint.name == cur.mountpoint.name) return;
     logInfo('Phone RTK switching mountpoint ${cur.mountpoint.name} → '
         '${next.mountpoint.name}', tag: 'RTK');
-    final pw = await _casters.password(p) ?? '';
-    await _service.stopRtk();
-    await _startEngine(p, pw, next);
+    final session = _session;
+    _switching = true;
+    try {
+      await _service.stopRtk();
+      await _startEngine(session, next);
+    } catch (e) {
+      logWarn('Phone RTK could not switch mountpoint: $e', tag: 'RTK');
+    } finally {
+      _switching = false;
+    }
   }
 
   void _onSolution(RtkSolution s) {
@@ -339,6 +403,7 @@ class PhoneRtkController {
   }
 
   Future<void> stop() async {
+    _session++;
     _recheck?.cancel();
     _recheck = null;
     _retry?.cancel();

@@ -84,6 +84,21 @@ FixQuality qualityForProvider(LocationProvider provider, FixQuality current) =>
     };
 
 
+/// Sekali per instalasi: versi lama membuat Phone RTK hanya merekam saat Fix,
+/// padahal HP jarang Fix. Ditandai pada pemuatan pertama apa pun provider-nya,
+/// agar "Fix" yang dipilih user sesudahnya tidak ikut diturunkan.
+Future<FixQuality> migrateRtkQuality(SharedPreferences prefs,
+    LocationProvider provider, FixQuality current) async {
+  const done = 'phone_rtk_accepts_float_v1';
+  if (prefs.getBool(done) == true) return current;
+  await prefs.setBool(done, true);
+  if (provider != LocationProvider.rawGnss || current != FixQuality.fix) {
+    return current;
+  }
+  await prefs.setInt('fix_quality', FixQuality.corrected.index);
+  return FixQuality.corrected;
+}
+
 /// Ringkasan status Emlid untuk UI.
 @immutable
 class EmlidStatus {
@@ -555,13 +570,13 @@ Future<bool> initialize({bool requestBackground = true}) async {
     _publishEmlidStatus();
     await _saveLocationSettings();
     if (provider == LocationProvider.rawGnss) {
-      if (wasRtk) {
-        // Akun / mountpoint bisa saja baru diubah: mesin harus memakai yang baru.
+      // Mesin yang sudah jalan dibiarkan (Float tidak hilang) kecuali akun atau
+      // mountpoint berubah. Start tidak ditunggu: di sinyal buruk bisa lama.
+      if (!wasRtk) await _phoneGps.startTracking();
+      if (!phoneRtk.isRunning || await phoneRtk.configChanged()) {
         await phoneRtk.stop();
-      } else {
-        await _phoneGps.startTracking();
+        unawaited(_startPhoneRtk());
       }
-      await _startPhoneRtk();
     } else if (wasRtk) {
       await phoneRtk.stop();
     }
@@ -582,18 +597,9 @@ Future<bool> initialize({bool requestBackground = true}) async {
       
       final fixQualityIndex = prefs.getInt('fix_quality') ?? 0;
       _requiredFixQuality = FixQuality.values[fixQualityIndex];
-      // Sekali saja: versi lama membuat Phone RTK hanya merekam saat Fix bila
-      // itu yang terpilih, padahal HP jarang Fix. Float & DGPS kini diterima.
-      const migrated = 'phone_rtk_accepts_float_v1';
-      if (_currentProvider == LocationProvider.rawGnss &&
-          prefs.getBool(migrated) != true) {
-        if (_requiredFixQuality == FixQuality.fix) {
-          _requiredFixQuality = FixQuality.corrected;
-          await prefs.setInt('fix_quality', _requiredFixQuality.index);
-        }
-        await prefs.setBool(migrated, true);
-      }
-      
+      _requiredFixQuality = await migrateRtkQuality(
+          prefs, _currentProvider, _requiredFixQuality);
+
       logDebug('📖 Loaded settings - Provider: ${_currentProvider.name}, Fix: ${_requiredFixQuality.name}');
     } catch (e, stack) {
       logError('❌ Failed to load location settings: $e');
@@ -607,13 +613,12 @@ Future<bool> initialize({bool requestBackground = true}) async {
   /// Gagal (tidak layak / caster menolak) → tetap jalan dengan GPS HP.
   Future<void> _startPhoneRtk() async {
     try {
-      GeoPoint? seed;
-      try {
-        seed = await _phoneGps
-            .getCurrentLocation()
-            .timeout(const Duration(seconds: 10));
-      } catch (_) {}
-      await phoneRtk.start(requiredQuality: _requiredFixQuality, seed: seed);
+      await phoneRtk.start(
+          requiredQuality: _requiredFixQuality,
+          seed: _phoneGps
+              .getCurrentLocation()
+              .timeout(const Duration(seconds: 10))
+              .then<GeoPoint?>((p) => p, onError: (_) => null));
     } catch (e) {
       logWarn('Phone RTK could not start: $e — using phone GPS', tag: 'RTK');
     }
