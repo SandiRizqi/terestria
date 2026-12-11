@@ -97,8 +97,9 @@ List<String> get standardResetStepNames =>
 /// Urutan wajib:
 /// 1. tracking — sesi dibuang & koordinator persistensi menyinkronkannya
 ///    (engine melihat 0 sesi → berhenti);
-/// 2. location — service background & log GPS dipastikan berhenti; Phone RTK
-///    berhenti dan akun NTRIP dihapus;
+/// 2. location — service background & log GPS dipastikan berhenti; lalu
+///    phone RTK — mesin berhenti dan akun NTRIP dihapus (langkah sendiri agar
+///    tetap jalan bila location gagal);
 /// 3. downloads — unduhan basemap dihentikan;
 /// 4. auth — logout + lepas topic scope FCM (butuh token & daftar topic di
 ///    prefs, jadi sebelum preferences);
@@ -122,8 +123,8 @@ List<AppResetStep> standardResetSteps() => [
         final location = LocationServiceV2();
         await location.stopBackgroundTracking();
         await location.stopGpsLog();
-        await resetPhoneRtk();
       }),
+      const AppResetStep('phone RTK', resetPhoneRtk),
       AppResetStep('downloads', () async {
         OfflineBasemapDownloadService().cancelDownload();
       }),

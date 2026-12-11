@@ -45,6 +45,10 @@ void main() {
            'files', 'preferences', 'memory', 'unlock']));
       expect(at('tracking'), lessThan(at('databases')));
       expect(at('location'), lessThan(at('files')));
+      // Langkah sendiri: tracking yang gagal dihentikan tidak boleh membuat
+      // password NTRIP tertinggal.
+      expect(at('phone RTK'), greaterThan(at('tracking')));
+      expect(at('phone RTK'), lessThan(at('files')));
       expect(at('accounts'), lessThan(at('preferences')));
       expect(at('downloads'), lessThan(at('databases')));
       // Logout auth butuh token & daftar topic FCM di prefs.

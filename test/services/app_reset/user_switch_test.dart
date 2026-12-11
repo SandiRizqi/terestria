@@ -126,7 +126,7 @@ void main() {
 
     // Di test tak ada Firebase & plugin native: hanya langkah yang bergantung
     // padanya yang boleh gagal (bagian lokal langkah itu tetap jalan).
-    expect(report.failed.keys.toSet().difference({'location', 'accounts'}),
+    expect(report.failed.keys.toSet().difference({'location', 'phone RTK', 'accounts'}),
         isEmpty,
         reason: '${report.failed}');
 
