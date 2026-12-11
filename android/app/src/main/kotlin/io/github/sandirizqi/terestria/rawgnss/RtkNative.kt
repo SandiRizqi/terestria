@@ -12,6 +12,8 @@ object RtkNative {
     @JvmStatic external fun open(ntripPath: String, elevationMaskDeg: Double, sendGga: Boolean): Boolean
     /** Posisi GPS HP untuk GGA selama belum ada solusi; panggil setelah [open]. */
     @JvmStatic external fun setApproxPosition(lat: Double, lon: Double, h: Double)
+    /** Rekam koreksi RTCM3 ke berkas; kosong = berhenti. Panggil setelah [open]. */
+    @JvmStatic external fun recordBase(path: String)
     @JvmStatic external fun close()
     @JvmStatic external fun poll()
 

@@ -24,6 +24,7 @@ int main(int argc, char **argv) {
 #ifdef HAS_APPROX
     if (withPos) JFN(setApproxPosition)(env, NULL, -2.53, 112.94, 50.0);
 #endif
+    if (argc > 3) JFN(recordBase)(env, NULL, (jstring)argv[3]);
     for (i = 0; i < 80 && norm(E.rtk.rb, 3) == 0.0; i++) { JFN(poll)(env, NULL); usleep(100000); }
     strstat(&E.base, msg);
     printf("bytes=%lld base=%d msg=%s\n", E.bytes, norm(E.rtk.rb, 3) > 0, msg);

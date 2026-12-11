@@ -40,6 +40,8 @@ typedef struct {
     int nbase;
     int obsStaid;               /* ID stasiun pengirim observasi base */
     double obsHeard;            /* s, terakhir stasiun itu terdengar */
+    char basePath[1024];        /* berkas rekaman byte RTCM3; kosong = tidak direkam */
+    FILE *baseFile;
     int nextStaid;              /* stasiun lain yang posisinya sudah diketahui */
     double nextPos[3];
     int posStaid;               /* ID stasiun pengirim posisi base */
@@ -197,6 +199,23 @@ static void base_message(int ret, double now) {
     }
 }
 
+/* Rekam koreksi apa adanya (RTCM3) untuk diolah ulang; dibuka saat ada data. */
+static void record_base(const uint8_t *buff, int n) {
+    if (!E.basePath[0]) return;
+    if (!E.baseFile && !(E.baseFile = fopen(E.basePath, "ab"))) {
+        E.basePath[0] = 0;
+        return;
+    }
+    fwrite(buff, 1, n, E.baseFile);
+    fflush(E.baseFile); /* ~1 kB/s; app bisa dimatikan kapan saja */
+}
+
+static void set_base_file(const char *path) {
+    if (E.baseFile) fclose(E.baseFile);
+    E.baseFile = NULL;
+    snprintf(E.basePath, sizeof(E.basePath), "%s", path);
+}
+
 /* Baca semua byte NTRIP yang tersedia dan decode RTCM3. */
 static void poll_base(void) {
     uint8_t buff[4096];
@@ -206,6 +225,7 @@ static void poll_base(void) {
     while ((n = strread(&E.base, buff, sizeof(buff))) > 0) {
         E.bytes += n;
         E.bytesWindow += n;
+        record_base(buff, n);
         for (i = 0; i < n; i++) {
             ret = input_rtcm3(&E.rtcm, buff[i]);
             base_message(ret, (double)now.time);
@@ -363,6 +383,7 @@ JNIEXPORT jboolean JNICALL JFN(open)(JNIEnv *env, jclass cls, jstring jpath,
     int ok = 1;
     pthread_mutex_lock(&LOCK);
     if (E.open) {
+        set_base_file("");
         strclose(&E.base);
         rtkfree(&E.rtk);
         free_rtcm(&E.rtcm);
@@ -388,12 +409,22 @@ JNIEXPORT jboolean JNICALL JFN(open)(JNIEnv *env, jclass cls, jstring jpath,
 JNIEXPORT void JNICALL JFN(close)(JNIEnv *env, jclass cls) {
     pthread_mutex_lock(&LOCK);
     if (E.open) {
+        set_base_file("");
         strclose(&E.base);
         rtkfree(&E.rtk);
         free_rtcm(&E.rtcm);
         E.open = 0;
     }
     pthread_mutex_unlock(&LOCK);
+}
+
+/** Rekam byte RTCM3 dari caster ke [jpath] (ditambahkan); kosong = berhenti. */
+JNIEXPORT void JNICALL JFN(recordBase)(JNIEnv *env, jclass cls, jstring jpath) {
+    const char *path = (*env)->GetStringUTFChars(env, jpath, NULL);
+    pthread_mutex_lock(&LOCK);
+    if (E.open) set_base_file(path);
+    pthread_mutex_unlock(&LOCK);
+    (*env)->ReleaseStringUTFChars(env, jpath, path);
 }
 
 /** Posisi GPS HP (derajat, tinggi elipsoid m) untuk GGA sebelum ada solusi. */

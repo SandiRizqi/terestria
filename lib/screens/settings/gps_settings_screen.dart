@@ -159,6 +159,28 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
                   onChanged: (v) =>
                       _save(_s.copyWith(phoneRtkMinSatellites: v.round())),
                 ),
+                _sliderTile(
+                  title: 'Averaging time per point',
+                  subtitle: 'Hold still this long. Positions far from the '
+                      'others are left out.',
+                  value: _s.phoneRtkAverageSeconds.toDouble(),
+                  min: GpsSettings.phoneRtkAverageMin.toDouble(),
+                  max: GpsSettings.phoneRtkAverageMax.toDouble(),
+                  unit: 's',
+                  onChanged: (v) =>
+                      _save(_s.copyWith(phoneRtkAverageSeconds: v.round())),
+                ),
+                SwitchListTile(
+                  title: const Text('Record for later processing',
+                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text(
+                      'Keeps raw signals and corrections while Phone RTK runs '
+                      '(about 20 MB per hour). See GNSS Status → Recordings.',
+                      style: TextStyle(fontSize: 12)),
+                  value: _s.phoneRtkRecord,
+                  activeColor: AppTheme.primaryGreen,
+                  onChanged: (v) => _save(_s.copyWith(phoneRtkRecord: v)),
+                ),
               ]),
             ],
             _sectionTitle('Advanced'),

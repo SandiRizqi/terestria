@@ -10,16 +10,32 @@ import java.io.File
 import java.io.FileWriter
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import java.util.concurrent.Executors
 
 /**
  * Perekam sesi RINEX (SPEC.md §1 butir 2). Body ditulis ke `<id>.obs.part`
  * selama merekam; saat stop, header + body digabung menjadi `<id>.obs`.
  * Sisa `.part` dari app yang mati di tengah rekaman diselesaikan saat
- * [finalizeOrphans].
+ * [finalizeOrphans]. Penggabungan (bisa puluhan MB) berjalan di [io], bukan
+ * di main thread.
  */
 class RawGnssRecorder(private val hub: GnssHub) {
 
+    companion object {
+        /** Rekaman berhenti menulis di bawah ini: ruang untuk data survei. */
+        const val MIN_FREE_BYTES = 500L * 1024 * 1024
+        private const val LOW_SPACE = "Recording stopped: less than 500 MB of storage is free"
+    }
+
+    private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "gnss-recorder").apply { isDaemon = true } }
+
+    /** Pekerjaan berkas berurutan di luar main thread. */
+    fun onIo(block: () -> Unit) = io.execute { runCatching(block) }
+
     private var sessionId: String? = null
+
+    /** Sesi yang `.part`-nya masih ditulis atau belum selesai digabung. */
+    private val busy: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private var dir: File? = null
     private var out: BufferedWriter? = null
     private var writer: RinexObsWriter? = null
@@ -35,7 +51,10 @@ class RawGnssRecorder(private val hub: GnssHub) {
             val clock = RawGnssAdapter.clock(e.clock)
             val epoch = GnssObsConverter.convert(clock, e.measurements.mapNotNull(RawGnssAdapter::meas), jumps.jumped(clock))
             val w = writer
-            if (epoch != null && w != null && w.write(epoch) && w.epochCount % 10 == 0) out?.flush()
+            if (epoch != null && w != null && lastError != LOW_SPACE && w.write(epoch) && w.epochCount % 10 == 0) {
+                out?.flush()
+                if ((dir?.usableSpace ?: Long.MAX_VALUE) < MIN_FREE_BYTES) lastError = LOW_SPACE
+            }
         } catch (t: Throwable) {
             lastError = t.message ?: t.javaClass.simpleName
         }
@@ -50,8 +69,9 @@ class RawGnssRecorder(private val hub: GnssHub) {
     fun start(sessionDir: File, id: String) {
         check(!isRecording) { "Already recording" }
         sessionDir.mkdirs()
-        finalizeOrphans(sessionDir)
+        check(sessionDir.usableSpace >= MIN_FREE_BYTES) { "Less than 500 MB of storage is free" }
         val o = BufferedWriter(FileWriter(File(sessionDir, "$id.obs.part")))
+        busy += id
         sessionId = id
         dir = sessionDir
         out = o
@@ -62,6 +82,7 @@ class RawGnssRecorder(private val hub: GnssHub) {
         startedAtMs = System.currentTimeMillis()
         hub.addMeasurementListener(onEvent)
         hub.addLocationListener(onLocation)
+        onIo { finalizeOrphans(sessionDir) }
     }
 
     fun status(): Map<String, Any?> = mapOf(
@@ -72,34 +93,44 @@ class RawGnssRecorder(private val hub: GnssHub) {
         "error" to lastError,
     )
 
-    /** Selesaikan rekaman. Return info file, atau null bila tidak merekam. */
-    fun stop(): Map<String, Any?>? {
-        val id = sessionId ?: return null
+    /**
+     * Selesaikan rekaman. [done] (di thread [io]) menerima info file, null bila
+     * tidak merekam, atau error.
+     */
+    fun stop(done: (kotlin.Result<Map<String, Any?>?>) -> Unit) {
+        val id = sessionId ?: return done(kotlin.Result.success(null))
         hub.removeMeasurementListener(onEvent)
         hub.removeLocationListener(onLocation)
         val w = writer!!
-        out?.close()
-        val obs = File(dir, "$id.obs")
-        assemble(File(dir, "$id.obs.part"), obs, w.header(meta(id, approx)))
-        val result = mapOf(
-            "sessionId" to id,
-            "obsPath" to obs.absolutePath,
-            "epochs" to w.epochCount,
-            "systems" to w.systems.toList(),
-            "deviceModel" to deviceModel(),
-            "error" to lastError,
-        )
-        sessionId = null
+        val o = out
+        val folder = dir
+        val xyz = approx
+        val error = lastError
         writer = null
         out = null
-        return result
+        io.execute {
+            done(runCatching {
+                o?.close()
+                val obs = File(folder, "$id.obs")
+                assemble(File(folder, "$id.obs.part"), obs, w.header(meta(id, xyz)))
+                mapOf(
+                    "sessionId" to id,
+                    "obsPath" to obs.absolutePath,
+                    "epochs" to w.epochCount,
+                    "systems" to w.systems.toList(),
+                    "deviceModel" to deviceModel(),
+                    "error" to error,
+                )
+            }.also { busy -= id })
+        }
+        sessionId = null
     }
 
     /** `.part` tanpa sesi aktif → `.obs` dengan header semua sistem. */
     fun finalizeOrphans(sessionDir: File) {
         sessionDir.listFiles { f -> f.name.endsWith(".obs.part") }?.forEach { part ->
             val id = part.name.removeSuffix(".obs.part")
-            if (id == sessionId) return@forEach
+            if (id in busy) return@forEach
             val firstEpoch = part.useLines { lines -> lines.firstOrNull { it.startsWith("> ") } }
             if (firstEpoch == null) {
                 part.delete()

@@ -7,7 +7,9 @@ import '../../models/geo_data_model.dart';
 import '../../utils/app_logger.dart';
 import '../location_service_v2.dart' show FixQuality, meetsFixRequirement;
 import 'ntrip_caster.dart';
+import '../gps_settings_service.dart';
 import 'ntrip_sourcetable.dart';
+import 'raw_gnss_recordings.dart';
 import 'raw_gnss_service.dart';
 import 'rtk_solution.dart';
 
@@ -142,16 +144,27 @@ class PhoneRtkController {
   PhoneRtkController({
     RawGnssService? service,
     NtripCasterStore? casters,
+    RawGnssRecordings? recordings,
+    bool Function()? recordEnabled,
     this.staleAfter = const Duration(seconds: 5),
     this.recheckEvery = const Duration(minutes: 5),
     this.retryEvery = const Duration(seconds: 20),
   })  : _service = service ?? RawGnssService.instance,
-        _casters = casters ?? NtripCasterStore();
+        _casters = casters ?? NtripCasterStore(),
+        _recordings = recordings ??
+            RawGnssRecordings(service: service ?? RawGnssService.instance),
+        _recordEnabled = recordEnabled ??
+            (() => GpsSettingsService().settings.phoneRtkRecord);
 
   static final PhoneRtkController instance = PhoneRtkController();
 
   final RawGnssService _service;
   final NtripCasterStore _casters;
+  final RawGnssRecordings _recordings;
+  final bool Function() _recordEnabled;
+
+  /// Rekaman yang dimulai di sini; rekaman manual user tidak dihentikan.
+  bool _recording = false;
   final Duration staleAfter;
   final Duration recheckEvery;
 
@@ -220,6 +233,8 @@ class PhoneRtkController {
       });
       await _startEngine(session, choice);
       if (session != _session) return;
+      await _startRecording(session);
+      if (session != _session) return;
       _recheck = Timer.periodic(recheckEvery, (_) => _maybeSwitchMountpoint());
       if (choice == null && hasAccount) {
         _retry = Timer.periodic(retryEvery, (_) => _retryCorrections());
@@ -271,6 +286,29 @@ class PhoneRtkController {
                 '(${choice.hasDistance ? '${choice.distanceKm.toStringAsFixed(1)} km' : 'station chosen by the caster'})'
             : 'Phone RTK started without corrections',
         tag: 'RTK');
+  }
+
+  /// Rekam data mentah + koreksi selama Phone RTK jalan (untuk diolah ulang).
+  /// Gagal merekam tidak menghentikan Phone RTK.
+  Future<void> _startRecording(int session) async {
+    if (!_recordEnabled()) return;
+    try {
+      if ((await _recordings.status()).recording || session != _session) return;
+      _recording = (await _recordings.start()).recording;
+      if (session != _session) await _stopRecording();
+    } catch (e) {
+      logWarn('Phone RTK is not being recorded: $e', tag: 'RTK');
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (!_recording) return;
+    _recording = false;
+    try {
+      await _recordings.stop();
+    } catch (e) {
+      logWarn('Recording could not be finished: $e', tag: 'RTK');
+    }
   }
 
   /// Akun, caster, atau mountpoint tersimpan berbeda dari yang dipakai mesin?
@@ -435,6 +473,7 @@ class PhoneRtkController {
     _sub = null;
     _lastAt = null;
     _lastPoint = null;
+    await _stopRecording();
     try {
       await _service.stopRtk();
     } catch (_) {}

@@ -25,7 +25,8 @@ import io.flutter.plugin.common.MethodChannel.Result
  *   capabilities({seconds}) → {api, hasRawMeasurements, hasCarrierPhase,
  *     adrValidRatio, hasL5, constellations[], epochs, adrSats}
  *   startRecording({dir, sessionId}) / stopRecording() / recordingStatus()
- *     / finalizeOrphans({dir}) — sesi RINEX (RawGnssRecorder)
+ *     / finalizeOrphans({dir}) — sesi RINEX (RawGnssRecorder) + koreksi
+ *     `<id>.rtcm3` selama mesin RTK jalan
  *   startRtk({host, port, mountpoint, user, password, sendGga,
  *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
@@ -78,15 +79,18 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                 }
                 try {
                     recorder.start(java.io.File(dir), id)
+                    rtk.recordBase(java.io.File(dir, "$id.rtcm3").absolutePath)
                     result.success(recorder.status())
                 } catch (t: Throwable) {
                     result.error("IO", t.message ?: "Could not start recording", null)
                 }
             }
-            "stopRecording" -> try {
-                result.success(recorder.stop())
-            } catch (t: Throwable) {
-                result.error("IO", t.message ?: "Could not finish recording", null)
+            "stopRecording" -> {
+                rtk.recordBase(null)
+                recorder.stop { r -> main.post {
+                    r.fold({ result.success(it) },
+                        { result.error("IO", it.message ?: "Could not finish recording", null) })
+                } }
             }
             "recordingStatus" -> result.success(recorder.status())
             "startRtk" -> {
@@ -156,11 +160,12 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                     result.error("BAD_ARGS", "dir is required", null)
                     return
                 }
-                try {
-                    recorder.finalizeOrphans(java.io.File(dir))
-                    result.success(null)
-                } catch (t: Throwable) {
-                    result.error("IO", t.message ?: "Could not finish old recordings", null)
+                recorder.onIo {
+                    val r = runCatching { recorder.finalizeOrphans(java.io.File(dir)) }
+                    main.post {
+                        r.fold({ result.success(null) },
+                            { result.error("IO", it.message ?: "Could not finish old recordings", null) })
+                    }
                 }
             }
             else -> result.notImplemented()

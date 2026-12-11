@@ -129,6 +129,21 @@ void main() {
     expect((await rec.list()).map((s) => s.id), ['NEW']);
   });
 
+  test('koreksi ikut sesi: ukuran, berkas yang dibagikan, dan hapus', () async {
+    final dir = Directory('${docs.path}/rawgnss')..createSync();
+    File('${dir.path}/S20261208_104501.obs').writeAsStringSync('12345');
+    final base = File('${dir.path}/S20261208_104501.rtcm3')
+      ..writeAsStringSync('678');
+    final s = (await rec.list()).single;
+    expect(s.sizeBytes, 8);
+    expect(s.paths, hasLength(2));
+    expect(s.paths.last, endsWith('S20261208_104501.rtcm3'));
+    expect(s.startedAt, DateTime(2026, 12, 8, 10, 45, 1),
+        reason: 'tanpa sidecar: waktu mulai dari nama sesi');
+    await rec.delete(s.id);
+    expect(base.existsSync(), isFalse);
+  });
+
   test('list kosong bila folder belum ada', () async {
     expect(await rec.list(), isEmpty);
   });

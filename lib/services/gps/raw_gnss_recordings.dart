@@ -18,6 +18,9 @@ class RawGnssSession {
   final String obsPath;
   final int sizeBytes;
 
+  /// Koreksi RTCM3 yang direkam bersama sesi; null = tidak ada.
+  final String? basePath;
+
   const RawGnssSession({
     required this.id,
     required this.startedAt,
@@ -27,7 +30,22 @@ class RawGnssSession {
     this.epochs,
     this.systems = const [],
     this.deviceModel,
+    this.basePath,
   });
+
+  /// Berkas sesi di HP: data mentah dan koreksinya.
+  List<String> get paths => [obsPath, if (basePath != null) basePath!];
+
+  static String? _baseOf(File obs) {
+    final f = File(obs.path.replaceAll(RegExp(r'\.obs$'), '.rtcm3'));
+    return f.existsSync() ? f.path : null;
+  }
+
+  static int _sizeOf(File obs) => [obs.path, _baseOf(obs)]
+      .whereType<String>()
+      .map(File.new)
+      .where((f) => f.existsSync())
+      .fold(0, (a, f) => a + f.lengthSync());
 
   Duration? get duration => endedAt?.difference(startedAt);
 
@@ -52,7 +70,8 @@ class RawGnssSession {
       systems: sys is List ? sys.map((e) => '$e').toList() : const [],
       deviceModel: j['deviceModel'] as String?,
       obsPath: obs.path,
-      sizeBytes: obs.existsSync() ? obs.lengthSync() : 0,
+      sizeBytes: _sizeOf(obs),
+      basePath: _baseOf(obs),
     );
   }
 }
@@ -115,6 +134,12 @@ class RawGnssRecordings {
         '${two(t.hour)}${two(t.minute)}${two(t.second)}';
   }
 
+  /// Kebalikan [sessionIdFor]; null bila bukan id sesi.
+  static DateTime? startOf(String id) {
+    final m = RegExp(r'^S(\d{8})_(\d{6})$').firstMatch(id);
+    return m == null ? null : DateTime.tryParse('${m[1]}T${m[2]}');
+  }
+
   Future<RawGnssRecordingStatus> status() async =>
       RawGnssRecordingStatus.fromMap(
           await _service.invokeMap('recordingStatus'));
@@ -143,7 +168,8 @@ class RawGnssRecordings {
           : const [],
       deviceModel: r['deviceModel'] as String?,
       obsPath: obs.path,
-      sizeBytes: obs.existsSync() ? obs.lengthSync() : 0,
+      sizeBytes: RawGnssSession._sizeOf(obs),
+      basePath: RawGnssSession._baseOf(obs),
     );
     await File('${obs.parent.path}/$id.json')
         .writeAsString(jsonEncode(session.toJson()));
@@ -175,9 +201,12 @@ class RawGnssRecordings {
       }
       s ??= RawGnssSession(
         id: id,
-        startedAt: (await f.stat()).modified,
+        // App mati saat merekam: waktu mulai ada di nama, waktu berkas = akhir.
+        startedAt: startOf(id) ?? (await f.stat()).modified,
+        endedAt: startOf(id) == null ? null : (await f.stat()).modified,
         obsPath: f.path,
-        sizeBytes: await f.length(),
+        sizeBytes: RawGnssSession._sizeOf(f),
+        basePath: RawGnssSession._baseOf(f),
       );
       out.add(s);
     }
@@ -187,7 +216,7 @@ class RawGnssRecordings {
 
   Future<void> delete(String id) async {
     final dir = await sessionsDir();
-    for (final ext in ['.obs', '.json', '.obs.part']) {
+    for (final ext in ['.obs', '.rtcm3', '.json', '.obs.part']) {
       final f = File('${dir.path}/$id$ext');
       if (await f.exists()) await f.delete();
     }

@@ -21,7 +21,9 @@ echo "== HP murah + base RTCM: posisi dan diagnosa"
 echo "== stasiun base berganti di tengah aliran"
 "$OUT/b" && echo PASS || { echo FAIL; fail=1; }
 echo "== caster butuh GGA, posisi HP diketahui, belum ada solusi"
-"$OUT/t" 'rover:pa#ss@127.0.0.1:12555/Nearest-rtcm3' 1 && echo PASS || { echo FAIL; fail=1; }
+"$OUT/t" 'rover:pa#ss@127.0.0.1:12555/Nearest-rtcm3' 1 "$OUT/base.rtcm3" && echo PASS || { echo FAIL; fail=1; }
+echo "== koreksi direkam apa adanya (pesan RTCM3 1005 utuh)"
+od -An -v -tx1 "$OUT/base.rtcm3" | tr -d " \n" | grep -q d300133ed && echo PASS || { echo FAIL; fail=1; }
 echo "== password salah: pesan 401 sampai ke aplikasi"
 "$OUT/t" 'rover:salah@127.0.0.1:12555/Nearest-rtcm3' 1 | tee "$OUT/o" || true
 grep -q 401 "$OUT/o" && echo PASS || { echo FAIL; fail=1; }

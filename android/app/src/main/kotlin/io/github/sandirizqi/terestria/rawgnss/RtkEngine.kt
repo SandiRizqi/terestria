@@ -125,10 +125,21 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     @Volatile private var lastEventMs = 0L
     private val jumps = ClockJumps()
 
+    /** Berkas rekaman koreksi; bertahan melewati stop/start mesin. */
+    @Volatile private var baseFile = ""
+
+    fun recordBase(path: String?) {
+        baseFile = path ?: ""
+        if (isRunning) worker.execute { RtkNative.recordBase(baseFile) }
+    }
+
     // Tick: jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap
     // laporkan status koreksi agar layar tidak terlihat macet.
     private val worker = RtkWorker(
-        open = { c: Config -> RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga) },
+        open = { c: Config ->
+            RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga)
+            RtkNative.recordBase(baseFile)
+        },
         close = { RtkNative.close() },
     ) {
         RtkNative.poll()

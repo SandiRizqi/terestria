@@ -20,6 +20,17 @@ void main() {
       expect(GpsSettings.fromJson({'phoneRtkMinSatellites': 40}).phoneRtkMinSatellites, 12);
     });
 
+    test('Phone RTK: rata-rata 30 detik (5–120), rekam otomatis', () {
+      final d = GpsSettings.defaults();
+      expect(d.phoneRtkAverageSeconds, 30);
+      expect(d.phoneRtkRecord, isTrue);
+      final s = GpsSettings.fromJson(
+          d.copyWith(phoneRtkAverageSeconds: 60, phoneRtkRecord: false).toJson());
+      expect(s.phoneRtkAverageSeconds, 60);
+      expect(s.phoneRtkRecord, isFalse);
+      expect(GpsSettings.fromJson({'phoneRtkAverageSeconds': 1}).phoneRtkAverageSeconds, 5);
+    });
+
     test('toJson → fromJson round-trip', () {
       final s = GpsSettings.defaults().copyWith(
         maxAccuracyMeters: 42,

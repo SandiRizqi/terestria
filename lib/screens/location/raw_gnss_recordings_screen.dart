@@ -39,8 +39,8 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
 
   Future<void> _share(RawGnssSession s) async {
     if (widget.onShare != null) return widget.onShare!(s);
-    await Share.shareXFiles([XFile(s.obsPath)],
-        subject: 'Raw GNSS ${s.id} (RINEX 3.04)',
+    await Share.shareXFiles([for (final p in s.paths) XFile(p)],
+        subject: 'Raw GNSS ${s.id} (RINEX 3.04, RTCM3)',
         sharePositionOrigin: shareOriginFor(context));
   }
 
@@ -143,10 +143,13 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
                               ' · ${_duration(s.duration)}'
                               ' · ${s.epochs == null ? '' : '${s.epochs} epochs · '}'
                               '${_size(s.sizeBytes)}'
-                              '${s.systems.isEmpty ? '' : '\n${s.systems.join(', ')}'}',
+                              '\n${[
+                                if (s.systems.isNotEmpty) s.systems.join(', '),
+                                s.basePath == null ? 'No corrections recorded' : 'Corrections recorded',
+                              ].join(' · ')}',
                               style: const TextStyle(fontSize: 12),
                             ),
-                            isThreeLine: s.systems.isNotEmpty,
+                            isThreeLine: true,
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                               IconButton(
                                 tooltip: 'Share',

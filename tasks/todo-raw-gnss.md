@@ -44,7 +44,7 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 ## Fase 2b — Pelajaran lapangan `nethunter-gnss` (2026-12-11)
 - [x] L1: RINEX QZSS `J01`; waktu ambigu dibuang (11); loncatan jam (10)
 - [x] L2: GGA dibekukan sampai pindah 2 km (4); kunci stasiun (5)
-- [ ] L3: Rekam koreksi dan data mentah otomatis (6)
+- [x] L3: Rekam koreksi dan data mentah otomatis (6)
 - [ ] L4: Rata-rata titik tahan pencilan (3); sebaran & jumlah sampel (8)
 - [ ] L5: Bandingkan dengan GPS HP (2)
 - [ ] L6: Tetap jalan saat layar mati / pindah app (1)

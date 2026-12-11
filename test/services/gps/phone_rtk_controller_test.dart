@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
 import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
+import 'package:geoform_app/services/gps/raw_gnss_recordings.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
 import 'package:geoform_app/services/gps/rtk_solution.dart';
 import 'package:geoform_app/services/location_service_v2.dart';
@@ -332,6 +335,62 @@ void main() {
       calls.clear();
       await c.whilePaused(() async {});
       expect(engineCalls(), isEmpty);
+    });
+
+    group('rekam otomatis', () {
+      late Directory docs;
+      var manual = false;
+      setUp(() {
+        docs = Directory.systemTemp.createTempSync('rtk_rec');
+        manual = false;
+        messenger.setMockMethodCallHandler(channel, (c) async {
+          calls.add(c);
+          return switch (c.method) {
+            'recordingStatus' => {'recording': manual},
+            'startRecording' => {'recording': true},
+            'stopRecording' => null,
+            _ => {'running': true},
+          };
+        });
+      });
+      tearDown(() => docs.deleteSync(recursive: true));
+      List<String> recCalls() => [
+            for (final c in calls)
+              if (c.method.contains('Recording') || c.method == 'stopRtk') c.method
+          ];
+      PhoneRtkController make(bool enabled) {
+        final service = RawGnssService(isAndroid: true);
+        return PhoneRtkController(
+            service: service,
+            casters: NtripCasterStore(secrets: MemorySecrets()),
+            recordings:
+                RawGnssRecordings(documentsDir: () async => docs, service: service),
+            recordEnabled: () => enabled);
+      }
+
+      test('mulai bersama mesin, selesai sebelum mesin berhenti', () async {
+        final c = make(true);
+        await c.start(requiredQuality: FixQuality.any);
+        expect(recCalls(), ['startRecording']);
+        calls.clear();
+        await c.stop();
+        expect(recCalls(), ['stopRecording', 'stopRtk']);
+      });
+
+      test('rekaman manual user dibiarkan', () async {
+        manual = true;
+        final c = make(true);
+        await c.start(requiredQuality: FixQuality.any);
+        await c.stop();
+        expect(recCalls(), ['stopRtk']);
+      });
+
+      test('dimatikan di setelan: tidak merekam', () async {
+        final c = make(false);
+        await c.start(requiredQuality: FixQuality.any);
+        await c.stop();
+        expect(recCalls(), ['stopRtk']);
+      });
     });
 
     test('captureAveraged mengunci capturing selama jendela', () async {
