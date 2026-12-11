@@ -601,12 +601,11 @@ Future<bool> initialize({bool requestBackground = true}) async {
   }
 
   /// Akun NTRIP diganti atau keluar saat Phone RTK jalan: mesin masih memakai
-  /// akun lama. Tanpa akun tidak ada koreksi, jadi mesin berhenti.
+  /// akun lama. Tanpa akun mesin berhenti dan tidak dinyalakan lagi
+  /// ([PhoneRtkStatus.needsAccount]).
   Future<void> ntripAccountChanged({required bool signedIn}) async {
     if (_currentProvider != LocationProvider.rawGnss) return;
-    final wasRunning = phoneRtk.isRunning;
-    if (!signedIn) return phoneRtk.stop();
-    if (wasRunning && !await phoneRtk.configChanged()) return;
+    if (phoneRtk.isRunning && signedIn && !await phoneRtk.configChanged()) return;
     await phoneRtk.stop();
     unawaited(_startPhoneRtk());
   }

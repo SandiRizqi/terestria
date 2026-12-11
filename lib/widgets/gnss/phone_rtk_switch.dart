@@ -79,10 +79,12 @@ class _PhoneRtkSwitchState extends State<PhoneRtkSwitch> {
         listenable: Listenable.merge([widget.enabled, widget.status]),
         builder: (context, _) {
           final on = widget.enabled.value;
-          final running = switch (widget.status.value.state) {
+          final st = widget.status.value;
+          final running = switch (st.state) {
             PhoneRtkState.running || PhoneRtkState.starting => true,
             _ => false,
           };
+          final needsAccount = on && st.needsAccount;
           return Material(
             color: AppTheme.cardBackground.withValues(alpha: 0.96),
             borderRadius: BorderRadius.circular(12),
@@ -97,9 +99,12 @@ class _PhoneRtkSwitchState extends State<PhoneRtkSwitch> {
                   child: Text(
                     !on
                         ? 'Phone RTK off · phone GPS'
-                        : running
-                            ? 'Phone RTK on · uses battery'
-                            : 'Phone RTK on · not running',
+                        : needsAccount
+                            ? 'Phone RTK needs an NTRIP account'
+                            : running
+                                ? 'Phone RTK on · uses battery'
+                                : 'Phone RTK is not running',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 13,
@@ -107,6 +112,10 @@ class _PhoneRtkSwitchState extends State<PhoneRtkSwitch> {
                         color: AppTheme.textPrimary),
                   ),
                 ),
+                if (on && !running && !needsAccount)
+                  TextButton(
+                      onPressed: _busy ? null : () => _set(true),
+                      child: const Text('Try again')),
                 Semantics(
                   label: 'Phone RTK',
                   child: Switch(value: on, onChanged: _busy ? null : _set),

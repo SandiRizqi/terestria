@@ -103,6 +103,12 @@ List<GpsBanner> phoneRtkBannersFor(
   const orange = Color(0xFFEF6C00);
   const blue = Color(0xFF1565C0);
   switch (st.state) {
+    case PhoneRtkState.off when st.needsAccount:
+      return const [
+        GpsBanner(orange, Icons.login,
+            'Phone RTK needs your NTRIP account — using phone GPS. Sign in at '
+            'Location Provider.')
+      ];
     case PhoneRtkState.off:
       return const [
         GpsBanner(orange, Icons.power_settings_new,
@@ -123,7 +129,7 @@ List<GpsBanner> phoneRtkBannersFor(
     return [
       GpsBanner(orange, Icons.cloud_off,
           'Phone RTK has no corrections — '
-          '${st.message ?? 'add your NTRIP account in Location Provider'}. '
+          '${st.message ?? 'check your NTRIP account in Location Provider'}. '
           'Using phone GPS.')
     ];
   }

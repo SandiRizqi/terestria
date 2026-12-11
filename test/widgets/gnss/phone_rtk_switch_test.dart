@@ -48,6 +48,22 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('On tetapi mesin berhenti karena galat: bisa dicoba lagi', (t) async {
+    status.value = const PhoneRtkStatus(state: PhoneRtkState.error, message: 'x');
+    await open(t);
+    await t.tap(find.text('Try again'));
+    await t.pumpAndSettle();
+    expect(changes, [true]);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('belum masuk akun: disebut, tanpa Try again', (t) async {
+    status.value = const PhoneRtkStatus(needsAccount: true);
+    await open(t);
+    expect(find.text('Phone RTK needs an NTRIP account'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+
   testWidgets('tracking merekam dari Phone RTK: ditanya dulu', (t) async {
     recording = 1;
     await open(t);

@@ -112,6 +112,12 @@ void main() {
       expect(phoneRtkBannersFor(running(sol()), required: FixQuality.fix, now: now),
           isEmpty);
     });
+    test('belum masuk akun NTRIP → diminta Sign in', () {
+      final b = phoneRtkBannersFor(const PhoneRtkStatus(needsAccount: true),
+          required: FixQuality.corrected, now: now);
+      expect(b.single.text, contains('Sign in'));
+      expect(b.single.text, contains('Location Provider'));
+    });
     test('jauh dari GPS HP → satu banner dengan jaraknya', () {
       final b = phoneRtkBannersFor(
           running(sol()).withSolution(sol(), now, phoneGap: 82.4),

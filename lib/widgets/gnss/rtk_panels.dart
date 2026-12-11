@@ -196,7 +196,8 @@ class RtkCorrectionsPanel extends StatelessWidget {
       return _card('Corrections', const [
         Text(
             'Phone RTK has no corrections, so it cannot compute a position and '
-            'phone GPS is used. Enter your InaCORS account in Location Provider.',
+            'phone GPS is used. Sign in to your InaCORS account in Location '
+            'Provider.',
             style: TextStyle(fontSize: 13, color: AppTheme.warningColor)),
       ]);
     }

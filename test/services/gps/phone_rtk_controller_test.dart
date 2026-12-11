@@ -60,6 +60,16 @@ class _OfflineStore extends NtripCasterStore {
       throw const NtripException('network', 'offline');
 }
 
+/// Sudah masuk, mountpoint terkunci (tidak perlu jaringan).
+class _AccountStore extends NtripCasterStore {
+  _AccountStore() : super(secrets: MemorySecrets());
+  @override
+  Future<NtripCasterProfile> loadProfile() async =>
+      const NtripCasterProfile(user: 'u', lockedMountpoint: 'CJKT');
+  @override
+  Future<String?> password(NtripCasterProfile p) async => 'p';
+}
+
 /// Sourcetable baru datang setelah [gate] dibuka (jaringan lambat).
 class _SlowStore extends NtripCasterStore {
   _SlowStore() : super(secrets: MemorySecrets());
@@ -231,15 +241,23 @@ void main() {
       messenger.setMockStreamHandler(solutionCh, null);
     });
 
-    test('tanpa kredensial → start tanpa caster (noCorrections)', () async {
+    test('tanpa akun → mesin tidak menyala (tidak mungkin ada posisi RTK)',
+        () async {
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
           casters: NtripCasterStore(secrets: MemorySecrets()));
+      await c.start(requiredQuality: FixQuality.any);
+      expect(calls.map((m) => m.method),
+          isNot(anyElement(anyOf('startRtk', 'keepAlive', 'startRecording'))));
+      expect(c.isRunning, isFalse);
+      expect(c.status.value.needsAccount, isTrue);
+    });
+
+    test('solusi mesin menjadi titik; stop() menghentikannya', () async {
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: _AccountStore());
       final first = c.points.first;
       await c.start(requiredQuality: FixQuality.any);
-      final start = calls.singleWhere((m) => m.method == 'startRtk');
-      expect((start.arguments as Map)['host'], '');
-      expect(c.status.value.noCorrections, isTrue);
       expect((await first.timeout(const Duration(seconds: 2))).fixQuality, 'fix');
       expect(c.isStreaming, isTrue);
       await c.stop();
@@ -317,7 +335,7 @@ void main() {
     test('stop() saat menunggu posisi GPS HP juga membatalkan', () async {
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
-          casters: NtripCasterStore(secrets: MemorySecrets()));
+          casters: _AccountStore());
       final gps = Completer<GeoPoint?>();
       final starting =
           c.start(requiredQuality: FixQuality.corrected, seed: gps.future);
@@ -485,7 +503,7 @@ void main() {
         final service = RawGnssService(isAndroid: true);
         return PhoneRtkController(
             service: service,
-            casters: NtripCasterStore(secrets: MemorySecrets()),
+            casters: _AccountStore(),
             recordings:
                 RawGnssRecordings(documentsDir: () async => docs, service: service),
             recordEnabled: () => enabled);
@@ -522,7 +540,7 @@ void main() {
           MockStreamHandler.inline(onListen: (args, sink) => out = sink));
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
-          casters: NtripCasterStore(secrets: MemorySecrets()),
+          casters: _AccountStore(),
           recordEnabled: () => false);
       await c.start(requiredQuality: FixQuality.any);
       final got = <GeoPoint>[];
@@ -558,7 +576,7 @@ void main() {
       var tracking = false;
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
-          casters: NtripCasterStore(secrets: MemorySecrets()),
+          casters: _AccountStore(),
           recordEnabled: () => false,
           isTracking: () => tracking,
           remindEvery: const Duration(milliseconds: 60));
@@ -575,7 +593,7 @@ void main() {
       await wait(110);
       expect(reminders(), 2);
       expect(c.isRunning, isTrue);
-      expect(engineCalls(), ['start:']);
+      expect(engineCalls(), ['start:u']);
       expect([
         for (final m in calls)
           if (m.method == 'keepAlive') (m.arguments as Map)['on']
@@ -596,7 +614,7 @@ void main() {
     test('Turn off di notifikasi mematikan mesin dan tersimpan Off', () async {
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
-          casters: NtripCasterStore(secrets: MemorySecrets()),
+          casters: _AccountStore(),
           recordEnabled: () => false);
       await c.start(requiredQuality: FixQuality.any);
       await messenger.handlePlatformMessage(
@@ -607,13 +625,13 @@ void main() {
       await tick();
       expect(c.status.value.state, PhoneRtkState.off);
       expect(c.enabled.value, isFalse);
-      expect(engineCalls(), ['start:', 'stop']);
+      expect(engineCalls(), ['start:u', 'stop']);
     });
 
     test('orbit harian dikirim ke mesin yang sedang jalan', () async {
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
-          casters: NtripCasterStore(secrets: MemorySecrets()),
+          casters: _AccountStore(),
           recordEnabled: () => false,
           orbits: _FakeOrbits());
       await c.start(requiredQuality: FixQuality.any);
@@ -631,7 +649,7 @@ void main() {
     test('captureAveraged mengunci capturing selama jendela', () async {
       final c = PhoneRtkController(
           service: RawGnssService(isAndroid: true),
-          casters: NtripCasterStore(secrets: MemorySecrets()));
+          casters: _AccountStore());
       await c.start(requiredQuality: FixQuality.any);
       final f = c.captureAveraged(window: const Duration(milliseconds: 50));
       expect(c.capturing, isTrue);

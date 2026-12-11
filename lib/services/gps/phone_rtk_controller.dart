@@ -128,6 +128,10 @@ class PhoneRtkStatus {
   /// Mesin jalan tanpa koreksi: tidak ada posisi RTK sama sekali (ephemeris
   /// datang dari caster); app memakai GPS HP. [message] = sebabnya.
   final bool noCorrections;
+
+  /// Mesin tidak dinyalakan karena belum ada akun NTRIP: tanpa koreksi tidak
+  /// mungkin ada posisi RTK, hanya menghabiskan baterai.
+  final bool needsAccount;
   final RtkSolution? last;
 
   /// Sejak kapan koreksi mengalir; null = tidak tersambung.
@@ -141,6 +145,7 @@ class PhoneRtkStatus {
     this.message,
     this.mountpoint,
     this.noCorrections = false,
+    this.needsAccount = false,
     this.last,
     this.streamingSince,
     this.phoneGap,
@@ -308,8 +313,12 @@ class PhoneRtkController {
       _seed = at;
       _profile = profile;
       _pw = pw;
-      final hasAccount = pw != null && pw.isNotEmpty;
-      final choice = hasAccount ? await _pickMountpoint(profile, at) : null;
+      if (pw == null || pw.isEmpty) {
+        status.value = const PhoneRtkStatus(needsAccount: true);
+        logInfo('Phone RTK not started: no NTRIP account', tag: 'RTK');
+        return;
+      }
+      final choice = await _pickMountpoint(profile, at);
       if (session != _session) return;
       _sub = _service.solutions().listen(_onSolution, onError: (Object e) {
         logWarn('Phone RTK stream error: $e', tag: 'RTK');
@@ -324,7 +333,7 @@ class PhoneRtkController {
       await _startRecording(session);
       if (session != _session) return;
       _recheck = Timer.periodic(recheckEvery, (_) => _maybeSwitchMountpoint());
-      if (choice == null && hasAccount) {
+      if (choice == null) {
         _retry = Timer.periodic(retryEvery, (_) => _retryCorrections());
       }
     } catch (e) {
@@ -364,9 +373,7 @@ class PhoneRtkController {
       noCorrections: !withCaster,
       message: withCaster
           ? null
-          : (_pw ?? '').isEmpty
-              ? 'add your NTRIP account in Location Provider'
-              : 'no mountpoint could be chosen yet, trying again',
+          : 'no mountpoint could be chosen yet, trying again',
     );
     logInfo(
         withCaster
