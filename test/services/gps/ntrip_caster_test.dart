@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
+import 'package:geoform_app/services/gps/ntrip_probe.dart';
 import 'package:geoform_app/services/gps/ntrip_sourcetable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -87,6 +88,79 @@ void main() {
     expect((p.host, p.port, p.user, p.lockedMountpoint),
         ('caster.test', 2101, '', null));
     expect(secrets.map, {'lain': 'bukan caster'});
+  });
+
+  group('signIn', () {
+    final now = DateTime.utc(2026, 12, 11, 5);
+    late MemorySecrets secrets;
+    late NtripCasterStore store;
+    const old = NtripCasterProfile(user: 'lama');
+    const next = NtripCasterProfile(user: 'baru');
+    setUp(() async {
+      secrets = MemorySecrets();
+      store = NtripCasterStore(secrets: secrets);
+      await store.signIn(old, 'pw-lama', NtripProbeOutcome.ok, now: now);
+    });
+
+    test('koreksi mengalir atau akun diterima tanpa data → tersimpan', () async {
+      for (final o in [NtripProbeOutcome.ok, NtripProbeOutcome.noData]) {
+        expect(await store.signIn(next, 'pw-baru', o, now: now), isTrue);
+        expect((await store.loadProfile()).user, 'baru');
+        expect(secrets.map.values, ['pw-baru'], reason: 'password lama dihapus');
+        final a = await store.account();
+        expect((a.state, a.checkedAt), (NtripAccountState.verified, now));
+      }
+    });
+
+    test('ditolak atau belum terbukti → akun lama utuh', () async {
+      for (final o in [
+        NtripProbeOutcome.unauthorized,
+        NtripProbeOutcome.unreachable,
+        NtripProbeOutcome.mountpointNotFound,
+        NtripProbeOutcome.unexpected,
+      ]) {
+        expect(await store.signIn(next, 'salah', o, now: now), isFalse);
+        expect((await store.loadProfile()).user, 'lama');
+        expect(await store.password(old), 'pw-lama');
+        expect((await store.account()).state, NtripAccountState.verified);
+      }
+    });
+
+    test('tetap disimpan tanpa bukti bila diminta; yang ditolak tidak pernah',
+        () async {
+      expect(
+          await store.signIn(next, 'x', NtripProbeOutcome.unreachable,
+              evenUnverified: true, now: now),
+          isTrue);
+      expect((await store.account()).state, NtripAccountState.unverified);
+      expect(
+          await store.signIn(old, 'x', NtripProbeOutcome.unauthorized,
+              evenUnverified: true, now: now),
+          isFalse);
+      expect((await store.loadProfile()).user, 'baru');
+    });
+
+    test('status milik akun: ganti user di luar signIn → belum terbukti',
+        () async {
+      await store.saveProfile(next, password: 'x');
+      expect((await store.account()).state, NtripAccountState.unverified);
+    });
+
+    test('akun dari versi lama: ada, belum terbukti; sesudah keluar: none',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'phone_rtk.caster': '{"host":"nrtk.big.go.id","port":2001,"user":"lama"}'
+      });
+      expect((await store.account()).state, NtripAccountState.unverified);
+      await store.signOut();
+      expect((await store.account()).state, NtripAccountState.none);
+    });
+
+    test('tidak ada password di status tersimpan', () async {
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().map((k) => '${prefs.get(k)}').join(),
+          isNot(contains('pw-lama')));
+    });
   });
 
   test('secretName aman dan berbeda per user/host', () {

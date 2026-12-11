@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ntrip_probe.dart' show NtripProbeOutcome;
 import 'ntrip_sourcetable.dart';
 import 'raw_gnss_service.dart';
 
@@ -148,6 +149,25 @@ class CachedSourcetable {
   bool isStale(DateTime now) => now.difference(fetchedAt) > NtripCasterStore.cacheMaxAge;
 }
 
+enum NtripAccountState {
+  none,
+
+  /// Caster menerima user dan password.
+  verified,
+
+  /// Tersimpan, tetapi belum pernah dibuktikan (tanpa internet, versi lama).
+  unverified,
+
+  /// Jawaban terakhir caster: ditolak.
+  rejected,
+}
+
+class NtripAccount {
+  final NtripAccountState state;
+  final DateTime? checkedAt;
+  const NtripAccount(this.state, [this.checkedAt]);
+}
+
 class NtripException implements Exception {
   /// unauthorized | network | timeout | empty
   final String code;
@@ -160,6 +180,7 @@ class NtripException implements Exception {
 /// Simpan/muat profil caster, password, dan cache sourcetable.
 class NtripCasterStore {
   static const _profileKey = 'phone_rtk.caster';
+  static const _accountKey = 'phone_rtk.account';
   static const _tableKey = 'phone_rtk.sourcetable';
   static const cacheMaxAge = Duration(days: 7);
 
@@ -193,7 +214,57 @@ class NtripCasterStore {
   Future<void> signOut() async {
     final p = await loadProfile();
     await saveProfile(NtripCasterProfile(host: p.host, port: p.port));
+    await (await SharedPreferences.getInstance()).remove(_accountKey);
     await secrets.deleteAll(NtripCasterProfile.secretPrefix);
+  }
+
+  /// Simpan akun [p] sesuai hasil uji koreksi. Akun yang ditolak tidak pernah
+  /// disimpan; yang belum terbukti hanya bila [evenUnverified]. False = akun
+  /// tersimpan sebelumnya tidak berubah.
+  Future<bool> signIn(
+      NtripCasterProfile p, String password, NtripProbeOutcome outcome,
+      {bool evenUnverified = false, DateTime? now}) async {
+    final accepted = switch (outcome) {
+      NtripProbeOutcome.ok || NtripProbeOutcome.noData => true,
+      NtripProbeOutcome.unauthorized => false,
+      _ => null,
+    };
+    if (accepted == false || (accepted == null && !evenUnverified)) return false;
+    await secrets.deleteAll(NtripCasterProfile.secretPrefix);
+    await saveProfile(p, password: password);
+    await markAccount(
+        p,
+        accepted == true
+            ? NtripAccountState.verified
+            : NtripAccountState.unverified,
+        now: now);
+    return true;
+  }
+
+  /// Catat jawaban caster untuk akun [p]; tanpa rahasia.
+  Future<void> markAccount(NtripCasterProfile p, NtripAccountState state,
+          {DateTime? now}) async =>
+      (await SharedPreferences.getInstance()).setString(
+          _accountKey,
+          jsonEncode({
+            'account': p.secretName,
+            'state': state.name,
+            'checkedAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
+          }));
+
+  /// Status akun tersimpan. Status milik akun lain diabaikan.
+  Future<NtripAccount> account() async {
+    final p = await loadProfile();
+    if (!p.hasUser) return const NtripAccount(NtripAccountState.none);
+    final raw = (await SharedPreferences.getInstance()).getString(_accountKey);
+    try {
+      final j = jsonDecode(raw ?? '{}') as Map<String, dynamic>;
+      if (j['account'] == p.secretName) {
+        return NtripAccount(NtripAccountState.values.byName(j['state'] as String),
+            DateTime.parse(j['checkedAt'] as String));
+      }
+    } catch (_) {}
+    return const NtripAccount(NtripAccountState.unverified);
   }
 
   Future<String?> password(NtripCasterProfile p) => secrets.read(p.secretName);

@@ -536,8 +536,29 @@ class PhoneRtkController {
         tag: 'RTK');
   }
 
+  /// Jawaban caster terakhir yang sudah dicatat pada sesi ini.
+  NtripAccountState? _marked;
+
+  void _markAccount(NtripStatus n) {
+    final p = _profile;
+    final state = n.state == 'streaming'
+        ? NtripAccountState.verified
+        : n.rejected
+            ? NtripAccountState.rejected
+            : null;
+    if (p == null || !p.hasUser || state == null || state == _marked) return;
+    _marked = state;
+    unawaited(_casters.markAccount(p, state).catchError((Object e) {
+      logWarn('NTRIP account status not saved: $e', tag: 'RTK');
+    }));
+  }
+
+  @visibleForTesting
+  void onSolutionForTest(RtkSolution s) => _onSolution(s);
+
   void _onSolution(RtkSolution s) {
     _logSolution(s);
+    _markAccount(s.ntrip);
     _agreement.add(s);
     final gap = _agreement.gap;
     if ((gap == null) != (status.value.phoneGap == null)) {
@@ -586,6 +607,7 @@ class PhoneRtkController {
     _sub = null;
     _lastAt = null;
     _lastPoint = null;
+    _marked = null;
     _agreement.reset();
     _orbitsTimer?.cancel();
     _orbitsTimer = null;

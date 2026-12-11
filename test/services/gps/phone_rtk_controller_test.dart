@@ -363,6 +363,32 @@ void main() {
       await c.stop();
     });
 
+    test('status akun mengikuti jawaban caster, ditulis sekali per perubahan',
+        () async {
+      final store = _OfflineStore(NtripCasterStore(secrets: MemorySecrets()));
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: store);
+      await c.start(requiredQuality: FixQuality.corrected);
+      RtkSolution s(String state, [String msg = '']) => RtkSolution(
+          time: DateTime(2026), q: 0, lat: 0, lon: 0, h: 0,
+          ntrip: NtripStatus(state, 10, msg));
+      Future<NtripAccountState> after(RtkSolution x) async {
+        c.onSolutionForTest(x);
+        await tick();
+        return (await store.account()).state;
+      }
+
+      expect(await after(s('connecting')), NtripAccountState.unverified);
+      expect(await after(s('streaming')), NtripAccountState.verified);
+      final at = (await store.account()).checkedAt;
+      expect(await after(s('streaming')), NtripAccountState.verified);
+      expect((await store.account()).checkedAt, at);
+      expect(await after(s('error', 'HTTP/1.1 401 Unauthorized')),
+          NtripAccountState.rejected);
+      await c.stop();
+    });
+
     test('streamingSince bertahan selama tersambung, hilang saat putus', () {
       RtkSolution s(String state) => RtkSolution(
           time: DateTime(2026), q: 0, lat: 0, lon: 0, h: 0,
