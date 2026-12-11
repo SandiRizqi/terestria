@@ -73,3 +73,10 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] V6: Folder sementara base `.gz` dihapus
 - [x] V7: Peta pengambilan data bersih: Phone RTK hanya label di sebelah akurasi; saklar dan penjelasan di Location Provider (masukan user 2026-12-11)
 - [x] V8: DB tidak lagi tertutup saat beberapa bagian membukanya bersamaan (instal baru)
+
+### Ditunda (user 2026-12-11: "nanti saja", belum dikerjakan)
+- [ ] GPS HP foreground (`PhoneGpsService`) tetap meminta posisi 1 Hz setelah keluar dari peta
+  - Bukti: A22, `dumpsys location` di menu utama, provider Phone GPS, Phone RTK sudah berhenti. Dinyalakan di `LocationServiceV2.initialize`; tidak ada yang mematikannya saat layar ditutup.
+  - Rencana: matikan 2 menit setelah tidak ada pemakai (peta, navigasi, kompas, layar lain); masuk lagi sebelum itu tidak menunggu.
+  - Syarat: tidak dimatikan selama ada sesi tracking merekam. Jalur tracking terpisah (`BackgroundTrackingService` / `TrackingEngine`) tidak diubah. Phone RTK tetap tidak mati sendiri.
+  - Uji: tracking berjalan, keluar peta > 2 menit, titik tetap masuk; posisi muncul lagi saat peta dibuka. Lalu coba di HP.
