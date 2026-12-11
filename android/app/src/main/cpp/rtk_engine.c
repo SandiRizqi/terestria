@@ -396,6 +396,271 @@ static void check_solution(gtime_t t) {
         sol->stat = SOLQ_FLOAT;
 }
 
+/*
+ * Satu epoch rover ([nobs] satelit, belum urut; larik muat MAXOBS * 2) terhadap
+ * base yang tersimpan. [out] = double[16], lihat processEpoch.
+ */
+static void solve_epoch(obsd_t *obs, int nobs, gtime_t t, double *out) {
+    int j;
+    qsort(obs, nobs, sizeof(obsd_t), by_sat);
+    use_daily_orbits(t);
+    if (nobs > 0) screen_reflections(obs, nobs, t);
+    /* base: epoch terbaru (umur dicek RTKLIB lewat maxtdiff) */
+    for (j = 0; j < E.nbase && nobs < MAXOBS * 2; j++) obs[nobs++] = E.baseobs[j];
+
+    if (nobs > 0) {
+        int nu = nobs;
+        while (nu > 0 && obs[nu - 1].rcv == 2) nu--;
+        E.rtk.neb = 0;
+        E.rtk.errbuf[0] = 0;
+        E.reason = NULL;
+        if (E.reflected >= 0 && norm(E.rtk.x, 3) <= 0.0) seed_filter();
+        rtkpos(&E.rtk, obs, nobs, &E.rtcm.nav);
+        E.rtk.errbuf[E.rtk.neb < MAXERRMSG ? E.rtk.neb : MAXERRMSG - 1] = 0;
+        check_solution(t);
+        diagnose(obs, nu);
+        send_gga();
+    }
+    if (E.rtk.sol.stat != SOLQ_NONE) {
+        double pos[3], P3[9], Q[9], azel[MAXSAT * 2], dop[4];
+        int ns = 0;
+        ecef2pos(E.rtk.sol.rr, pos);
+        P3[0] = E.rtk.sol.qr[0]; P3[4] = E.rtk.sol.qr[1]; P3[8] = E.rtk.sol.qr[2];
+        P3[1] = P3[3] = E.rtk.sol.qr[3];
+        P3[5] = P3[7] = E.rtk.sol.qr[4];
+        P3[2] = P3[6] = E.rtk.sol.qr[5];
+        covenu(pos, P3, Q);
+        for (j = 0; j < MAXSAT; j++) {
+            if (!E.rtk.ssat[j].vs) continue;
+            azel[ns * 2] = E.rtk.ssat[j].azel[0];
+            azel[ns * 2 + 1] = E.rtk.ssat[j].azel[1];
+            ns++;
+        }
+        dops(ns, azel, E.opt.elmin, dop);
+        out[0] = E.rtk.sol.stat;
+        out[1] = pos[0] * R2D;
+        out[2] = pos[1] * R2D;
+        out[3] = pos[2];
+        out[4] = Q[4] > 0 ? sqrt(Q[4]) : 0; /* n */
+        out[5] = Q[0] > 0 ? sqrt(Q[0]) : 0; /* e */
+        out[6] = Q[8] > 0 ? sqrt(Q[8]) : 0; /* u */
+        out[7] = E.rtk.sol.ns;
+        out[8] = E.rtk.sol.age;
+        out[9] = E.rtk.sol.ratio;
+        out[10] = dop[0]; out[11] = dop[1]; out[12] = dop[2]; out[13] = dop[3];
+        if (norm(E.rtk.rb, 3) > 0) {
+            double d[3];
+            for (j = 0; j < 3; j++) d[j] = E.rtk.sol.rr[j] - E.rtk.rb[j];
+            out[14] = norm(d, 3);
+        }
+        out[15] = E.nbase;
+    }
+}
+
+/* ---- Olah ulang rekaman -------------------------------------------------- */
+
+static volatile int CANCEL;      /* diminta berhenti */
+static volatile int PROGRESS;    /* 0..1000 */
+
+/* Berkas base: RTCM3 (rekaman sendiri) atau RINEX observasi. */
+typedef struct {
+    FILE *fp;
+    int rinex;
+    rnxctr_t rnx;
+} basefile_t;
+
+static int open_base_file(basefile_t *b, const char *path) {
+    char head[81] = "";
+    double enu[3], pos[3], d[3], rr[3];
+    int j;
+    memset(b, 0, sizeof(*b));
+    if (!(b->fp = fopen(path, "rb"))) return 0;
+    head[fread(head, 1, 80, b->fp)] = 0;
+    rewind(b->fp);
+    if (!strstr(head, "RINEX VERSION")) return 1;
+    b->rinex = 1;
+    if (!init_rnxctr(&b->rnx)) return 0;
+    if (!open_rnxctr(&b->rnx, b->fp) || b->rnx.type != 'O' || norm(b->rnx.sta.pos, 3) <= 0.0) return 0;
+    /* posisi di header = marker; tambah offset antena seperti ARP di RTCM 1005 */
+    for (j = 0; j < 3; j++) enu[j] = b->rnx.sta.deltype ? 0.0 : b->rnx.sta.del[j];
+    ecef2pos(b->rnx.sta.pos, pos);
+    enu2ecef(pos, enu, d);
+    for (j = 0; j < 3; j++) rr[j] = b->rnx.sta.pos[j] + (b->rnx.sta.deltype ? b->rnx.sta.del[j] : d[j]);
+    set_base_position(0, rr);
+    return 1;
+}
+
+static void close_base_file(basefile_t *b) {
+    if (b->rinex) free_rnxctr(&b->rnx);
+    if (b->fp) fclose(b->fp);
+}
+
+/* Baca satu byte/epoch base. Return hasil input_rtcm3 (1 = observasi), -2 = habis. */
+static int next_base(basefile_t *b) {
+    int c, ret, j;
+    if (!b->rinex) {
+        if ((c = fgetc(b->fp)) == EOF) return -2;
+        ret = input_rtcm3(&E.rtcm, (uint8_t)c);
+        base_message(ret, (double)E.rtcm.time.time);
+        return ret;
+    }
+    if ((ret = input_rnxctr(&b->rnx, b->fp)) != 1) return ret;
+    for (j = 0; j < b->rnx.obs.n; j++) {
+        E.baseobs[j] = b->rnx.obs.data[j];
+        E.baseobs[j].rcv = 2;
+    }
+    qsort(E.baseobs, j, sizeof(obsd_t), by_sat);
+    E.nbase = j;
+    return 1;
+}
+
+/*
+ * Baca seluruh rekaman sekali dulu: orbit yang baru datang di tengah sesi dan
+ * posisi stasiun pertama dipakai sejak epoch pertama.
+ */
+static void scan_base(basefile_t *b, gtime_t t0) {
+    double first[3] = {0};
+    int staid = 0, ret;
+    if (b->rinex) return;
+    while (!CANCEL && (ret = next_base(b)) != -2) {
+        if (ret == 2 && satsys(E.rtcm.ephsat, NULL) != SYS_GLO && E.rtcm.ephsat > 0) {
+            const eph_t *e = E.rtcm.nav.eph + E.rtcm.ephsat - 1 + (E.rtcm.ephset ? MAXSAT : 0);
+            if (DAILY.n >= DAILY.nmax) {
+                int nmax = DAILY.nmax + 1024;
+                eph_t *p = (eph_t *)realloc(DAILY.eph, sizeof(eph_t) * nmax);
+                if (!p) return;
+                DAILY.eph = p;
+                DAILY.nmax = nmax;
+            }
+            if (e->sat) DAILY.eph[DAILY.n++] = *e;
+        }
+        if (norm(first, 3) <= 0.0 && norm(E.rtk.rb, 3) > 0.0) {
+            matcpy(first, E.rtk.rb, 3, 1);
+            staid = E.posStaid;
+        }
+    }
+    rewind(b->fp);
+    free_rtcm(&E.rtcm);
+    init_rtcm(&E.rtcm);
+    E.rtcm.time = t0;
+    E.nbase = E.obsStaid = E.nextStaid = E.waitPos = 0;
+    memset(E.rtk.rb, 0, sizeof(E.rtk.rb));
+    if (norm(first, 3) > 0.0) set_base_position(staid, first);
+}
+
+static void swap_base(obsd_t *o, int *n) {
+    int i, m = E.nbase > *n ? E.nbase : *n;
+    for (i = 0; i < m; i++) {
+        obsd_t x = o[i];
+        o[i] = E.baseobs[i];
+        E.baseobs[i] = x;
+    }
+    i = *n;
+    *n = E.nbase;
+    E.nbase = i;
+}
+
+/*
+ * Olah [obsPath] terhadap [basePath], tulis posisi per epoch ke [outPath] (CSV,
+ * waktu UTC). [count]: 0 epoch, 1 Fix, 2 Float, 3 DGPS. Return NULL atau alasan
+ * gagal.
+ */
+static const char *reprocess(const char *obsPath, const char *basePath, const char *outPath,
+                             double elmaskDeg, int *count) {
+    static const char *QUALITY[] = {"", "fix", "float", "", "dgps"};
+    const char *fail = NULL;
+    rnxctr_t rov;
+    basefile_t base;
+    obsd_t *obs = (obsd_t *)calloc(MAXOBS * 2, sizeof(obsd_t));
+    FILE *fr = fopen(obsPath, "rb"), *fo = NULL;
+    long size = 1;
+    int ret = 0, done = 0, j, nprev = 0;
+    obsd_t *prev = (obsd_t *)calloc(MAXOBS, sizeof(obsd_t)); /* epoch base sebelumnya */
+    double prevRb[3] = {0};
+    gtime_t heard = {0};
+
+    memset(&E, 0, sizeof(E));
+    memset(&base, 0, sizeof(base));
+    memset(&rov, 0, sizeof(rov));
+    set_phone_options(&E.opt, elmaskDeg);
+    rtkinit(&E.rtk, &E.opt);
+    init_rtcm(&E.rtcm);
+    strinit(&E.base);
+    init_rnxctr(&rov);
+    if (fr) {
+        fseek(fr, 0, SEEK_END);
+        size = ftell(fr) + 1;
+        rewind(fr);
+    }
+    if (!obs || !prev || !fr || !open_rnxctr(&rov, fr) || rov.type != 'O') {
+        fail = "The recording could not be read";
+    } else {
+        while ((ret = input_rnxctr(&rov, fr)) == 0) ;
+        if (ret != 1) fail = "The recording has no satellite data";
+    }
+    E.rtcm.time = rov.time;
+    if (!fail && !open_base_file(&base, basePath)) fail = "The base file could not be read";
+    if (!fail) scan_base(&base, rov.time);
+    if (!fail && norm(E.rtk.rb, 3) <= 0.0) fail = "The base file has no station position";
+    if (!fail && !(fo = fopen(outPath, "w"))) fail = "The result could not be saved";
+    if (fo) fprintf(fo, "time_utc,latitude,longitude,ellipsoid_height_m,quality,sd_north_m,"
+                        "sd_east_m,sd_up_m,satellites,correction_age_s,baseline_m\n");
+    while (!fail && !CANCEL && ret != -2) {
+        double out[16] = {0}, ep[6];
+        gtime_t t = rov.time;
+        if (ret == 1) {
+            int ahead, r;
+            /* [heard] = observasi terakhir, juga dari stasiun yang ditahan: jangan
+             * membaca jauh ke depan hanya karena stasiun berganti */
+            while (!done && timediff(heard, t) < -0.5) {
+                if (E.nbase > 0) {
+                    memcpy(prev, E.baseobs, sizeof(E.baseobs));
+                    nprev = E.nbase;
+                    matcpy(prevRb, E.rtk.rb, 3, 1);
+                }
+                r = next_base(&base);
+                done = r == -2;
+                if (r == 1) heard = base.rinex ? base.rnx.time : E.rtcm.time;
+            }
+            /* jeda koreksi: epoch sebelum jeda bisa lebih dekat waktunya */
+            ahead = nprev > 0 && E.nbase > 0 && !memcmp(prevRb, E.rtk.rb, sizeof(prevRb)) &&
+                    fabs(timediff(prev[0].time, t)) < fabs(timediff(E.baseobs[0].time, t));
+            if (ahead) swap_base(prev, &nprev);
+            for (j = 0; j < rov.obs.n; j++) {
+                obs[j] = rov.obs.data[j];
+                obs[j].rcv = 1;
+            }
+            solve_epoch(obs, rov.obs.n, t, out);
+            if (ahead) swap_base(prev, &nprev);
+            count[0]++;
+            if (out[0] == SOLQ_FIX) count[1]++;
+            if (out[0] == SOLQ_FLOAT) count[2]++;
+            if (out[0] == SOLQ_DGPS) count[3]++;
+            if (out[0] == SOLQ_FIX || out[0] == SOLQ_FLOAT || out[0] == SOLQ_DGPS) {
+                time2epoch(gpst2utc(t), ep);
+                fprintf(fo, "%04.0f-%02.0f-%02.0fT%02.0f:%02.0f:%06.3fZ,%.9f,%.9f,%.3f,%s,%.3f,%.3f,%.3f,%d,%.1f,%.1f\n",
+                        ep[0], ep[1], ep[2], ep[3], ep[4], floor(ep[5] * 1000) / 1000, out[1], out[2], out[3],
+                        QUALITY[(int)out[0]], out[4], out[5], out[6], (int)out[7], out[8], out[14]);
+            }
+        }
+        PROGRESS = (int)(1000.0 * ftell(fr) / size);
+        ret = input_rnxctr(&rov, fr);
+    }
+    if (CANCEL) fail = "Cancelled";
+    if (fo) fclose(fo);
+    if (fail) remove(outPath); /* juga hasil lama: jangan dikira hasil ini */
+    if (fr) fclose(fr);
+    close_base_file(&base);
+    free_rnxctr(&rov);
+    free(obs);
+    free(prev);
+    rtkfree(&E.rtk);
+    free_rtcm(&E.rtcm);
+    freenav(&DAILY, 0xFF);
+    memset(&E, 0, sizeof(E));
+    return fail;
+}
+
 /* ---- JNI: io.github.sandirizqi.terestria.rawgnss.RtkNative ---------------- */
 
 #define JFN(name) Java_io_github_sandirizqi_terestria_rawgnss_RtkNative_##name
@@ -561,59 +826,7 @@ JNIEXPORT jdoubleArray JNICALL JFN(processEpoch)(JNIEnv *env, jclass cls,
             obs[k].SNR[idx] = (float)S[i];
             obs[k].LLI[idx] = (uint8_t)lli[i];
         }
-        qsort(obs, nobs, sizeof(obsd_t), by_sat);
-        use_daily_orbits(t);
-        if (nobs > 0) screen_reflections(obs, nobs, t);
-        /* base: epoch terbaru (umur dicek RTKLIB lewat maxtdiff) */
-        for (j = 0; j < E.nbase && nobs < MAXOBS * 2; j++) obs[nobs++] = E.baseobs[j];
-
-        if (nobs > 0) {
-            int nu = nobs;
-            while (nu > 0 && obs[nu - 1].rcv == 2) nu--;
-            E.rtk.neb = 0;
-            E.rtk.errbuf[0] = 0;
-            E.reason = NULL;
-            if (E.reflected >= 0 && norm(E.rtk.x, 3) <= 0.0) seed_filter();
-            rtkpos(&E.rtk, obs, nobs, &E.rtcm.nav);
-            E.rtk.errbuf[E.rtk.neb < MAXERRMSG ? E.rtk.neb : MAXERRMSG - 1] = 0;
-            check_solution(t);
-            diagnose(obs, nu);
-            send_gga();
-        }
-        if (E.rtk.sol.stat != SOLQ_NONE) {
-            double pos[3], P3[9], Q[9], azel[MAXSAT * 2], dop[4];
-            int ns = 0;
-            ecef2pos(E.rtk.sol.rr, pos);
-            P3[0] = E.rtk.sol.qr[0]; P3[4] = E.rtk.sol.qr[1]; P3[8] = E.rtk.sol.qr[2];
-            P3[1] = P3[3] = E.rtk.sol.qr[3];
-            P3[5] = P3[7] = E.rtk.sol.qr[4];
-            P3[2] = P3[6] = E.rtk.sol.qr[5];
-            covenu(pos, P3, Q);
-            for (j = 0; j < MAXSAT; j++) {
-                if (!E.rtk.ssat[j].vs) continue;
-                azel[ns * 2] = E.rtk.ssat[j].azel[0];
-                azel[ns * 2 + 1] = E.rtk.ssat[j].azel[1];
-                ns++;
-            }
-            dops(ns, azel, E.opt.elmin, dop);
-            out[0] = E.rtk.sol.stat;
-            out[1] = pos[0] * R2D;
-            out[2] = pos[1] * R2D;
-            out[3] = pos[2];
-            out[4] = Q[4] > 0 ? sqrt(Q[4]) : 0; /* n */
-            out[5] = Q[0] > 0 ? sqrt(Q[0]) : 0; /* e */
-            out[6] = Q[8] > 0 ? sqrt(Q[8]) : 0; /* u */
-            out[7] = E.rtk.sol.ns;
-            out[8] = E.rtk.sol.age;
-            out[9] = E.rtk.sol.ratio;
-            out[10] = dop[0]; out[11] = dop[1]; out[12] = dop[2]; out[13] = dop[3];
-            if (norm(E.rtk.rb, 3) > 0) {
-                double d[3];
-                for (j = 0; j < 3; j++) d[j] = E.rtk.sol.rr[j] - E.rtk.rb[j];
-                out[14] = norm(d, 3);
-            }
-            out[15] = E.nbase;
-        }
+        solve_epoch(obs, nobs, t, out);
     }
     pthread_mutex_unlock(&LOCK);
 
@@ -705,4 +918,38 @@ JNIEXPORT jstring JNICALL JFN(diagnosis)(JNIEnv *env, jclass cls) {
     memcpy(d, E.diag, sizeof(d));
     pthread_mutex_unlock(&LOCK);
     return (*env)->NewStringUTF(env, d);
+}
+
+/**
+ * Olah ulang rekaman; mesin real-time harus mati. [jcount] int[4] diisi jumlah
+ * epoch, Fix, Float, DGPS. Return "" atau alasan gagal.
+ */
+JNIEXPORT jstring JNICALL JFN(reprocess)(JNIEnv *env, jclass cls, jstring jobs, jstring jbase,
+                                         jstring jout, jdouble elmaskDeg, jintArray jcount) {
+    const char *obs = (*env)->GetStringUTFChars(env, jobs, NULL);
+    const char *base = (*env)->GetStringUTFChars(env, jbase, NULL);
+    const char *out = (*env)->GetStringUTFChars(env, jout, NULL);
+    const char *fail = "Phone RTK is running";
+    jint jc[4];
+    int count[4] = {0}, i;
+    pthread_mutex_lock(&LOCK);
+    PROGRESS = 0;
+    if (!E.open) fail = reprocess(obs, base, out, elmaskDeg, count);
+    pthread_mutex_unlock(&LOCK);
+    for (i = 0; i < 4; i++) jc[i] = count[i];
+    (*env)->SetIntArrayRegion(env, jcount, 0, 4, jc);
+    (*env)->ReleaseStringUTFChars(env, jobs, obs);
+    (*env)->ReleaseStringUTFChars(env, jbase, base);
+    (*env)->ReleaseStringUTFChars(env, jout, out);
+    return (*env)->NewStringUTF(env, fail ? fail : "");
+}
+
+/** Hentikan (atau izinkan lagi) olah ulang; aman dari thread mana pun. */
+JNIEXPORT void JNICALL JFN(cancelReprocess)(JNIEnv *env, jclass cls, jboolean cancel) {
+    CANCEL = cancel ? 1 : 0;
+}
+
+/** Kemajuan olah ulang 0..1000; aman dari thread mana pun. */
+JNIEXPORT jint JNICALL JFN(reprocessProgress)(JNIEnv *env, jclass cls) {
+    return PROGRESS;
 }

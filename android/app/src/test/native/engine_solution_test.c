@@ -5,6 +5,7 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include "../../main/cpp/rtk_engine.c"
 
 static int bad = 0;
@@ -111,6 +112,49 @@ static double miss(const double *pr, const double *rr) {
     for (i = 0; i < 3; i++) d[i] = x[i] - rr[i];
     ecef2enu(pr, d, enu);
     return hypot(enu[0], enu[1]);
+}
+
+/* Berkas RINEX observasi L1 sederhana. */
+static FILE *rnx_open(const char *path, const double *rr) {
+    FILE *fp = fopen(path, "w");
+    fprintf(fp, "%9.2f%11s%-40s%-20s\n", 3.04, "", "OBSERVATION DATA    M", "RINEX VERSION / TYPE");
+    fprintf(fp, "%14.4f%14.4f%14.4f%18s%-20s\n", rr[0], rr[1], rr[2], "", "APPROX POSITION XYZ");
+    fprintf(fp, "%14.4f%14.4f%14.4f%18s%-20s\n", 0.0, 0.0, 0.0, "", "ANTENNA: DELTA H/E/N");
+    fprintf(fp, "%-60s%-20s\n%-60s%-20s\n%-60s%-20s\n", "G    3 C1C L1C S1C", "SYS / # / OBS TYPES",
+            "E    3 C1C L1C S1C", "SYS / # / OBS TYPES", "C    3 C2I L2I S2I", "SYS / # / OBS TYPES");
+    fprintf(fp, "%60s%-20s\n", "", "END OF HEADER");
+    return fp;
+}
+
+static void rnx_epoch(FILE *fp, gtime_t t, const obsd_t *o, int n) {
+    double e[6];
+    char id[8];
+    int i;
+    time2epoch(t, e);
+    fprintf(fp, "> %4.0f %02.0f %02.0f %02.0f %02.0f%11.7f  0%3d\n", e[0], e[1], e[2], e[3], e[4], e[5], n);
+    for (i = 0; i < n; i++) {
+        satno2id(o[i].sat, id);
+        fprintf(fp, "%-3s%14.3f  ", id, o[i].P[0]);
+        if (o[i].L[0] != 0.0) fprintf(fp, "%14.3f  ", o[i].L[0]); else fprintf(fp, "%16s", "");
+        fprintf(fp, "%14.3f\n", 40.0);
+    }
+}
+
+/* Galat horizontal terbesar dan jumlah baris CSV hasil olah ulang. */
+static int csv_check(const char *path, const double *pr, const double *rr, double *worst) {
+    char line[512];
+    int n = 0;
+    FILE *fp = fopen(path, "r");
+    *worst = 0;
+    if (!fp) return 0;
+    fgets(line, sizeof(line), fp);
+    while (fgets(line, sizeof(line), fp)) {
+        sscanf(line, "%*[^,],%lf,%lf,%lf", OUT + 1, OUT + 2, OUT + 3);
+        if (miss(pr, rr) > *worst) *worst = miss(pr, rr);
+        n++;
+    }
+    fclose(fp);
+    return n;
 }
 
 int main(void) {
@@ -230,6 +274,61 @@ int main(void) {
         use_daily_orbits(t);
         CHECK(E.rtcm.nav.eph[i].iode != 99, "orbit caster yang basi diganti");
         unlink(path);
+    }
+
+    /* Olah ulang: orbit baru dikirim pada detik ke-20, tetap dipakai sejak awal. */
+    {
+        char dir[] = "/tmp/reproXXXXXX", po[64], pb3[64], pbr[64], out[64];
+        int count[4] = {0};
+        const char *err;
+        FILE *fo, *fb, *fr;
+        obsd_t o[MAXOBS];
+        mkdtemp(dir);
+        sprintf(po, "%s/r.obs", dir); sprintf(pb3, "%s/b.rtcm3", dir);
+        sprintf(pbr, "%s/b.obs", dir); sprintf(out, "%s/o.csv", dir);
+        fo = rnx_open(po, rr); fb = fopen(pb3, "wb"); fr = rnx_open(pbr, rb);
+        for (ep = 0; ep < 40; ep++) {
+            const int types[] = {1006, 1075, 1095, 1125};
+            t = timeadd(t0, ep);
+            TX.time = t;
+            TX.obs.n = observe(t, rb, TX.obs.data, 0.3, 1.0, 5);
+            rnx_epoch(fr, t, TX.obs.data, TX.obs.n);
+            for (i = 0; i < 4; i++) {
+                gen_rtcm3(&TX, types[i], 0, i == 1 || i == 2);
+                fwrite(TX.buff, 1, TX.nbyte, fb);
+            }
+            for (i = 1; ep == 20 && i <= MAXSAT; i++) if (N.eph[i - 1].sat) {
+                int s = satsys(i, NULL);
+                TX.ephsat = i; TX.ephset = 0;
+                gen_rtcm3(&TX, s == SYS_GPS ? 1019 : s == SYS_GAL ? 1046 : 1042, 0, 0);
+                fwrite(TX.buff, 1, TX.nbyte, fb);
+            }
+            i = observe(t, rr, o, 5.0, 0.1, 10);
+            rnx_epoch(fo, t, o, i);
+        }
+        fclose(fo); fclose(fb); fclose(fr);
+        rtkfree(&E.rtk); free_rtcm(&E.rtcm);
+
+        err = reprocess(po, pb3, out, 15.0, count);
+        i = csv_check(out, pr, rr, &worst);
+        printf("%s: %d epoch, %d posisi, galat terbesar %.1f m\n", err ? err : "ok", count[0], i, worst);
+        CHECK(!err && count[0] == 40 && i >= 39 && worst < 15, "olah ulang dengan rekaman RTCM3");
+        CHECK(!E.open && !DAILY.n, "mesin kembali kosong");
+
+        /* Base RINEX tidak membawa orbit: dari berkas harian. */
+        DAILY.eph = malloc(sizeof(eph_t) * N.n); DAILY.n = DAILY.nmax = N.n;
+        memcpy(DAILY.eph, N.eph, sizeof(eph_t) * N.n);
+        err = reprocess(po, pbr, out, 15.0, count);
+        i = csv_check(out, pr, rr, &worst);
+        printf("%s: %d posisi, galat terbesar %.1f m\n", err ? err : "ok", i, worst);
+        CHECK(!err && i >= 39 && worst < 15, "olah ulang dengan base RINEX");
+        err = reprocess(po, "/tmp/tidak-ada", out, 15.0, count);
+        CHECK(err && strstr(err, "base file") && access(out, F_OK), "base tak terbaca: alasan jelas, tanpa berkas hasil");
+        CANCEL = 1;
+        err = reprocess(po, pb3, out, 15.0, count);
+        CHECK(err && !strcmp(err, "Cancelled") && access(out, F_OK), "dibatalkan: tanpa berkas hasil");
+        CANCEL = 0;
+        unlink(po); unlink(pb3); unlink(pbr); rmdir(dir);
     }
     return bad;
 }
