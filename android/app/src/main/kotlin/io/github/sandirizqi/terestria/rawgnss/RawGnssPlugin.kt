@@ -30,6 +30,8 @@ import io.flutter.plugin.common.MethodChannel.Result
  *   startRtk({host, port, mountpoint, user, password, sendGga,
  *     elevationMaskDeg}) / stopRtk() / rtkRunning() — mesin RTK (RtkEngine)
  *   loadOrbits({paths}) — berkas RINEX nav harian untuk mesin RTK
+ *   reprocess({obs, base, out, orbits, elevationMaskDeg}) → {epochs, fix, float,
+ *     dgps} / reprocessProgress() / cancelReprocess() — olah ulang rekaman
  *   keepAlive({on}) — jaga mesin RTK saat app di background (PhoneRtkService)
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
  *     — rahasia kecil terenkripsi Keystore (SecureStore)
@@ -120,6 +122,21 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             "stopRtk" -> {
                 rtk.stop()
                 result.success(mapOf("running" to false))
+            }
+            "reprocess" -> rtk.reprocess(
+                obs = call.argument<String>("obs") ?: "",
+                base = call.argument<String>("base") ?: "",
+                out = call.argument<String>("out") ?: "",
+                orbits = call.argument<List<String>>("orbits") ?: emptyList(),
+                elevationMaskDeg = call.argument<Double>("elevationMaskDeg") ?: 15.0,
+            ) { r ->
+                r.fold({ result.success(it) },
+                    { result.error("REPROCESS", it.message ?: "Could not process the recording", null) })
+            }
+            "reprocessProgress" -> result.success(mapOf("progress" to rtk.reprocessProgress))
+            "cancelReprocess" -> {
+                rtk.cancelReprocess()
+                result.success(null)
             }
             "loadOrbits" -> {
                 rtk.loadOrbits(call.argument<List<String>>("paths") ?: emptyList())

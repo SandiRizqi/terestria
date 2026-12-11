@@ -1,11 +1,15 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../services/gps/raw_gnss_recordings.dart';
+import '../../services/gps/raw_gnss_reprocessor.dart';
+import '../../services/gps_settings_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/share_origin.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/gnss/reprocess_dialog.dart';
 
 /// Daftar sesi rekam raw GNSS (RINEX): bagikan, hapus, bersihkan > 30 hari.
 class RawGnssRecordingsScreen extends StatefulWidget {
@@ -14,8 +18,11 @@ class RawGnssRecordingsScreen extends StatefulWidget {
   /// Pengganti `Share.shareXFiles` untuk test.
   final Future<void> Function(RawGnssSession s)? onShare;
 
+  /// Pengganti mesin olah ulang untuk test.
+  final RawGnssReprocessor? reprocessor;
+
   const RawGnssRecordingsScreen(
-      {super.key, required this.recordings, this.onShare});
+      {super.key, required this.recordings, this.onShare, this.reprocessor});
 
   @override
   State<RawGnssRecordingsScreen> createState() =>
@@ -42,6 +49,26 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
     await Share.shareXFiles([for (final p in s.paths) XFile(p)],
         subject: 'Raw GNSS ${s.id} (RINEX 3.04, RTCM3)',
         sharePositionOrigin: shareOriginFor(context));
+  }
+
+  Future<void> _process(RawGnssSession s) async {
+    final origin = shareOriginFor(context);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => ReprocessDialog(
+        session: s,
+        reprocessor: widget.reprocessor ?? RawGnssReprocessor(),
+        averageSeconds: GpsSettingsService().settings.phoneRtkAverageSeconds,
+        pickBase: () async =>
+            (await FilePicker.platform.pickFiles())?.files.firstOrNull?.path,
+        onShare: (files) => Share.shareXFiles(
+            [for (final f in files) XFile(f)],
+            subject: 'Phone RTK ${s.id}, processed again',
+            sharePositionOrigin: origin),
+      ),
+    );
+    await _load(); // Phone RTK yang dijeda menutup rekamannya sendiri
   }
 
   Future<bool> _confirm(String title, String body) async =>
@@ -152,12 +179,20 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
                             isThreeLine: true,
                             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                               IconButton(
+                                tooltip: 'Process again',
+                                visualDensity: VisualDensity.compact,
+                                icon: const Icon(Icons.autorenew),
+                                onPressed: () => _process(s),
+                              ),
+                              IconButton(
                                 tooltip: 'Share',
+                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.share_outlined),
                                 onPressed: () => _share(s),
                               ),
                               IconButton(
                                 tooltip: 'Delete',
+                                visualDensity: VisualDensity.compact,
                                 icon: const Icon(Icons.delete_outline,
                                     color: AppTheme.errorColor),
                                 onPressed: () => _delete(s),

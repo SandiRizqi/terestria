@@ -72,7 +72,7 @@ class _SlowStore extends NtripCasterStore {
 
 class _FakeOrbits extends DailyOrbits {
   @override
-  Future<List<String>> files() async => ['/cache/2026345.rnx'];
+  Future<List<String>> files({DateTime? at}) async => ['/cache/2026345.rnx'];
 }
 
 void main() {

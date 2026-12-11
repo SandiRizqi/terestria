@@ -77,6 +77,13 @@ void main() {
     expect(cache.listSync(recursive: true).whereType<File>(), isEmpty);
   });
 
+  test('rekaman lama: berkas pada hari itu, cache hari ini dipertahankan', () async {
+    final today = (await orbits.files()).single;
+    final files = await orbits.files(at: DateTime.utc(2026, 3, 1, 9));
+    expect(files.single, endsWith('2026060.rnx'));
+    expect(File(today).existsSync(), isTrue);
+  });
+
   test('tanpa internet: cache lama tetap dipakai', () async {
     final f = (await orbits.files()).single;
     File(f).setLastModifiedSync(now.subtract(const Duration(hours: 4)));

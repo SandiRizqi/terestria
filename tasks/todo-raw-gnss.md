@@ -49,5 +49,7 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] L5: Bandingkan dengan GPS HP (2)
 - [x] L6: Tetap jalan saat layar mati / pindah app (1)
 - [x] L7: Orbit harian BKG (9)
-- [ ] L8: Olah ulang di HP (7)
+- [x] L8: Olah ulang di HP (7)
+  - Hasil pada rekaman Xiaomi: sama dengan real-time (p50 3,1 m) ditambah ±35 detik posisi di awal karena orbit sudah lengkap; dengan koreksi sendiri olah ulang tidak lebih akurat, gunanya bila base lebih dekat/lebih lengkap. Bug yang ditemukan: LLI hilang dari RINEX bila carrier phase kosong (diperbaiki; rekaman lama tetap tanpa tanda itu).
+  - Suite 1.588 hijau; analyze 0 error.
 - [ ] **Checkpoint** (User, HP nyata): layar mati 5 menit tanpa jeda; titik 30 detik; olah ulang sesi

@@ -122,6 +122,10 @@ class RawGnssRecordings {
         _service = service ?? RawGnssService.instance,
         _now = now ?? DateTime.now;
 
+  /// Hasil olah ulang (RawGnssReprocessor) di samping rekamannya.
+  static const positionsSuffix = '_positions.csv';
+  static const pointsSuffix = '_points.csv';
+
   static final RawGnssRecordings instance = RawGnssRecordings();
 
   Future<Directory> sessionsDir() async =>
@@ -216,7 +220,14 @@ class RawGnssRecordings {
 
   Future<void> delete(String id) async {
     final dir = await sessionsDir();
-    for (final ext in ['.obs', '.rtcm3', '.json', '.obs.part']) {
+    for (final ext in [
+      '.obs',
+      '.rtcm3',
+      '.json',
+      '.obs.part',
+      positionsSuffix,
+      pointsSuffix,
+    ]) {
       final f = File('${dir.path}/$id$ext');
       if (await f.exists()) await f.delete();
     }

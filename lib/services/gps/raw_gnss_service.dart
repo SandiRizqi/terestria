@@ -198,6 +198,31 @@ class RawGnssService {
   Future<void> loadOrbits(List<String> paths) =>
       invokeMap('loadOrbits', {'paths': paths});
 
+  /// Olah ulang rekaman [obs] terhadap [base], tulis posisi ke [out] (CSV).
+  /// Mesin real-time harus berhenti. Return {epochs, fix, float, dgps}.
+  Future<Map<dynamic, dynamic>> reprocess({
+    required String obs,
+    required String base,
+    required String out,
+    List<String> orbits = const [],
+    double elevationMaskDeg = 15,
+  }) async =>
+      await invokeMap('reprocess', {
+        'obs': obs,
+        'base': base,
+        'out': out,
+        'orbits': orbits,
+        'elevationMaskDeg': elevationMaskDeg,
+      }) ??
+      const {};
+
+  Future<double> reprocessProgress() async =>
+      ((await invokeMap('reprocessProgress'))?['progress'] as num?)
+          ?.toDouble() ??
+      0;
+
+  Future<void> cancelReprocess() => invokeMap('cancelReprocess');
+
   /// Jaga mesin RTK tetap menerima data mentah saat app ditinggalkan. False
   /// bila Android menolak (mis. diminta saat app sudah di background).
   Future<bool> keepAlive(bool on) async =>

@@ -42,16 +42,20 @@ class DailyOrbits {
 
   /// Berkas RINEX nav yang berlaku sekarang (kemarin ikut pada 3 jam pertama
   /// UTC). Unduhan gagal → cache lama bila ada; kosong bila tidak ada sama
-  /// sekali.
-  Future<List<String>> files() async {
+  /// sekali. [at] = untuk rekaman lama: berkas pada hari itu.
+  Future<List<String>> files({DateTime? at}) async {
     final now = _now().toUtc();
+    final want = at?.toUtc() ?? now;
     final dir = Directory('${(await _cacheDir()).path}/orbits');
     await dir.create(recursive: true);
     final days = [
-      if (now.hour < 3) now.subtract(const Duration(days: 1)),
-      now,
+      if (want.hour < 3) want.subtract(const Duration(days: 1)),
+      want,
     ];
-    final keep = {for (final d in days) '${dayId(d)}.rnx'};
+    final keep = {
+      for (final d in [...days, now, now.subtract(const Duration(days: 1))])
+        '${dayId(d)}.rnx'
+    };
     await for (final f in dir.list()) {
       if (f is File && !keep.contains(f.uri.pathSegments.last)) {
         await f.delete();

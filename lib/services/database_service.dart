@@ -607,6 +607,21 @@ class DatabaseService {
     return _mapRows(rows, geoDataFromRow, 'geo data');
   }
 
+  /// Record yang mungkin memuat titik antara [from] dan [to]: dibuat sebelum
+  /// [to] + 1 hari (disimpan setelah survei) dan terakhir diubah sejak [from].
+  Future<List<GeoData>> loadGeoDataBetween(DateTime from, DateTime to) async =>
+      _mapRows(
+          await _queryGeoDataRows(
+            where: 'updatedAt >= ? AND createdAt <= ?',
+            whereArgs: [
+              from.millisecondsSinceEpoch,
+              to.add(const Duration(days: 1)).millisecondsSinceEpoch,
+            ],
+            orderBy: 'createdAt',
+          ),
+          geoDataFromRow,
+          'geo data');
+
   Future<GeoData?> getGeoDataById(String id) async {
     final maps = await _queryGeoDataRows(
       where: 'id = ?',

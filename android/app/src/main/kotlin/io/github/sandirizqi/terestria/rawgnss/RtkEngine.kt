@@ -147,6 +147,36 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     fun loadOrbits(paths: List<String>) =
         worker.execute { RtkNative.loadOrbits(paths.toTypedArray()) }
 
+    @Volatile private var reprocessing = false
+
+    /** Kemajuan olah ulang 0..1. */
+    val reprocessProgress get() = if (reprocessing) RtkNative.reprocessProgress() / 1000.0 else 0.0
+
+    fun cancelReprocess() {
+        if (reprocessing) RtkNative.cancelReprocess(true)
+    }
+
+    /** Olah ulang rekaman di thread mesin. [done] dipanggil di main thread. */
+    fun reprocess(
+        obs: String, base: String, out: String, orbits: List<String>, elevationMaskDeg: Double,
+        done: (kotlin.Result<Map<String, Int>>) -> Unit,
+    ) {
+        worker.execute {
+            val r = runCatching {
+                check(!isRunning) { "Phone RTK is running" }
+                RtkNative.cancelReprocess(false)
+                reprocessing = true
+                RtkNative.loadOrbits(orbits.toTypedArray())
+                val n = IntArray(4)
+                val fail = RtkNative.reprocess(obs, base, out, elevationMaskDeg, n)
+                check(fail.isEmpty()) { fail }
+                mapOf("epochs" to n[0], "fix" to n[1], "float" to n[2], "dgps" to n[3])
+            }
+            reprocessing = false
+            main.post { done(r) }
+        }
+    }
+
     // Tick: jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap
     // laporkan status koreksi agar layar tidak terlihat macet.
     private val worker = RtkWorker(
@@ -179,6 +209,7 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
 
     fun start(c: Config) {
         stop()
+        cancelReprocess() // survei lebih penting daripada olah ulang
         config = c
         worker.start(c)
         c.seed?.let { (lat, lon) ->

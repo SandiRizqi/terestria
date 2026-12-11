@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,7 +9,21 @@ import 'package:geoform_app/screens/location/gnss_status_screen.dart';
 import 'package:geoform_app/screens/location/raw_gnss_recordings_screen.dart';
 import 'package:geoform_app/services/gps/gnss_status_model.dart';
 import 'package:geoform_app/services/gps/raw_gnss_recordings.dart';
+import 'package:geoform_app/services/gps/raw_gnss_reprocessor.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
+
+class _FakeReprocessor extends RawGnssReprocessor {
+  _FakeReprocessor() : super(loadRecords: (_, __) async => const []);
+  Completer<ReprocessResult> job = Completer();
+  @override
+  Future<double> progress() async => 0.4;
+  @override
+  Future<void> cancel() async {}
+  @override
+  Future<ReprocessResult> run(RawGnssSession session,
+          {String? basePath, int averageSeconds = 30}) =>
+      job.future;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -96,6 +111,41 @@ void main() {
     await t.tap(find.widgetWithText(FilledButton, 'Delete'));
     await settleIo(t, () => find.textContaining('No recordings yet').evaluate().isNotEmpty);
     expect(find.textContaining('No recordings yet'), findsOneWidget);
+  });
+
+  testWidgets('olah ulang: pilih sumber koreksi, alasan gagal, lalu hasil', (t) async {
+    use360(t);
+    seed('S20261208_100000', DateTime(2026, 12, 8, 10));
+    File('${docs.path}/rawgnss/S20261208_100000.rtcm3').writeAsStringSync('b');
+    final fake = _FakeReprocessor();
+    await t.runAsync(() async {
+      await t.pumpWidget(MaterialApp(
+          home: RawGnssRecordingsScreen(recordings: rec, reprocessor: fake)));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await t.pump();
+    expect(find.textContaining('Corrections recorded'), findsOneWidget);
+    await t.tap(find.byTooltip('Process again'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('records are not changed'), findsOneWidget);
+
+    await t.tap(find.text('Use recorded corrections'));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    fake.job.completeError(const RawGnssException('REPROCESS', 'The base file could not be read'));
+    await t.pumpAndSettle();
+    expect(find.text('The base file could not be read'), findsOneWidget);
+
+    fake.job = Completer();
+    await t.tap(find.text('Use recorded corrections'));
+    await t.pump();
+    fake.job.complete(const ReprocessResult(
+        epochs: 200, fix: 10, float: 150, dgps: 0, points: [], files: ['a.csv']));
+    await t.pumpAndSettle();
+    expect(find.text('160 positions from 200 epochs'), findsOneWidget);
+    expect(find.textContaining('Fix 5% · Float 75%'), findsOneWidget);
+    expect(find.text('Share result'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('bersihkan > 30 hari hanya menghapus sesi lama', (t) async {

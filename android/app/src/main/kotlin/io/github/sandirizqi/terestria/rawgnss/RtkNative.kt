@@ -16,6 +16,12 @@ object RtkNative {
     @JvmStatic external fun recordBase(path: String)
     /** Orbit dari berkas RINEX nav, pengisi satelit yang belum dikirim caster. */
     @JvmStatic external fun loadOrbits(paths: Array<String>): Int
+    /** Olah ulang rekaman; "" atau alasan gagal. [counts]: epoch, Fix, Float, DGPS. */
+    @JvmStatic external fun reprocess(
+        obs: String, base: String, out: String, elevationMaskDeg: Double, counts: IntArray): String
+    /** Aman dari thread mana pun selama [reprocess] berjalan. */
+    @JvmStatic external fun cancelReprocess(cancel: Boolean)
+    @JvmStatic external fun reprocessProgress(): Int
     @JvmStatic external fun close()
     @JvmStatic external fun poll()
 
