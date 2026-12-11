@@ -12,11 +12,20 @@
  */
 #include <jni.h>
 #include <pthread.h>
+#include <stdlib.h>
 #include <string.h>
 #include <math.h>
 #include "rtklib/rtklib.h"
+#include "nlos_screen.h"
 
 #define GGA_INTERVAL 10.0
+#ifndef FILTER_MAX_OFF
+#define FILTER_MAX_OFF 20.0      /* m, beda solusi RTK - DGNSS yang wajar */
+#endif
+#ifndef FILTER_OFF_EPOCHS
+#define FILTER_OFF_EPOCHS 5      /* epoch berturut-turut berbeda -> filter dimulai lagi */
+#endif
+#define FLOAT_HOLD 10.0          /* s, Float bertahan saat carrier phase sesaat < 4 */
 #define BASE_POS_WAIT 60.0       /* s menunggu posisi stasiun base yang baru */
 
 typedef struct {
@@ -41,7 +50,13 @@ typedef struct {
     double bps;
     gtime_t msgtime[400];       /* waktu terakhir tiap jenis pesan (indeks nmsg3) */
     uint32_t msgcount[400];
+    int reflected;              /* sinyal pantulan yang dibuang; -1 = tak dinilai */
+    double dgnss[3];            /* posisi DGNSS dari penyaring (ECEF) */
+    gtime_t dgnssTime;
+    int off;                    /* epoch berturut-turut solusi RTK jauh dari dgnss */
+    gtime_t floatTime;          /* terakhir kali solusi Float/Fix */
     char err[256];
+    const char *reason;         /* alasan mesin menolak solusi RTKLIB */
     char diag[256];             /* kenapa epoch terakhir (tidak) punya posisi */
 } engine_t;
 
@@ -68,13 +83,13 @@ static void set_phone_options(prcopt_t *o, double elmaskDeg) {
     o->maxout = 20;
     o->ionoopt = IONOOPT_BRDC;
     o->tropopt = TROPOPT_SAAS;
-    o->dynamics = 0;
+    o->dynamics = 1;                 /* tanpa ini posisi dimulai lagi tiap detik */
     o->refpos = POSOPT_RTCM;
     o->maxtdiff = 30.0;
     /* Pseudorange HP jauh lebih kasar dari receiver geodetik. */
-    o->eratio[0] = o->eratio[1] = o->eratio[2] = 300.0;
-    o->err[1] = 0.006;
-    o->err[2] = 0.006;
+    o->eratio[0] = o->eratio[1] = o->eratio[2] = 500.0;
+    o->err[1] = 0.01;
+    o->err[2] = 0.01;
     o->thresar[0] = 3.0;
 }
 
@@ -82,6 +97,24 @@ static int rtcm_type(int index) {
     if (index >= 1 && index <= 299) return index + 1000;
     if (index >= 300 && index <= 329) return index - 300 + 4070;
     return 0;
+}
+
+/*
+ * RTKLIB memasangkan satelit rover-base dengan menelusuri dua daftar yang
+ * harus urut nomor satelit; Android mengirim tanpa urutan. Tanpa ini hampir
+ * semua satelit tidak terpasang dan posisi tidak keluar.
+ */
+static int by_sat(const void *a, const void *b) {
+    return (int)((const obsd_t *)a)->sat - (int)((const obsd_t *)b)->sat;
+}
+
+/* Penyaring pantulan; posisi sebelumnya dipakai bila umurnya < 30 s. */
+static void screen_reflections(obsd_t *obs, int n, gtime_t t) {
+    E.reflected = -1;
+    if (E.nbase <= 0 || fabs(timediff(t, E.baseobs[0].time)) > E.opt.maxtdiff) return;
+    if (E.dgnssTime.time && fabs(timediff(t, E.dgnssTime)) > 30.0) memset(E.dgnss, 0, sizeof(E.dgnss));
+    E.reflected = nlos_screen(obs, n, E.baseobs, E.nbase, &E.rtcm.nav, E.rtk.rb, &E.opt, E.dgnss);
+    if (E.reflected >= 0) E.dgnssTime = t;
 }
 
 /* Buang semua ambiguitas & posisi filter, posisi base dipertahankan. */
@@ -118,6 +151,7 @@ static void base_message(int ret, double now) {
             E.baseobs[j] = E.rtcm.obs.data[j];
             E.baseobs[j].rcv = 2;
         }
+        qsort(E.baseobs, nb, sizeof(obsd_t), by_sat);
         E.nbase = nb;
     } else if (ret == 5 && norm(E.rtcm.sta.pos, 3) > 0.0) {
         int type = getbitu(E.rtcm.buff, 24, 12);
@@ -224,14 +258,57 @@ static void diagnose(const obsd_t *obs, int nu) {
         orbit++;
         for (j = 0; j < E.nbase; j++) if (E.baseobs[j].sat == obs[i].sat) { common++; break; }
     }
-    n = snprintf(E.diag, sizeof(E.diag), "sats %d, range %d, carrier %d, orbit %d, in base %d, base age %.1f s",
-                 nu, range, phase, orbit, common, age);
+    n = snprintf(E.diag, sizeof(E.diag), "sats %d, range %d, carrier %d, orbit %d, in base %d, reflected %d, base age %.1f s",
+                 nu, range, phase, orbit, common, E.reflected, age);
     if (E.rtk.sol.stat != SOLQ_NONE) return;
     /* baris terakhir errbuf = alasan gagal (tanpa jam di depannya) */
     for (p = msg; *p; p++) if (*p == '\n' && p[1]) last = p + 1;
     if ((p = strchr(last, ' '))) last = p + 1;
+    if (E.reason) last = (char *)E.reason;
     snprintf(E.diag + n, sizeof(E.diag) - n, "; %.120s", *last ? last : "no reason given");
     if ((p = strchr(E.diag, '\n'))) *p = 0;
+}
+
+/* Mulai filter dari posisi DGNSS yang sudah disaring. */
+static void seed_filter(void) {
+    int i, nx;
+    reset_filter();
+    nx = E.rtk.nx;
+    for (i = 0; i < 9; i++) {
+        E.rtk.x[i] = i < 3 ? E.dgnss[i] : 1e-6;
+        E.rtk.P[i + i * nx] = 100.0;
+    }
+}
+
+/*
+ * Solusi RTK hanya dipakai bila satelitnya cukup untuk mengenali pantulan dan
+ * hasilnya cocok dengan DGNSS yang disaring. Filter yang tersesat dimulai lagi.
+ */
+static void check_solution(gtime_t t) {
+    sol_t *sol = &E.rtk.sol;
+    double d[3];
+    int j;
+    if (sol->stat == SOLQ_NONE) return;
+    if (E.reflected < 0) {
+        sol->stat = SOLQ_NONE;
+        E.reason = "too few satellites in common with the base to check for reflections";
+        return;
+    }
+    for (j = 0; j < 3; j++) d[j] = sol->rr[j] - E.dgnss[j];
+    /* Satu epoch beda = DGNSS-nya yang meleset; beda terus = filternya. */
+    if (norm(d, 3) <= FILTER_MAX_OFF) {
+        E.off = 0;
+        for (j = 0; j < 3; j++) E.dgnss[j] = sol->rr[j];
+    } else if (++E.off >= FILTER_OFF_EPOCHS) {
+        E.off = 0;
+        seed_filter();
+        sol->stat = SOLQ_NONE;
+        E.reason = "filter restarted, it drifted away from the satellites";
+        return;
+    }
+    if (sol->stat == SOLQ_FIX || sol->stat == SOLQ_FLOAT) E.floatTime = t;
+    else if (sol->stat == SOLQ_DGPS && E.floatTime.time && timediff(t, E.floatTime) <= FLOAT_HOLD)
+        sol->stat = SOLQ_FLOAT;
 }
 
 /* ---- JNI: io.github.sandirizqi.terestria.rawgnss.RtkNative ---------------- */
@@ -368,6 +445,8 @@ JNIEXPORT jdoubleArray JNICALL JFN(processEpoch)(JNIEnv *env, jclass cls,
             obs[k].SNR[idx] = (float)S[i];
             obs[k].LLI[idx] = (uint8_t)lli[i];
         }
+        qsort(obs, nobs, sizeof(obsd_t), by_sat);
+        if (nobs > 0) screen_reflections(obs, nobs, t);
         /* base: epoch terbaru (umur dicek RTKLIB lewat maxtdiff) */
         for (j = 0; j < E.nbase && nobs < MAXOBS * 2; j++) obs[nobs++] = E.baseobs[j];
 
@@ -376,8 +455,11 @@ JNIEXPORT jdoubleArray JNICALL JFN(processEpoch)(JNIEnv *env, jclass cls,
             while (nu > 0 && obs[nu - 1].rcv == 2) nu--;
             E.rtk.neb = 0;
             E.rtk.errbuf[0] = 0;
+            E.reason = NULL;
+            if (E.reflected >= 0 && norm(E.rtk.x, 3) <= 0.0) seed_filter();
             rtkpos(&E.rtk, obs, nobs, &E.rtcm.nav);
             E.rtk.errbuf[E.rtk.neb < MAXERRMSG ? E.rtk.neb : MAXERRMSG - 1] = 0;
+            check_solution(t);
             diagnose(obs, nu);
             send_gga();
         }

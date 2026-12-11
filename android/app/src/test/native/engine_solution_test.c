@@ -76,7 +76,7 @@ static void send(int type, int sync, gtime_t t) {
     for (i = 0; i < TX.nbyte; i++) base_message(input_rtcm3(&E.rtcm, TX.buff[i]), (double)t.time);
 }
 
-enum { NORMAL, NO_RANGE };
+enum { NORMAL, NO_RANGE, REFLECTED, FEW };
 
 static void rover_epoch(JNIEnv *env, gtime_t t, const double *rr, double pl, int mode) {
     obsd_t o[MAXOBS];
@@ -84,16 +84,33 @@ static void rover_epoch(JNIEnv *env, gtime_t t, const double *rr, double pl, int
     double P[MAXOBS], L[MAXOBS], D[MAXOBS], S[MAXOBS], tow;
     int i, week, n = observe(t, rr, o, 5.0, pl, 10);
     arr_t a[8] = {{n, sys}, {n, prn}, {n, code}, {n, P}, {n, L}, {n, D}, {n, S}, {n, lli}};
+    if (mode == FEW) a[0].n = a[1].n = n = 5;
+    for (i = n - 1; i > 0; i--) { /* Android mengirim satelit tanpa urutan */
+        int k = rand() % (i + 1);
+        obsd_t tmp = o[i]; o[i] = o[k]; o[k] = tmp;
+    }
     for (i = 0; i < n; i++) {
         int p, s = satsys(o[i].sat, &p);
         sys[i] = s == SYS_GPS ? 'G' : s == SYS_GAL ? 'E' : 'C';
         prn[i] = p; code[i] = s == SYS_CMP ? "2I" : "1C"; lli[i] = 0; D[i] = NAN; S[i] = 40;
         P[i] = mode == NO_RANGE ? NAN : o[i].P[0];
         L[i] = o[i].L[0] ? o[i].L[0] : NAN;
+        /* sepertiga satelit tertutup gedung: hanya pantulannya yang terdengar */
+        if (mode == REFLECTED && o[i].sat % 3 == 0) { P[i] += 60 + o[i].sat * 37 % 300; S[i] = 28; }
     }
     tow = time2gpst(t, &week);
     JFN(processEpoch)(env, NULL, week, tow, (jcharArray)&a[0], (jintArray)&a[1], (jobjectArray)&a[2],
                       (jdoubleArray)&a[3], (jdoubleArray)&a[4], (jdoubleArray)&a[5], (jdoubleArray)&a[6], (jintArray)&a[7]);
+}
+
+/* Galat horizontal (m) hasil terakhir terhadap [rr]. */
+static double miss(const double *pr, const double *rr) {
+    double got[3] = {OUT[1] * D2R, OUT[2] * D2R, OUT[3]}, x[3], d[3], enu[3];
+    int i;
+    pos2ecef(got, x);
+    for (i = 0; i < 3; i++) d[i] = x[i] - rr[i];
+    ecef2enu(pr, d, enu);
+    return hypot(enu[0], enu[1]);
 }
 
 int main(void) {
@@ -101,7 +118,7 @@ int main(void) {
     const struct JNINativeInterface *pfn = &fn;
     JNIEnv *env = (JNIEnv *)&pfn;
     double pb[3] = {-6.1290 * D2R, 106.8120 * D2R, 21.6}, pr[3] = {-6.2288 * D2R, 106.8253 * D2R, 40}, rb[3], rr[3];
-    double got[3], x[3], d[3], enu[3], worst = 0;
+    double worst = 0;
     gtime_t t0 = utc2gpst(timeget()), t;
     int i, ep, sol = 0;
     t0.sec = 0;
@@ -141,14 +158,29 @@ int main(void) {
         rover_epoch(env, t, rr, 0.1, NORMAL);
         if (!OUT[0]) { printf("%s\n", E.diag); continue; }
         sol++;
-        got[0] = OUT[1] * D2R; got[1] = OUT[2] * D2R; got[2] = OUT[3];
-        pos2ecef(got, x);
-        for (i = 0; i < 3; i++) d[i] = x[i] - rr[i];
-        ecef2enu(pr, d, enu);
-        if (hypot(enu[0], enu[1]) > worst) worst = hypot(enu[0], enu[1]);
+        if (miss(pr, rr) > worst) worst = miss(pr, rr);
     }
     printf("%d/28 posisi, galat terbesar %.1f m; %s\n", sol, worst, E.diag);
     CHECK(sol == 28 && worst < 15, "carrier phase jarang: tetap ada posisi terkoreksi");
+
+    /* Mulai lagi di antara gedung: filter kosong, sepertiga satelit pantulan. */
+    reset_filter();
+    memset(E.dgnss, 0, sizeof(E.dgnss));
+    for (worst = sol = 0; ep < 60; ep++) {
+        t = timeadd(t0, ep);
+        TX.time = t;
+        TX.obs.n = observe(t, rb, TX.obs.data, 0.3, 1.0, 5);
+        send(1075, 1, t); send(1095, 1, t); send(1125, 0, t);
+        rover_epoch(env, t, rr, 0.4, REFLECTED);
+        if (!OUT[0]) { printf("%s\n", E.diag); continue; }
+        sol++;
+        if (miss(pr, rr) > worst) worst = miss(pr, rr);
+    }
+    printf("%d/30 posisi, galat terbesar %.1f m; %s\n", sol, worst, E.diag);
+    CHECK(sol == 30 && worst < 15, "di antara gedung: sinyal pantulan dibuang");
+    rover_epoch(env, t, rr, 1.0, FEW);
+    CHECK(OUT[0] == 0 && strstr(E.diag, "too few"), "satelit terlalu sedikit untuk diperiksa: tidak disebut terkoreksi");
+    printf("%s\n", E.diag);
     rover_epoch(env, t, rr, 1.0, NO_RANGE);
     CHECK(OUT[0] == 0 && strstr(E.diag, "range 0") && strchr(E.diag, ';'), "tanpa pseudorange: diagnosa menyebut range 0");
     printf("%s\n", E.diag);
