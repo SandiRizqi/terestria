@@ -30,7 +30,7 @@ class RinexObsWriter(private val body: Appendable) {
         val SIGNALS: Map<String, List<String>> = linkedMapOf(
             "GPS" to GPS_LIKE,
             "GLO" to listOf("1C"),
-            "GAL" to GPS_LIKE,
+            "GAL" to GPS_LIKE + "7Q",
             "BDS" to listOf("2I", "1P", "5P"),
             "QZS" to GPS_LIKE,
             "IRN" to listOf("5A"),
@@ -42,6 +42,7 @@ class RinexObsWriter(private val body: Appendable) {
         fun signalCode(sys: String, band: String): String? = when (sys to band) {
             "GPS" to "L1", "QZS" to "L1", "GAL" to "E1", "GLO" to "G1" -> "1C"
             "GPS" to "L5", "QZS" to "L5", "GAL" to "E5a" -> "5Q"
+            "GAL" to "E5b" -> "7Q"
             "BDS" to "B1I" -> "2I"
             "BDS" to "B1C" -> "1P"
             "BDS" to "B2a" -> "5P"

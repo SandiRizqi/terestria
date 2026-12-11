@@ -326,7 +326,7 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
 
 /** Pemetaan kode Android GNSS → kode teks yang dipakai Dart & RINEX. */
 object GnssCodes {
-    /** L5/E5a/B2a = 1176.45 MHz; L1/E1/B1C = 1575.42; B1I 1561.098; G1 ~1602. */
+    /** L5/E5a/B2a = 1176.45 MHz; E5b/B2b = 1207.14; L1/E1/B1C = 1575.42; B1I 1561.098; G1 ~1602. */
     fun isLowBand(hz: Double): Boolean = hz < 1.3e9
 
     /**
@@ -338,8 +338,10 @@ object GnssCodes {
         val low = isLowBand(f)
         return when (sys) {
             "GPS", "QZS", "SBS" -> if (low) "L5" else "L1"
-            "GAL" -> if (low) "E5a" else "E1"
+            "GAL" -> if (!low) "E1" else if (f > 1.19e9) "E5b" else "E5a"
             "BDS" -> when {
+                // Dicampur dengan B2a/E5a = jarak & fase dua sinyal saling menimpa.
+                low && f > 1.19e9 -> "B2b"
                 low -> "B2a"
                 f < 1570e6 -> "B1I"
                 else -> "B1C"
