@@ -206,6 +206,15 @@ int main(void) {
     }
     printf("%d/28 posisi, galat terbesar %.1f m; %s\n", sol, worst, E.diag);
     CHECK(sol == 28 && worst < 15, "carrier phase jarang: tetap ada posisi terkoreksi");
+    CHECK(OUT[0] != SOLQ_FIX && hypot(OUT[4], OUT[5]) >= 3.0 && OUT[6] >= 3.0,
+          "Float/DGPS: akurasi tidak pernah lebih baik dari galat khas HP");
+    {
+        double fix[16] = {SOLQ_FIX, 0, 0, 0, 0.01, 0.02, 0.03}, flt[16] = {SOLQ_FLOAT, 0, 0, 0, 0.5, 0.5, 4.0};
+        add_phone_error(fix); add_phone_error(flt);
+        CHECK(fix[4] == 0.01 && fix[5] == 0.02 && fix[6] == 0.03, "Fix: akurasi mesin apa adanya");
+        CHECK(fabs(hypot(flt[4], flt[5]) - sqrt(9.5)) < 1e-9 && fabs(flt[6] - 5.0) < 1e-9,
+              "Float: galat khas HP digabung, bukan menggantikan");
+    }
 
     /* Mulai lagi di antara gedung: filter kosong, sepertiga satelit pantulan. */
     reset_filter();

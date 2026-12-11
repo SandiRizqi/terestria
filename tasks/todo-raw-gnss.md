@@ -74,6 +74,15 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] V7: Peta pengambilan data bersih: Phone RTK hanya label di sebelah akurasi; saklar dan penjelasan di Location Provider (masukan user 2026-12-11)
 - [x] V8: DB tidak lagi tertutup saat beberapa bagian membukanya bersamaan (instal baru)
 
+## Fase 2d — Akurasi Phone RTK yang jujur (2026-12-11, disetujui user)
+Temuan: pada rekaman Xiaomi akurasi yang tampil < 1 m padahal galatnya ±3,3 m (0 % di dalam angkanya). User: posisi bergeser pelan 10–20 m saat akurasi < 1 m, kembali benar saat koreksi putus.
+- [x] A1: Akurasi Float/DGPS memuat galat HP yang tidak dilihat filter (≥ 3 m); Fix tetap
+- [ ] A2: Sinyal kembar (L1 C/A dan L1C) tidak saling menimpa
+- [ ] A3: GPS HP dipakai bila lebih akurat; batas beda posisi diperketat dari 15 m (← A1)
+- [ ] A4: Tracking Phone RTK tidak bolong selama GPS HP yang dipakai (← A3)
+- [ ] A5: Syarat mutu: bawaan Phone RTK "Any"; teks tidak lagi menjanjikan < 2 m dari Float (← A1)
+- [ ] **Menunggu user**: rekaman sesi yang bergeser 10–20 m, untuk mencari sumber fase yang melenceng. Setelan mesin (cek Doppler, batas fase, mulai ulang lebih cepat) sudah dicoba: tidak menolong.
+
 ### Ditunda (user 2026-12-11: "nanti saja", belum dikerjakan)
 - [ ] GPS HP foreground (`PhoneGpsService`) tetap meminta posisi 1 Hz setelah keluar dari peta
   - Bukti: A22, `dumpsys location` di menu utama, provider Phone GPS, Phone RTK sudah berhenti. Dinyalakan di `LocationServiceV2.initialize`; tidak ada yang mematikannya saat layar ditutup.

@@ -27,6 +27,14 @@
 #ifndef FILTER_OFF_EPOCHS
 #define FILTER_OFF_EPOCHS 5      /* epoch berturut-turut berbeda -> filter dimulai lagi */
 #endif
+/*
+ * m, galat Float/DGPS HP yang tidak dilihat filter. Filter menganggap gangguan
+ * pseudorange acak sehingga sd-nya mengecil bersama waktu (0,7 m setelah 3
+ * menit), padahal pantulan dan bias fase menetap. Terukur pada rekaman Xiaomi
+ * 14T Pro di antara gedung: galat tengah 3,1 m berapa pun sd-nya; dengan 3 m
+ * ini 61 % posisi ada di dalam akurasinya (sebelumnya 18 %).
+ */
+#define PHONE_ERROR 3.0
 #define FLOAT_HOLD 10.0          /* s, Float bertahan saat carrier phase sesaat < 4 */
 #define DAILY_EVERY 60.0         /* s antar pengisian orbit dari berkas harian */
 #define BASE_POS_WAIT 60.0       /* s menunggu posisi stasiun base yang baru */
@@ -396,6 +404,15 @@ static void check_solution(gtime_t t) {
         sol->stat = SOLQ_FLOAT;
 }
 
+/* Gabungkan PHONE_ERROR ke sd [out] (4 n, 5 e, 6 u). Fix memakai sd mesin. */
+static void add_phone_error(double *out) {
+    const double h = PHONE_ERROR * PHONE_ERROR / 2.0; /* dibagi utara dan timur */
+    if (out[0] == SOLQ_NONE || out[0] == SOLQ_FIX) return;
+    out[4] = sqrt(out[4] * out[4] + h);
+    out[5] = sqrt(out[5] * out[5] + h);
+    out[6] = sqrt(out[6] * out[6] + 2.0 * h);
+}
+
 /*
  * Satu epoch rover ([nobs] satelit, belum urut; larik muat MAXOBS * 2) terhadap
  * base yang tersimpan. [out] = double[16], lihat processEpoch.
@@ -444,6 +461,7 @@ static void solve_epoch(obsd_t *obs, int nobs, gtime_t t, double *out) {
         out[4] = Q[4] > 0 ? sqrt(Q[4]) : 0; /* n */
         out[5] = Q[0] > 0 ? sqrt(Q[0]) : 0; /* e */
         out[6] = Q[8] > 0 ? sqrt(Q[8]) : 0; /* u */
+        add_phone_error(out);
         out[7] = E.rtk.sol.ns;
         out[8] = E.rtk.sol.age;
         out[9] = E.rtk.sol.ratio;
