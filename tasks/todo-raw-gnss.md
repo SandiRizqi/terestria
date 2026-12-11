@@ -63,3 +63,11 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] N5: Peringatan saat masih menyala tanpa dipakai (tidak mati otomatis); tombol notifikasi benar-benar mematikan (← N4)
 - [x] N6: Status "Force full GNSS" selalu terlihat, dengan cara mematikannya
 - [ ] **Checkpoint 2** (User, HP nyata): baterai On vs Off 30 menit; peringatan; tracking layar mati
+
+### Perbaikan review N1–N6 (2026-12-11, disetujui user: semua temuan + optional)
+- [x] V1: Akun lama utuh bila penyimpanan gagal; Sign in memakai password yang diketik untuk daftar mountpoint; pesan error lama hilang setelah diterima
+- [ ] V2: Phone RTK tidak menyala tanpa akun; saklar punya Try again; uji `setPhoneRtkOn` / `ntripAccountChanged`
+- [ ] V3: App ditutup (Back di Android ≤ 11) dan tombol notifikasi menghentikan mesin langsung di native
+- [ ] V4: Akun NTRIP dihapus di langkah reset sendiri saat logout
+- [ ] V5: Semua aksi yang menghentikan mesin bertanya dulu saat tracking
+- [ ] V6: Folder sementara base `.gz` dihapus

@@ -36,7 +36,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  *   remindStillOn() — notifikasi bahwa Phone RTK masih menyala
  *   → Dart: turnOffRequested() — tombol "Turn off" di notifikasi
  *   secureWrite({name, value}) / secureRead({name}) / secureDelete({name})
- *     / secureDeleteAll({name: awalan}) — rahasia kecil terenkripsi Keystore (SecureStore)
+ *     / secureDeleteAll({name: awalan, except}) — rahasia kecil terenkripsi Keystore (SecureStore)
  *   developerSettings() → {api, developerOptions, forceFullGnss?} — forceFullGnss
  *     tidak ada bila HP menolak app membacanya
  *   openSettings({screen: 'developer' | 'about'}) → true bila layar terbuka
@@ -177,7 +177,7 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                         }
                         "secureRead" -> result.success(mapOf("value" to secure.read(name)))
                         "secureDeleteAll" -> {
-                            secure.deleteAll(name)
+                            secure.deleteAll(name, call.argument<String>("except"))
                             result.success(mapOf("ok" to true))
                         }
                         else -> {

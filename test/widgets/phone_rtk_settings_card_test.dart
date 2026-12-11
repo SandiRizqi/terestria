@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
@@ -16,8 +19,18 @@ class MemorySecrets implements SecretStore {
   @override
   Future<void> write(String name, String value) async => map[name] = value;
   @override
-  Future<void> deleteAll(String prefix) async =>
-      map.removeWhere((k, _) => k.startsWith(prefix));
+  Future<void> deleteAll(String prefix, {String? except}) async =>
+      map.removeWhere((k, _) => k.startsWith(prefix) && k != except);
+}
+
+class _NoTableStore extends NtripCasterStore {
+  _NoTableStore(SecretStore s) : super(secrets: s);
+  @override
+  Future<CachedSourcetable> refreshSourcetable(NtripCasterProfile p,
+          {Duration timeout = const Duration(seconds: 15),
+          DateTime? now,
+          String? typedPassword}) async =>
+      throw const NtripException('timeout', 'daftar gagal');
 }
 
 RawGnssCheck checkWith({required bool carrier}) {
@@ -181,6 +194,69 @@ void main() {
       await tap(t, 'Check again');
       expect(used.last, 'surveyor/s3cret@Nearest-rtcm3');
       expect(find.text('Authenticated'), findsOneWidget);
+    });
+
+    group('caster yang daftar mountpoint-nya butuh login', () {
+      late ServerSocket server;
+      late List<String> logins;
+
+      Future<void> startCaster(WidgetTester t) async {
+        logins = [];
+        await t.runAsync(() async {
+          server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+          server.listen((c) => c.listen((b) async {
+                final m = RegExp('Basic (.*)\r').firstMatch(latin1.decode(b));
+                final login = utf8.decode(base64Decode(m?[1] ?? ''));
+                logins.add(login);
+                c.write(login == 'u:pw'
+                    ? 'SOURCETABLE 200 OK\r\nSTR;BASE1;J;RTCM 3.2;1077(1);2;GPS;N;IDN;'
+                        '-0.5;117.1;0;0;T;none;B;N;5000;\r\nENDSOURCETABLE\r\n'
+                    : 'HTTP/1.0 401 Unauthorized\r\n\r\n');
+                await c.flush();
+                await c.close();
+              }));
+        });
+      }
+
+      Future<void> signIn(WidgetTester t, String pw) async {
+        await t.enterText(find.byKey(const Key('ntripHost')), '127.0.0.1');
+        await t.enterText(find.byKey(const Key('ntripPort')), '${server.port}');
+        await type(t, 'u', pw);
+        await tap(t, 'Sign in');
+        await settle(t);
+      }
+
+      testWidgets('memakai password yang sedang diketik', (t) async {
+        await startCaster(t);
+        await open(t);
+        await signIn(t, 'pw');
+        expect(logins, ['u:pw']);
+        expect(used, ['u/pw@BASE1']);
+        expect(find.text('Authenticated'), findsOneWidget);
+        await t.runAsync(server.close);
+      });
+
+      testWidgets('password salah: ditolak, tidak bisa dipaksa', (t) async {
+        await startCaster(t);
+        await open(t);
+        await signIn(t, 'salah');
+        expect(used, isEmpty);
+        expect(find.textContaining('rejected the user name'), findsOneWidget);
+        expect(find.text('Save without checking'), findsNothing);
+        expect(secrets.map, isEmpty);
+        await t.runAsync(server.close);
+      });
+    });
+
+    testWidgets('daftar mountpoint gagal tetapi akun diterima: tanpa pesan error',
+        (t) async {
+      SharedPreferences.setMockInitialValues({});
+      store = _NoTableStore(secrets);
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      await tap(t, 'Sign in');
+      expect(find.text('Authenticated'), findsOneWidget);
+      expect(find.text('daftar gagal'), findsNothing);
     });
 
     testWidgets('ganti akun: yang lama bertahan sampai yang baru diterima',

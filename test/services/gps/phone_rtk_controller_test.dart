@@ -25,8 +25,8 @@ class MemorySecrets implements SecretStore {
   @override
   Future<void> write(String name, String value) async => map[name] = value;
   @override
-  Future<void> deleteAll(String prefix) async =>
-      map.removeWhere((k, _) => k.startsWith(prefix));
+  Future<void> deleteAll(String prefix, {String? except}) async =>
+      map.removeWhere((k, _) => k.startsWith(prefix) && k != except);
 }
 
 RtkSolution sol(int q, {double lat = -6.2, double lon = 106.8, double sd = 0.01}) =>
@@ -56,7 +56,7 @@ class _OfflineStore extends NtripCasterStore {
   _OfflineStore(NtripCasterStore s) : super(secrets: s.secrets);
   @override
   Future<CachedSourcetable> refreshSourcetable(NtripCasterProfile p,
-          {Duration timeout = const Duration(seconds: 15), DateTime? now}) async =>
+          {Duration timeout = const Duration(seconds: 15), DateTime? now, String? typedPassword}) async =>
       throw const NtripException('network', 'offline');
 }
 
@@ -66,7 +66,7 @@ class _SlowStore extends NtripCasterStore {
   final gate = Completer<void>();
   @override
   Future<CachedSourcetable> refreshSourcetable(NtripCasterProfile p,
-      {Duration timeout = const Duration(seconds: 15), DateTime? now}) async {
+      {Duration timeout = const Duration(seconds: 15), DateTime? now, String? typedPassword}) async {
     await gate.future;
     return CachedSourcetable(p.host, p.port, DateTime.now(),
         const [NtripCasterProfile.inacorsNearest]);

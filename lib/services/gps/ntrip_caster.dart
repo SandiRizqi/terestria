@@ -88,8 +88,8 @@ abstract class SecretStore {
   Future<String?> read(String name);
   Future<void> delete(String name);
 
-  /// Hapus semua yang namanya berawalan [prefix].
-  Future<void> deleteAll(String prefix);
+  /// Hapus semua yang namanya berawalan [prefix], kecuali [except].
+  Future<void> deleteAll(String prefix, {String? except});
 }
 
 /// Android Keystore lewat channel raw_gnss (SecureStore.kt).
@@ -109,9 +109,10 @@ class KeystoreSecretStore implements SecretStore {
   Future<void> delete(String name) => service.invokeMap('secureDelete', {'name': name});
 
   @override
-  Future<void> deleteAll(String prefix) async {
+  Future<void> deleteAll(String prefix, {String? except}) async {
     if (!service.isSupportedPlatform) return;
-    await service.invokeMap('secureDeleteAll', {'name': prefix});
+    await service.invokeMap(
+        'secureDeleteAll', {'name': prefix, 'except': except});
   }
 }
 
@@ -230,8 +231,12 @@ class NtripCasterStore {
       _ => null,
     };
     if (accepted == false || (accepted == null && !evenUnverified)) return false;
-    await secrets.deleteAll(NtripCasterProfile.secretPrefix);
-    await saveProfile(p, password: password);
+    // Keystore bisa gagal: password baru ditulis dulu, yang lama dihapus
+    // paling akhir, jadi akun lama tetap bisa dipakai.
+    await secrets.write(p.secretName, password);
+    await saveProfile(p);
+    await secrets.deleteAll(NtripCasterProfile.secretPrefix,
+        except: p.secretName);
     await markAccount(
         p,
         accepted == true
@@ -288,13 +293,15 @@ class NtripCasterStore {
     }
   }
 
-  /// Ambil sourcetable dari caster dan simpan ke cache.
+  /// Ambil sourcetable dari caster dan simpan ke cache. [typedPassword]:
+  /// password akun yang belum disimpan (sebagian caster meminta login).
   Future<CachedSourcetable> refreshSourcetable(
     NtripCasterProfile p, {
     Duration timeout = const Duration(seconds: 15),
     DateTime? now,
+    String? typedPassword,
   }) async {
-    final pw = await password(p) ?? '';
+    final pw = typedPassword ?? await password(p) ?? '';
     final body = await fetchSourcetable(p.host, p.port, p.user, pw, timeout: timeout);
     final parsed = parseSourcetable(body);
     if (parsed.unauthorized) {

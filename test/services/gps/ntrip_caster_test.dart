@@ -8,7 +8,7 @@ import 'package:geoform_app/services/gps/ntrip_sourcetable.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MemorySecrets implements SecretStore {
-  final map = <String, String>{};
+  final Map<String, String> map = {};
   @override
   Future<void> delete(String name) async => map.remove(name);
   @override
@@ -16,13 +16,24 @@ class MemorySecrets implements SecretStore {
   @override
   Future<void> write(String name, String value) async => map[name] = value;
   @override
-  Future<void> deleteAll(String prefix) async =>
-      map.removeWhere((k, _) => k.startsWith(prefix));
+  Future<void> deleteAll(String prefix, {String? except}) async =>
+      map.removeWhere((k, _) => k.startsWith(prefix) && k != except);
 }
 
 const table = 'SOURCETABLE 200 OK\r\n'
     'STR;CJKT;Jakarta;RTCM 3.2;1077(1);2;GPS;InaCORS;IDN;-6.20;106.85;0;0;T;none;B;N;5000;\r\n'
     'ENDSOURCETABLE\r\n';
+
+/// Keystore yang menolak menulis.
+class _ReadOnlySecrets extends MemorySecrets {
+  _ReadOnlySecrets(this.inner);
+  final MemorySecrets inner;
+  @override
+  Map<String, String> get map => inner.map;
+  @override
+  Future<void> write(String name, String value) async =>
+      throw StateError('keystore');
+}
 
 /// Caster palsu lokal: catat request, balas [reply].
 Future<(ServerSocket, Future<String>)> fakeCaster(String reply) async {
@@ -124,6 +135,16 @@ void main() {
         expect(await store.password(old), 'pw-lama');
         expect((await store.account()).state, NtripAccountState.verified);
       }
+    });
+
+    test('penyimpanan password gagal → akun lama utuh', () async {
+      final broken = NtripCasterStore(secrets: _ReadOnlySecrets(secrets));
+      await expectLater(
+          broken.signIn(next, 'pw-baru', NtripProbeOutcome.ok, now: now),
+          throwsStateError);
+      expect((await store.loadProfile()).user, 'lama');
+      expect(await store.password(old), 'pw-lama');
+      expect((await store.account()).state, NtripAccountState.verified);
     });
 
     test('tetap disimpan tanpa bukti bila diminta; yang ditolak tidak pernah',

@@ -152,7 +152,9 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     // Daftar milik caster lain tidak berlaku untuk akun ini.
     if (_table.isEmpty || _tableHost != _hostOf(p)) {
       _table = const [];
-      await _refresh();
+      if (await _refresh() == 'unauthorized') {
+        return NtripProbeOutcome.unauthorized;
+      }
     }
     final pos = widget.position;
     final table = _table.isEmpty && p.isInacors
@@ -229,6 +231,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
         _account = account;
         _switchingAccount = false;
         _showPassword = false;
+        _error = null; // mis. daftar mountpoint gagal, akunnya diterima
       });
     }
     await widget.onAccountChanged?.call(true);
@@ -248,7 +251,12 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
         if (state == null) return;
         await widget.store.markAccount(p, state);
         final account = await widget.store.account();
-        if (mounted) setState(() => _account = account);
+        if (mounted) {
+          setState(() {
+            _account = account;
+            if (state == NtripAccountState.verified) _error = null;
+          });
+        }
       });
 
   void _startSwitch() => setState(() {
@@ -308,14 +316,17 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     await widget.onAccountChanged?.call(false);
   }
 
-  Future<void> _refresh() async {
+  /// Kode [NtripException] bila gagal; null = berhasil atau gagal lain.
+  Future<String?> _refresh() async {
     setState(() {
       _refreshing = true;
       _error = null;
     });
     try {
       final p = _profile();
-      final t = await widget.store.refreshSourcetable(p);
+      final typed = _showForm ? _password.text : '';
+      final t = await widget.store.refreshSourcetable(p,
+          typedPassword: typed.isEmpty ? null : typed);
       if (mounted) {
         setState(() {
           _table = t.mountpoints;
@@ -325,11 +336,13 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
       }
     } on NtripException catch (e) {
       if (mounted) setState(() => _error = e.message);
+      return e.code;
     } catch (e) {
       if (mounted) setState(() => _error = 'Could not read mountpoints: $e');
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
+    return null;
   }
 
   Future<void> _runCheck() async {

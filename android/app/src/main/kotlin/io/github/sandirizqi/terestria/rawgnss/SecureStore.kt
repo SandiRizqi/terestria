@@ -65,7 +65,9 @@ class SecureStore(context: Context) {
         prefs.edit().remove(name).apply()
     }
 
-    fun deleteAll(prefix: String) {
-        prefs.edit().apply { prefs.all.keys.filter { it.startsWith(prefix) }.forEach(::remove) }.apply()
+    fun deleteAll(prefix: String, except: String?) {
+        prefs.edit().apply {
+            prefs.all.keys.filter { it.startsWith(prefix) && it != except }.forEach(::remove)
+        }.apply()
     }
 }
