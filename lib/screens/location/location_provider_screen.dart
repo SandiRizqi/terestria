@@ -394,6 +394,11 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     // Phone RTK: HP tanpa raw GNSS / carrier phase ditolak dengan alasan.
     if (_selectedProvider == LocationProvider.rawGnss) {
       final card = _phoneRtkKey.currentState;
+      if (card?.hasPendingAccount == true) {
+        _showError('Tap "Sign in" to check the NTRIP account first, or clear '
+            'the password field.');
+        return;
+      }
       // lastCheck dinilai ulang dengan minimum satelit di GPS settings.
       var check = RawGnssService.instance.lastCheck ?? card?.check;
       if (check == null) {
@@ -814,6 +819,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                     initialCheck: RawGnssService.instance.lastCheck,
                     position: _roughPosition,
                     probe: _probeWithRtkPaused,
+                    onAccountChanged: (signedIn) => _locationService
+                        .ntripAccountChanged(signedIn: signedIn),
                   ),
                 ],
                 // Satelit, sinyal & kemampuan HP (Phone RTK, SPEC.md §3.1b)

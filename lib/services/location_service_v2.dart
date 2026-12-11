@@ -591,6 +591,17 @@ Future<bool> initialize({bool requestBackground = true}) async {
     logDebug('📍 Provider set to: ${provider.name}, Quality: ${requiredFixQuality.name}');
   }
   
+  /// Akun NTRIP diganti atau keluar saat Phone RTK jalan: mesin masih memakai
+  /// akun lama. Tanpa akun tidak ada koreksi, jadi mesin berhenti.
+  Future<void> ntripAccountChanged({required bool signedIn}) async {
+    if (_currentProvider != LocationProvider.rawGnss) return;
+    final wasRunning = phoneRtk.isRunning;
+    if (!signedIn) return phoneRtk.stop();
+    if (wasRunning && !await phoneRtk.configChanged()) return;
+    await phoneRtk.stop();
+    unawaited(_startPhoneRtk());
+  }
+
   Future<void> loadLocationSettings() async {
     try {
       final prefs = await SharedPreferences.getInstance();

@@ -84,66 +84,151 @@ void main() {
     expect(find.text('Not enough satellites to check'), findsOneWidget);
   });
 
-  testWidgets('save: password ke SecretStore, field dikosongkan', (t) async {
-    final secrets = MemorySecrets();
-    final store = NtripCasterStore(secrets: secrets);
+  group('akun NTRIP', () {
+    late MemorySecrets secrets;
+    late NtripCasterStore store;
+    late NtripProbeOutcome outcome;
+    late List<String> used;
+    late List<bool> changes;
     final key = GlobalKey<PhoneRtkSettingsCardState>();
-    await t.pumpWidget(host(PhoneRtkSettingsCard(
-      key: key,
-      store: store,
-      onCheck: () async => checkWith(carrier: true),
-    )));
-    await settle(t);
-    await t.enterText(find.byKey(const Key('ntripUser')), 'surveyor');
-    await t.enterText(find.byKey(const Key('ntripPassword')), 's3cret');
-    await t.runAsync(() => key.currentState!.save());
-    await settle(t);
-
-    final p = await t.runAsync(() => store.loadProfile());
-    expect(p!.user, 'surveyor');
-    expect(secrets.map.values, contains('s3cret'));
-    final prefs = await t.runAsync(SharedPreferences.getInstance);
-    expect(prefs!.getKeys().map((k) => '${prefs.get(k)}').join(),
-        isNot(contains('s3cret')));
-    expect(find.text('Saved — leave empty to keep'), findsOneWidget);
-  });
-
-  testWidgets('save and test: menguji password yang baru diketik', (t) async {
-    final secrets = MemorySecrets();
-    final used = <String>[];
-    SharedPreferences.setMockInitialValues({
-      'phone_rtk.sourcetable': '{"host":"nrtk.big.go.id","port":2001,'
-          '"fetchedAt":"2026-12-11T00:00:00","lines":["STR;Nearest-rtcm3;N;RTCM 3;;2;GPS;;;-2.53;112.94;1;0;x"]}'
+    setUp(() {
+      secrets = MemorySecrets();
+      store = NtripCasterStore(secrets: secrets);
+      outcome = NtripProbeOutcome.ok;
+      used = [];
+      changes = [];
+      SharedPreferences.setMockInitialValues({
+        'phone_rtk.sourcetable': '{"host":"nrtk.big.go.id","port":2001,'
+            '"fetchedAt":"2026-12-11T00:00:00","lines":["STR;Nearest-rtcm3;N;RTCM 3;;2;GPS;;;-2.53;112.94;1;0;x"]}'
+      });
     });
-    var outcome = NtripProbeOutcome.unauthorized;
-    await t.pumpWidget(host(PhoneRtkSettingsCard(
-      store: NtripCasterStore(secrets: secrets),
-      onCheck: () async => checkWith(carrier: true),
-      position: (lat: -0.5, lon: 117.15),
-      probe: ({required host, required port, required user, required password,
-          required mountpoint, required lat, required lon}) async {
-        used.add('$user/$password@$mountpoint');
-        return NtripProbeResult(outcome, messages: const {1005: 1, 1077: 1, 1019: 1});
-      },
-    )));
-    await settle(t);
-    await t.enterText(find.byKey(const Key('ntripUser')), 'surveyor');
-    await t.enterText(find.byKey(const Key('ntripPassword')), 'baru#1');
-    Future<void> tapTest() async {
-      await t.ensureVisible(find.text('Save and test connection'));
-      await t.tap(find.text('Save and test connection'));
+
+    Future<void> open(WidgetTester t) async {
+      t.view.physicalSize = const Size(360, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(host(PhoneRtkSettingsCard(
+        key: key,
+        store: store,
+        onCheck: () async => checkWith(carrier: true),
+        position: (lat: -0.5, lon: 117.15),
+        onAccountChanged: (signedIn) async => changes.add(signedIn),
+        probe: ({required host, required port, required user, required password,
+            required mountpoint, required lat, required lon}) async {
+          used.add('$user/$password@$mountpoint');
+          return NtripProbeResult(outcome, messages: const {1005: 1, 1077: 1, 1019: 1});
+        },
+      )));
       await settle(t);
     }
 
-    await tapTest();
-    expect(used, ['surveyor/baru#1@Nearest-rtcm3']);
-    expect(find.textContaining('rejected the user name'), findsOneWidget);
+    Future<void> tap(WidgetTester t, String label) async {
+      await t.ensureVisible(find.text(label).last);
+      await t.tap(find.text(label).last);
+      await settle(t);
+    }
 
-    // Password tersimpan dipakai lagi walau kolomnya kosong.
-    outcome = NtripProbeOutcome.ok;
-    await tapTest();
-    expect(used.last, 'surveyor/baru#1@Nearest-rtcm3');
-    expect(find.textContaining('Corrections are arriving'), findsOneWidget);
-    expect(find.text('Saved — leave empty to keep'), findsOneWidget);
+    Future<void> type(WidgetTester t, String user, String pw) async {
+      await t.enterText(find.byKey(const Key('ntripUser')), user);
+      await t.enterText(find.byKey(const Key('ntripPassword')), pw);
+    }
+
+    testWidgets('masuk: diuji, disimpan, lalu tampil sebagai Authenticated',
+        (t) async {
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      expect(key.currentState!.hasPendingAccount, isTrue);
+      await tap(t, 'Sign in');
+      expect(used, ['surveyor/s3cret@Nearest-rtcm3']);
+      expect(find.text('surveyor'), findsOneWidget);
+      expect(find.text('Authenticated'), findsOneWidget);
+      expect(find.byKey(const Key('ntripPassword')), findsNothing);
+      expect(find.textContaining('s3cret'), findsNothing);
+      expect(key.currentState!.hasPendingAccount, isFalse);
+      expect(secrets.map.values, ['s3cret']);
+      expect(changes, [true]);
+
+      // Tetap masuk setelah layar dibuka lagi.
+      await t.pumpWidget(const SizedBox());
+      await open(t);
+      expect(find.text('Authenticated'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('ditolak: tidak disimpan, tidak bisa dipaksa', (t) async {
+      outcome = NtripProbeOutcome.unauthorized;
+      await open(t);
+      await type(t, 'surveyor', 'salah');
+      await tap(t, 'Sign in');
+      expect(find.textContaining('rejected the user name'), findsOneWidget);
+      expect(find.text('Save without checking'), findsNothing);
+      expect(secrets.map, isEmpty);
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('tanpa internet: boleh disimpan, Not verified; lalu terbukti',
+        (t) async {
+      outcome = NtripProbeOutcome.unreachable;
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      await tap(t, 'Sign in');
+      expect(secrets.map, isEmpty);
+      await tap(t, 'Save without checking');
+      expect(find.text('Not verified'), findsOneWidget);
+      expect(secrets.map.values, ['s3cret']);
+
+      outcome = NtripProbeOutcome.ok;
+      await tap(t, 'Check again');
+      expect(used.last, 'surveyor/s3cret@Nearest-rtcm3');
+      expect(find.text('Authenticated'), findsOneWidget);
+    });
+
+    testWidgets('ganti akun: yang lama bertahan sampai yang baru diterima',
+        (t) async {
+      await open(t);
+      await type(t, 'lama', 'a');
+      await tap(t, 'Sign in');
+      await tap(t, 'Switch account');
+      outcome = NtripProbeOutcome.unauthorized;
+      await type(t, 'baru', 'b');
+      await tap(t, 'Sign in');
+      expect(secrets.map.values, ['a']);
+      await tap(t, 'Keep using lama');
+      expect(find.text('lama'), findsOneWidget);
+      expect(find.text('Authenticated'), findsOneWidget);
+
+      await tap(t, 'Switch account');
+      outcome = NtripProbeOutcome.ok;
+      await type(t, 'baru', 'b');
+      await tap(t, 'Sign in');
+      expect(find.text('baru'), findsOneWidget);
+      expect(secrets.map.values, ['b']);
+    });
+
+    testWidgets('keluar: ditanya dulu, lalu akun dan password hilang',
+        (t) async {
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      await tap(t, 'Sign in');
+      await tap(t, 'Sign out');
+      await tap(t, 'Cancel');
+      expect(secrets.map, isNotEmpty);
+      await tap(t, 'Sign out');
+      await tap(t, 'Sign out');
+      expect(secrets.map, isEmpty);
+      expect(changes, [true, false]);
+      expect(find.byKey(const Key('ntripPassword')), findsOneWidget);
+      expect((await t.runAsync(store.loadProfile))!.hasUser, isFalse);
+    });
+
+    testWidgets('save() menyimpan mountpoint tanpa menyentuh akun', (t) async {
+      await open(t);
+      await type(t, 'surveyor', 's3cret');
+      await tap(t, 'Sign in');
+      await t.runAsync(() => key.currentState!.save());
+      expect(secrets.map.values, ['s3cret']);
+      final a = await t.runAsync(store.account);
+      expect(a!.state, NtripAccountState.verified);
+    });
   });
 }

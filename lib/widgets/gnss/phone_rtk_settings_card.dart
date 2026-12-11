@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
 import '../common/template_parts.dart';
 import 'force_full_gnss_card.dart';
+import 'ntrip_account_card.dart';
 import 'phone_rtk_steps.dart';
 
 typedef NtripProbe = Future<NtripProbeResult> Function({
@@ -36,6 +37,10 @@ class PhoneRtkSettingsCard extends StatefulWidget {
   /// Uji aliran koreksi; default [probeMountpoint].
   final NtripProbe probe;
 
+  /// Akun berganti atau keluar ([signedIn] false): mesin yang sedang jalan
+  /// masih memakai akun lama.
+  final Future<void> Function(bool signedIn)? onAccountChanged;
+
   const PhoneRtkSettingsCard({
     super.key,
     required this.store,
@@ -43,6 +48,7 @@ class PhoneRtkSettingsCard extends StatefulWidget {
     this.initialCheck,
     this.position,
     this.probe = probeMountpoint,
+    this.onAccountChanged,
   });
 
   @override
@@ -54,11 +60,22 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
   final _port = TextEditingController();
   final _user = TextEditingController();
   final _password = TextEditingController();
-  bool _hasSavedPassword = false;
+  NtripCasterProfile _saved = const NtripCasterProfile();
+  NtripAccount _account = const NtripAccount(NtripAccountState.none);
+
+  /// Form terbuka untuk ganti akun; akun lama tetap dipakai sampai yang baru
+  /// diterima.
+  bool _switchingAccount = false;
+
+  /// Hasil uji terakhir tidak membuktikan akunnya salah (mis. tanpa internet).
+  NtripProbeOutcome? _unproven;
   bool _showPassword = false;
   String? _locked;
   List<NtripMountpoint> _table = const [];
   DateTime? _tableAt;
+  String? _tableHost;
+
+  static String _hostOf(NtripCasterProfile p) => '${p.host}:${p.port}';
   bool _loading = true;
   bool _refreshing = false;
   bool _checking = false;
@@ -68,6 +85,12 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
   RawGnssCheck? _check;
 
   RawGnssCheck? get check => _check;
+
+  bool get _signedIn => _account.state != NtripAccountState.none;
+  bool get _showForm => !_signedIn || _switchingAccount;
+
+  /// Password sudah diketik tetapi belum Sign in.
+  bool get hasPendingAccount => _showForm && _password.text.isNotEmpty;
 
   @override
   void initState() {
@@ -79,6 +102,10 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
   Future<void> _load() async {
     final p = await widget.store.loadProfile();
     final pw = await widget.store.password(p).catchError((_) => null);
+    final hasAccount = p.hasUser && pw != null && pw.isNotEmpty;
+    final account = hasAccount
+        ? await widget.store.account()
+        : const NtripAccount(NtripAccountState.none);
     final cached = await widget.store.cachedSourcetable();
     if (!mounted) return;
     setState(() {
@@ -86,74 +113,199 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
       _port.text = '${p.port}';
       _user.text = p.user;
       _locked = p.lockedMountpoint;
-      _hasSavedPassword = pw != null && pw.isNotEmpty;
+      _saved = p;
+      _account = account;
       if (cached != null && cached.isFor(p)) {
         _table = cached.mountpoints;
+        _tableHost = _hostOf(p);
         _tableAt = cached.fetchedAt;
       }
       _loading = false;
     });
   }
 
-  NtripCasterProfile _profile() => NtripCasterProfile(
-        host: _host.text.trim().isEmpty ? NtripCasterProfile.defaultHost : _host.text.trim(),
-        port: int.tryParse(_port.text) ?? NtripCasterProfile.defaultPort,
-        user: _user.text.trim(),
-        lockedMountpoint: _locked,
-      );
+  NtripCasterProfile _profile() => _showForm
+      ? NtripCasterProfile(
+          host: _host.text.trim().isEmpty
+              ? NtripCasterProfile.defaultHost
+              : _host.text.trim(),
+          port: int.tryParse(_port.text) ?? NtripCasterProfile.defaultPort,
+          user: _user.text.trim(),
+          lockedMountpoint: _locked,
+        )
+      : _saved.copyWith(lockedMountpoint: _locked, clearLock: _locked == null);
 
-  /// Simpan profil (+ password bila diisi). Dipanggil juga oleh tombol Save
-  /// layar induk. Tidak butuh internet; pemeriksaan akun ada di [_saveAndTest].
+  /// Simpan mountpoint (dan caster bila belum ada akun). Dipanggil tombol Save
+  /// layar induk; tidak butuh internet. Akun hanya disimpan lewat Sign in.
   Future<void> save() async {
-    final profile = _profile();
-    final pw = _password.text;
-    await widget.store.saveProfile(profile, password: pw.isEmpty ? null : pw);
-    _password.clear();
-    final saved = await widget.store.password(profile);
-    if (mounted) {
-      setState(() => _hasSavedPassword = saved != null && saved.isNotEmpty);
-    }
+    final base = _signedIn ? _saved : _profile().copyWith(user: '');
+    final profile =
+        base.copyWith(lockedMountpoint: _locked, clearLock: _locked == null);
+    await widget.store.saveProfile(profile);
+    if (mounted) setState(() => _saved = profile);
   }
 
-  /// Simpan lalu minta koreksi sungguhan dari mountpoint. Sourcetable saja
-  /// tidak membuktikan akun benar (InaCORS memberikannya tanpa login).
-  Future<void> _saveAndTest() async {
+  /// Minta koreksi sungguhan dari mountpoint. Sourcetable saja tidak
+  /// membuktikan akun benar (InaCORS memberikannya tanpa login). null = gagal
+  /// sebelum sempat diuji ([_error] berisi sebabnya).
+  Future<NtripProbeOutcome?> _probe(NtripCasterProfile p, String pw) async {
+    // Daftar milik caster lain tidak berlaku untuk akun ini.
+    if (_table.isEmpty || _tableHost != _hostOf(p)) {
+      _table = const [];
+      await _refresh();
+    }
+    final pos = widget.position;
+    final table = _table.isEmpty && p.isInacors
+        ? const [NtripCasterProfile.inacorsNearest]
+        : _table;
+    // Tanpa posisi: titik tengah Indonesia cukup untuk menguji akun.
+    final lat = pos?.lat ?? -2.5, lon = pos?.lon ?? 113.0;
+    final mp = resolveMountpoint(p, table, lat, lon)?.mountpoint.name;
+    if (mp == null) {
+      if (mounted) {
+        setState(() => _error ??= 'No RTCM 3 mountpoint on this caster.');
+      }
+      return null;
+    }
+    final r = await widget.probe(
+        host: p.host, port: p.port, user: p.user, password: pw,
+        mountpoint: mp, lat: lat, lon: lon);
+    logInfo('NTRIP test $mp: ${r.outcome.name}, ${r.bytes} bytes, '
+        'RTCM ${r.messages.keys.join(',')}', tag: 'RTK');
+    if (mounted) setState(() => _test = (mountpoint: mp, result: r));
+    return r.outcome;
+  }
+
+  Future<void> _whileTesting(Future<void> Function() action) async {
     setState(() {
       _testing = true;
       _test = null;
       _error = null;
+      _unproven = null;
     });
     try {
-      await save();
-      final p = _profile();
-      final pw = await widget.store.password(p) ?? '';
-      if (!p.hasUser || pw.isEmpty) {
-        if (mounted) setState(() => _error = 'Enter the user name and password first.');
-        return;
-      }
-      if (_table.isEmpty) await _refresh();
-      final pos = widget.position;
-      final table = _table.isEmpty && p.isInacors
-          ? const [NtripCasterProfile.inacorsNearest]
-          : _table;
-      // Tanpa posisi: titik tengah Indonesia cukup untuk menguji akun.
-      final lat = pos?.lat ?? -2.5, lon = pos?.lon ?? 113.0;
-      final mp = resolveMountpoint(p, table, lat, lon)?.mountpoint.name;
-      if (mp == null) {
-        if (mounted) setState(() => _error ??= 'No RTCM 3 mountpoint on this caster.');
-        return;
-      }
-      final r = await widget.probe(
-          host: p.host, port: p.port, user: p.user, password: pw,
-          mountpoint: mp, lat: lat, lon: lon);
-      logInfo('NTRIP test $mp: ${r.outcome.name}, ${r.bytes} bytes, '
-          'RTCM ${r.messages.keys.join(',')}', tag: 'RTK');
-      if (mounted) setState(() => _test = (mountpoint: mp, result: r));
+      await action();
     } catch (e) {
-      if (mounted) setState(() => _error = 'Could not test the connection: $e');
+      if (mounted) setState(() => _error = 'Could not check the account: $e');
     } finally {
       if (mounted) setState(() => _testing = false);
     }
+  }
+
+  Future<void> _signIn() => _whileTesting(() async {
+        final p = _profile();
+        final pw = _password.text;
+        if (!p.hasUser || pw.isEmpty) {
+          setState(() => _error = 'Enter the user name and password first.');
+          return;
+        }
+        final outcome = await _probe(p, pw) ?? NtripProbeOutcome.unexpected;
+        if (await _store(p, pw, outcome)) return;
+        if (mounted && outcome != NtripProbeOutcome.unauthorized) {
+          setState(() => _unproven = outcome);
+        }
+      });
+
+  /// Simpan akun yang belum bisa dibuktikan, mis. di lokasi tanpa internet.
+  Future<void> _saveUnverified() async {
+    final outcome = _unproven;
+    if (outcome == null) return;
+    await _whileTesting(() => _store(_profile(), _password.text, outcome,
+        evenUnverified: true));
+  }
+
+  Future<bool> _store(
+      NtripCasterProfile p, String pw, NtripProbeOutcome outcome,
+      {bool evenUnverified = false}) async {
+    if (!await widget.store
+        .signIn(p, pw, outcome, evenUnverified: evenUnverified)) {
+      return false;
+    }
+    final account = await widget.store.account();
+    _password.clear();
+    if (mounted) {
+      setState(() {
+        _saved = p;
+        _account = account;
+        _switchingAccount = false;
+        _showPassword = false;
+      });
+    }
+    await widget.onAccountChanged?.call(true);
+    return true;
+  }
+
+  Future<void> _checkAgain() => _whileTesting(() async {
+        final p = _profile();
+        final outcome = await _probe(p, await widget.store.password(p) ?? '');
+        final state = switch (outcome) {
+          NtripProbeOutcome.ok ||
+          NtripProbeOutcome.noData =>
+            NtripAccountState.verified,
+          NtripProbeOutcome.unauthorized => NtripAccountState.rejected,
+          _ => null, // tidak membuktikan apa pun
+        };
+        if (state == null) return;
+        await widget.store.markAccount(p, state);
+        final account = await widget.store.account();
+        if (mounted) setState(() => _account = account);
+      });
+
+  void _startSwitch() => setState(() {
+        _switchingAccount = true;
+        _user.clear();
+        _password.clear();
+        _test = null;
+        _error = null;
+      });
+
+  void _cancelSwitch() => setState(() {
+        _switchingAccount = false;
+        _host.text = _saved.host;
+        _port.text = '${_saved.port}';
+        _user.text = _saved.user;
+        _password.clear();
+        _test = null;
+        _error = null;
+        _unproven = null;
+      });
+
+  Future<void> _signOut() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sign out of the NTRIP account?'),
+        content: Text('The password of "${_saved.user}" is removed from this '
+            'phone. Phone RTK stops until you sign in again.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Sign out')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.store.signOut();
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not sign out: $e');
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _saved = NtripCasterProfile(host: _saved.host, port: _saved.port);
+        _account = const NtripAccount(NtripAccountState.none);
+        _locked = null;
+        _user.clear();
+        _password.clear();
+        _test = null;
+        _error = null;
+      });
+    }
+    await widget.onAccountChanged?.call(false);
   }
 
   Future<void> _refresh() async {
@@ -162,10 +314,12 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
       _error = null;
     });
     try {
-      final t = await widget.store.refreshSourcetable(_profile());
+      final p = _profile();
+      final t = await widget.store.refreshSourcetable(p);
       if (mounted) {
         setState(() {
           _table = t.mountpoints;
+          _tableHost = _hostOf(p);
           _tableAt = t.fetchedAt;
         });
       }
@@ -215,8 +369,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
       children: [
         PhoneRtkSteps(
           phoneChecked: _check?.eligibility.eligible == true,
-          accountSaved: _hasSavedPassword && _user.text.trim().isNotEmpty,
-          connectionOk: _test?.result.ok,
+          signedIn: _account.state == NtripAccountState.verified,
         ),
         const SizedBox(height: 12),
         _eligibility(),
@@ -237,84 +390,111 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
                 style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    key: const Key('ntripHost'),
-                    controller: _host,
-                    decoration: const InputDecoration(
-                        labelText: 'Caster host', border: OutlineInputBorder()),
-                  ),
+              if (_showForm)
+                _form()
+              else
+                NtripAccountCard(
+                  profile: _saved,
+                  account: _account,
+                  busy: _testing,
+                  onCheck: _checkAgain,
+                  onSwitch: _startSwitch,
+                  onSignOut: _signOut,
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    key: const Key('ntripPort'),
-                    controller: _port,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(5),
-                    ],
-                    decoration: const InputDecoration(
-                        labelText: 'Port', border: OutlineInputBorder()),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('ntripUser'),
-                controller: _user,
-                autocorrect: false,
-                decoration: const InputDecoration(
-                    labelText: 'User name', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('ntripPassword'),
-                controller: _password,
-                obscureText: !_showPassword,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  hintText: _hasSavedPassword ? 'Saved — leave empty to keep' : null,
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    tooltip: _showPassword ? 'Hide' : 'Show',
-                    icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setState(() => _showPassword = !_showPassword),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              _mountpoint(),
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(_error!,
                     style: const TextStyle(color: AppTheme.errorColor, fontSize: 12)),
               ],
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _testing || _refreshing ? null : _saveAndTest,
-                icon: _testing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.network_check),
-                label: Text(_testing
-                    ? 'Testing (up to 25 s)…'
-                    : 'Save and test connection'),
-              ),
               if (_test != null) _testResult(_test!.mountpoint, _test!.result),
+              if (_unproven != null && _showForm) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: _testing ? null : _saveUnverified,
+                  child: const Text('Save without checking'),
+                ),
+              ],
+              const SizedBox(height: 16),
+              _mountpoint(),
             ],
           ),
         ),
       ],
     );
   }
+
+  Widget _form() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            Expanded(
+              flex: 3,
+              child: TextField(
+                key: const Key('ntripHost'),
+                controller: _host,
+                decoration: const InputDecoration(
+                    labelText: 'Caster host', border: OutlineInputBorder()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                key: const Key('ntripPort'),
+                controller: _port,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(5),
+                ],
+                decoration: const InputDecoration(
+                    labelText: 'Port', border: OutlineInputBorder()),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('ntripUser'),
+            controller: _user,
+            autocorrect: false,
+            decoration: const InputDecoration(
+                labelText: 'User name', border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('ntripPassword'),
+            controller: _password,
+            obscureText: !_showPassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              labelText: 'Password',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? 'Hide' : 'Show',
+                icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _testing || _refreshing ? null : _signIn,
+            icon: _testing
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.login),
+            label: Text(_testing ? 'Checking (up to 25 s)…' : 'Sign in'),
+          ),
+          if (_switchingAccount)
+            TextButton(
+              onPressed: _testing ? null : _cancelSwitch,
+              child: Text('Keep using ${_saved.user}',
+                  overflow: TextOverflow.ellipsis),
+            ),
+        ],
+      );
 
   Widget _eligibility() {
     final c = _check;

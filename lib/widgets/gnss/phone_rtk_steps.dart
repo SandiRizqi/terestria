@@ -7,16 +7,14 @@ import '../common/template_parts.dart';
 /// tanda selesai, agar user tahu apa yang harus dilakukan berikutnya.
 class PhoneRtkSteps extends StatelessWidget {
   final bool phoneChecked;
-  final bool accountSaved;
 
-  /// null = belum dites pada kunjungan ini.
-  final bool? connectionOk;
+  /// Akun NTRIP diterima caster.
+  final bool signedIn;
 
   const PhoneRtkSteps({
     super.key,
     required this.phoneChecked,
-    required this.accountSaved,
-    this.connectionOk,
+    required this.signedIn,
   });
 
   @override
@@ -28,15 +26,11 @@ class PhoneRtkSteps extends StatelessWidget {
         phoneChecked
       ),
       (
-        'Enter your NTRIP account',
+        'Sign in to your NTRIP account',
         'Use the NTRIP user name and password from InaCORS '
-            '(nrtk.big.go.id). Keep the mountpoint on Automatic.',
-        accountSaved
-      ),
-      (
-        'Tap "Save and test connection"',
-        'It must say that corrections are arriving. This needs internet.',
-        connectionOk == true
+            '(nrtk.big.go.id). This needs internet. Keep the mountpoint on '
+            'Automatic.',
+        signedIn
       ),
       (
         'Tap the save icon at the top right',

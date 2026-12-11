@@ -57,7 +57,7 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 ## Fase 2c — Hemat baterai & akun NTRIP (rincian di plan)
 - [x] N1: Keluar akun yang bersih + logout Terestria menghentikan Phone RTK dan menghapus password NTRIP
 - [x] N2: Simpan akun hanya bila diterima caster; status akun bertahan (← N1)
-- [ ] N3: Kartu akun: Authenticated, Check again, Switch account, Sign out (← N2)
+- [x] N3: Kartu akun: Authenticated, Check again, Switch account, Sign out (← N2)
 - [ ] **Checkpoint 1** (User, HP nyata): sign in benar/salah, ganti user, sign out
 - [ ] N4: Tombol On/Off Phone RTK di peta dan Location Provider
 - [ ] N5: Peringatan saat masih menyala tanpa dipakai (tidak mati otomatis); tombol notifikasi benar-benar mematikan (← N4)
