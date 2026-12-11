@@ -74,6 +74,17 @@ void main() {
     test('float/fix tak pernah terpenuhi oleh phone (autonomous)', () {
       expect(meetsFixRequirement(FixQuality.float, 'autonomous'), isFalse);
       expect(meetsFixRequirement(FixQuality.fix, 'autonomous'), isFalse);
+      for (final q in ['dgps', 'float', 'fix']) {
+        expect(meetsFixRequirement(FixQuality.corrected, q), isTrue);
+      }
+      expect(meetsFixRequirement(FixQuality.corrected, 'autonomous'), isFalse);
+      expect(FixQuality.corrected.index, 4, reason: 'indeks tersimpan di prefs');
+      expect(qualityForProvider(LocationProvider.rawGnss, FixQuality.fix),
+          FixQuality.corrected);
+      expect(qualityForProvider(LocationProvider.phone, FixQuality.corrected),
+          FixQuality.any);
+      expect(qualityForProvider(LocationProvider.emlid, FixQuality.fix),
+          FixQuality.fix);
     });
   });
 }

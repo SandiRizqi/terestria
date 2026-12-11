@@ -44,6 +44,15 @@ void main() {
     expect(g.title, contains('Check'));
   });
 
+  test('turn-on button only when the app is allowed to change the setting', () {
+    final plain = DeveloperGnssStatus.fromMap(
+        {'developerOptions': true, 'forceFullGnss': false});
+    final granted = DeveloperGnssStatus.fromMap(
+        {'developerOptions': true, 'forceFullGnss': false, 'canWrite': true});
+    expect(forceFullGnssGuide(plain, api: 30)!.canTurnOn, isFalse);
+    expect(forceFullGnssGuide(granted, api: 30)!.canTurnOn, isTrue);
+  });
+
   test('status from the native map', () {
     expect(DeveloperGnssStatus.fromMap({'developerOptions': true, 'forceFullGnss': false}),
         const DeveloperGnssStatus(developerOptions: true, forceFullGnss: false));

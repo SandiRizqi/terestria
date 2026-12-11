@@ -119,6 +119,12 @@ List<GpsBanner> phoneRtkBannersFor(
   final last = st.last;
   final age = last == null ? null : now.difference(last.time).inSeconds;
   if (last == null || !last.hasPosition || age! > staleSeconds) {
+    final problem = last == null || age! > staleSeconds
+        ? null
+        : correctionProblem(last, mountpoint: st.mountpoint?.mountpoint.name);
+    if (problem != null) {
+      return [GpsBanner(orange, Icons.cloud_off, '$problem. Using phone GPS.')];
+    }
     return [
       GpsBanner(
           orange,
@@ -132,9 +138,9 @@ List<GpsBanner> phoneRtkBannersFor(
   if (st.noCorrections) {
     banners.add(const GpsBanner(orange, Icons.cloud_off,
         'Phone RTK without corrections — add your InaCORS account'));
-  } else if (last.ntrip.state != 'streaming') {
-    banners.add(GpsBanner(orange, Icons.cloud_off,
-        'NTRIP ${last.ntrip.state} — corrections are not arriving'));
+  } else if (correctionProblem(last, mountpoint: st.mountpoint?.mountpoint.name)
+      case final problem?) {
+    banners.add(GpsBanner(orange, Icons.cloud_off, problem));
   }
   final q = last.qualityLabel;
   if (!meetsFixRequirement(required, q)) {
@@ -142,7 +148,8 @@ List<GpsBanner> phoneRtkBannersFor(
         red,
         Icons.gps_not_fixed,
         'Phone RTK ${q.toUpperCase()} — below the required '
-        '${required.name.toUpperCase()}; points are not recorded'));
+        '${required.name.toUpperCase()}; points are not recorded'
+        '${q == 'float' || q == 'dgps' ? '. To use it, set Required Fix Quality to Corrected.' : ''}'));
   }
   final mp = st.mountpoint;
   if (mp != null && mp.tooFar) {

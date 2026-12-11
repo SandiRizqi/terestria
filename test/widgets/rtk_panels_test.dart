@@ -109,7 +109,7 @@ void main() {
                   NtripMountpoint(name: 'CPKU', lat: 0, lon: 0), 75, false, true)),
           required: FixQuality.any,
           now: now);
-      expect(b.map((x) => x.text).join('|'), contains('NTRIP connecting'));
+      expect(b.map((x) => x.text).join('|'), contains('waiting for corrections'));
       expect(b.map((x) => x.text).join('|'), contains('75 km'));
     });
     test('posisi basi → fallback GPS HP', () {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/gps/phone_rtk_controller.dart' show correctionProblem;
 import '../../services/gps/rtk_solution.dart';
 import '../../services/layer_import/prj_projection.dart' show utmZone;
 import '../../theme/app_theme.dart';
@@ -197,15 +198,27 @@ class RtkCorrectionsPanel extends StatelessWidget {
     final st = s.ntrip.state;
     final ok = st == 'streaming';
     final msgs = [...s.rtcmMsgs]..sort((a, b) => a.type.compareTo(b.type));
+    final problem =
+        correctionProblem(s, mountpoint: s.base?.mountpoint ?? mountpoint);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (problem != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TemplateGroupCard(
+              padding: const EdgeInsets.all(12),
+              child: Text(problem,
+                  style: const TextStyle(
+                      fontSize: 13, color: AppTheme.warningColor)),
+            ),
+          ),
         ResponsiveCards(children: [
           _card('NTRIP', [
             _row('State', st.toUpperCase(),
                 color: ok ? const Color(0xFF2E7D32) : const Color(0xFFEF6C00)),
             _row('Mountpoint', s.base?.mountpoint ?? mountpoint ?? '—'),
-            _row('Data rate', '${_f(s.rtcmBps, 0)} bit/s'),
+            _row('Data rate', '${_f(s.rtcmBps, 0)} B/s'),
             _row('Received', '${(s.ntrip.bytes / 1024).toStringAsFixed(1)} kB'),
             if (s.ntrip.message.isNotEmpty) _row('Message', s.ntrip.message),
           ]),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/gps/ntrip_caster.dart';
+import 'package:geoform_app/services/gps/ntrip_probe.dart';
 import 'package:geoform_app/services/gps/raw_gnss_capability.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
 import 'package:geoform_app/widgets/gnss/phone_rtk_settings_card.dart';
@@ -86,6 +87,45 @@ void main() {
     final prefs = await t.runAsync(SharedPreferences.getInstance);
     expect(prefs!.getKeys().map((k) => '${prefs.get(k)}').join(),
         isNot(contains('s3cret')));
+    expect(find.text('Saved — leave empty to keep'), findsOneWidget);
+  });
+
+  testWidgets('save and test: menguji password yang baru diketik', (t) async {
+    final secrets = MemorySecrets();
+    final used = <String>[];
+    SharedPreferences.setMockInitialValues({
+      'phone_rtk.sourcetable': '{"host":"nrtk.big.go.id","port":2001,'
+          '"fetchedAt":"2026-12-11T00:00:00","lines":["STR;Nearest-rtcm3;N;RTCM 3;;2;GPS;;;-2.53;112.94;1;0;x"]}'
+    });
+    var outcome = NtripProbeOutcome.unauthorized;
+    await t.pumpWidget(host(PhoneRtkSettingsCard(
+      store: NtripCasterStore(secrets: secrets),
+      onCheck: () async => checkWith(carrier: true),
+      position: (lat: -0.5, lon: 117.15),
+      probe: ({required host, required port, required user, required password,
+          required mountpoint, required lat, required lon}) async {
+        used.add('$user/$password@$mountpoint');
+        return NtripProbeResult(outcome, messages: const {1005: 1, 1077: 1, 1019: 1});
+      },
+    )));
+    await settle(t);
+    await t.enterText(find.byKey(const Key('ntripUser')), 'surveyor');
+    await t.enterText(find.byKey(const Key('ntripPassword')), 'baru#1');
+    Future<void> tapTest() async {
+      await t.ensureVisible(find.text('Save and test connection'));
+      await t.tap(find.text('Save and test connection'));
+      await settle(t);
+    }
+
+    await tapTest();
+    expect(used, ['surveyor/baru#1@Nearest-rtcm3']);
+    expect(find.textContaining('rejected the user name'), findsOneWidget);
+
+    // Password tersimpan dipakai lagi walau kolomnya kosong.
+    outcome = NtripProbeOutcome.ok;
+    await tapTest();
+    expect(used.last, 'surveyor/baru#1@Nearest-rtcm3');
+    expect(find.textContaining('Corrections are arriving'), findsOneWidget);
     expect(find.text('Saved — leave empty to keep'), findsOneWidget);
   });
 }

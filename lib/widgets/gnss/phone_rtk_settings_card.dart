@@ -1,12 +1,25 @@
-import 'force_full_gnss_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/gps/ntrip_caster.dart';
+import '../../services/gps/ntrip_probe.dart';
 import '../../services/gps/ntrip_sourcetable.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_logger.dart';
 import '../common/template_parts.dart';
+import 'force_full_gnss_card.dart';
+import 'phone_rtk_steps.dart';
+
+typedef NtripProbe = Future<NtripProbeResult> Function({
+  required String host,
+  required int port,
+  required String user,
+  required String password,
+  required String mountpoint,
+  required double lat,
+  required double lon,
+});
 
 /// Pengaturan Phone RTK di layar Location Provider: kelayakan HP, caster
 /// NTRIP (InaCORS default), dan mountpoint (otomatis terdekat / kunci manual).
@@ -20,12 +33,16 @@ class PhoneRtkSettingsCard extends StatefulWidget {
   /// Posisi kasar saat ini untuk jarak mountpoint (boleh null).
   final ({double lat, double lon})? position;
 
+  /// Uji aliran koreksi; default [probeMountpoint].
+  final NtripProbe probe;
+
   const PhoneRtkSettingsCard({
     super.key,
     required this.store,
     required this.onCheck,
     this.initialCheck,
     this.position,
+    this.probe = probeMountpoint,
   });
 
   @override
@@ -45,6 +62,8 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
   bool _loading = true;
   bool _refreshing = false;
   bool _checking = false;
+  bool _testing = false;
+  ({String mountpoint, NtripProbeResult result})? _test;
   String? _error;
   RawGnssCheck? _check;
 
@@ -84,134 +103,76 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
       );
 
   /// Simpan profil (+ password bila diisi). Dipanggil juga oleh tombol Save
-  /// layar induk.
-  Future<void> save({bool validateAuth = false}) async {
+  /// layar induk. Tidak butuh internet; pemeriksaan akun ada di [_saveAndTest].
+  Future<void> save() async {
     final profile = _profile();
+    final pw = _password.text;
+    await widget.store.saveProfile(profile, password: pw.isEmpty ? null : pw);
+    _password.clear();
+    final saved = await widget.store.password(profile);
+    if (mounted) {
+      setState(() => _hasSavedPassword = saved != null && saved.isNotEmpty);
+    }
+  }
 
-    // Jika ada user, test auth terlebih dahulu jika validateAuth=true
-    if (profile.hasUser && validateAuth) {
-      setState(() {
-        _error = null;
-        _refreshing = true;
-      });
-      try {
-        await widget.store.refreshSourcetable(profile);
-        // Auth berhasil, baru simpan
-        final pw = _password.text;
-        await widget.store.saveProfile(profile, password: pw.isEmpty ? null : pw);
-        if (mounted) setState(() => _hasSavedPassword = pw.isNotEmpty);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Kredensial InaCORS berhasil disimpan'),
-              backgroundColor: Colors.green,
-              duration: const Duration(seconds: 3),
-            ),
-          );
-        }
-      } on NtripException catch (e) {
-        if (mounted) setState(() => _error = e.message);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Auth gagal: ${e.message}'),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 5),
-            ),
-          );
-        }
-        rethrow;
-      } catch (e) {
-        if (mounted) setState(() => _error = 'Auth validation failed: $e');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Auth gagal: $e'),
-              backgroundColor: Colors.red,
-              duration: const Duration(seconds: 5),
-            ),
-          );
-        }
-        rethrow;
-      } finally {
-        if (mounted) setState(() => _refreshing = false);
+  /// Simpan lalu minta koreksi sungguhan dari mountpoint. Sourcetable saja
+  /// tidak membuktikan akun benar (InaCORS memberikannya tanpa login).
+  Future<void> _saveAndTest() async {
+    setState(() {
+      _testing = true;
+      _test = null;
+      _error = null;
+    });
+    try {
+      await save();
+      final p = _profile();
+      final pw = await widget.store.password(p) ?? '';
+      if (!p.hasUser || pw.isEmpty) {
+        if (mounted) setState(() => _error = 'Enter the user name and password first.');
+        return;
       }
-    } else {
-      // Tanpa user, atau tidak perlu validate
-      final pw = _password.text;
-      await widget.store.saveProfile(profile, password: pw.isEmpty ? null : pw);
-      _password.clear();
-      if (pw.isNotEmpty && mounted) setState(() => _hasSavedPassword = true);
-      if (mounted && !validateAuth) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Kredensial InaCORS berhasil disimpan'),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      if (_table.isEmpty) await _refresh();
+      final pos = widget.position;
+      final table = _table.isEmpty && p.isInacors
+          ? const [NtripCasterProfile.inacorsNearest]
+          : _table;
+      // Tanpa posisi: titik tengah Indonesia cukup untuk menguji akun.
+      final lat = pos?.lat ?? -2.5, lon = pos?.lon ?? 113.0;
+      final mp = resolveMountpoint(p, table, lat, lon)?.mountpoint.name;
+      if (mp == null) {
+        if (mounted) setState(() => _error ??= 'No RTCM 3 mountpoint on this caster.');
+        return;
       }
+      final r = await widget.probe(
+          host: p.host, port: p.port, user: p.user, password: pw,
+          mountpoint: mp, lat: lat, lon: lon);
+      logInfo('NTRIP test $mp: ${r.outcome.name}, ${r.bytes} bytes, '
+          'RTCM ${r.messages.keys.join(',')}', tag: 'RTK');
+      if (mounted) setState(() => _test = (mountpoint: mp, result: r));
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not test the connection: $e');
+    } finally {
+      if (mounted) setState(() => _testing = false);
     }
   }
 
   Future<void> _refresh() async {
-    final profile = _profile();
-
-    if (!profile.hasUser) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Masukkan User name terlebih dahulu untuk load mountpoints'),
-            backgroundColor: Colors.orange,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-      return;
-    }
-
     setState(() {
       _refreshing = true;
       _error = null;
     });
     try {
-      // Test auth dan load sourcetable
-      final t = await widget.store.refreshSourcetable(profile);
+      final t = await widget.store.refreshSourcetable(_profile());
       if (mounted) {
         setState(() {
           _table = t.mountpoints;
           _tableAt = t.fetchedAt;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Mountpoints berhasil dimuat (${t.mountpoints.length} stations)'),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 3),
-          ),
-        );
       }
     } on NtripException catch (e) {
       if (mounted) setState(() => _error = e.message);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal load mountpoints: ${e.message}'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
-          ),
-        );
-      }
     } catch (e) {
       if (mounted) setState(() => _error = 'Could not read mountpoints: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal load mountpoints: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
-          ),
-        );
-      }
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }
@@ -252,12 +213,15 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 12),
-        ForceFullGnssCard(
-          setForceFullGnss: RawGnssService.instance.setForceFullGnss,
+        PhoneRtkSteps(
+          phoneChecked: _check?.eligibility.eligible == true,
+          accountSaved: _hasSavedPassword && _user.text.trim().isNotEmpty,
+          connectionOk: _test?.result.ok,
         ),
+        const SizedBox(height: 12),
         _eligibility(),
         const SizedBox(height: 12),
+        const ForceFullGnssCard(),
         TemplateGroupCard(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -331,23 +295,19 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
                     style: const TextStyle(color: AppTheme.errorColor, fontSize: 12)),
               ],
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _refreshing || _checking ? null : () async {
-                        try {
-                          await save(validateAuth: true);
-                        } catch (e) {
-                          // Error sudah ditampilkan oleh save()
-                        }
-                      },
-                      icon: const Icon(Icons.save),
-                      label: const Text('Save NTRIP Credentials'),
-                    ),
-                  ),
-                ],
+              FilledButton.icon(
+                onPressed: _testing || _refreshing ? null : _saveAndTest,
+                icon: _testing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.network_check),
+                label: Text(_testing
+                    ? 'Testing (up to 25 s)…'
+                    : 'Save and test connection'),
               ),
+              if (_test != null) _testResult(_test!.mountpoint, _test!.result),
             ],
           ),
         ),
@@ -408,12 +368,10 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
 
   Widget _mountpoint() {
     final pos = widget.position;
-    final profile = _profile();
-    // Gunakan resolveMountpoint untuk dapat info noEphemeris
     final auto = pos == null
         ? null
-        : resolveMountpoint(profile, _table, pos.lat, pos.lon);
-    String dist(NtripMountpoint m) => pos == null
+        : chooseMountpoint(_table, pos.lat, pos.lon);
+    String dist(NtripMountpoint m) => pos == null || !m.hasFixedPosition
         ? ''
         : ' · ${distanceKm(pos.lat, pos.lon, m.lat, m.lon).toStringAsFixed(0)} km';
     final rtcm = _table.where((m) => m.isRtcm3).toList();
@@ -451,8 +409,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
                   ? 'Automatic (nearest)'
                   : 'Automatic — now ${auto.mountpoint.name}'
                       '${auto.isNetwork ? ' (network)' : ''}'
-                      ' · ${auto.distanceKm.toStringAsFixed(0)} km'
-                      '${auto.noEphemeris ? ' ⚠️ no ephemeris' : ''}'),
+                      '${auto.hasDistance ? ' · ${auto.distanceKm.toStringAsFixed(0)} km' : ''}'),
             ),
             // Kunci manual yang tidak (lagi) ada di daftar tetap ditampilkan.
             if (_locked != null && !names.contains(_locked))
@@ -482,127 +439,30 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
               style: TextStyle(fontSize: 12, color: AppTheme.warningColor),
             ),
           ),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.red[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red.shade200),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.error, color: Colors.red, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _error!,
-                      style: TextStyle(fontSize: 12, color: Colors.red.shade800),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        if (_locked != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _testMountpointWarning(rtcm),
-          ),
       ],
     );
   }
 
-  Widget _testMountpointWarning(List<NtripMountpoint> rtcm) {
-    // Cek apakah mountpoint terpilih tidak mengirim ephemeris
-    final selected = rtcm.where((m) => m.name == _locked).firstOrNull;
-    // Gunakan hasEphemeris dari NtripMountpoint jika tersedia, fallback ke isRtcm3
-    final hasEphemeris = selected != null
-        ? (selected.hasEphemeris || selected.isRtcm3)
-        : false;
-
-    if (selected != null && !hasEphemeris) {
-      return Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.orange[50],
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.orange.shade200),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.warning, color: Colors.orange, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Mountpoint "${selected.name}" tidak mengirim ephemeris (RTCM 1019). '
-                'RTK tidak bisa hitung posisi. Pilih mountpoint lain.',
-                style: TextStyle(fontSize: 12, color: Colors.orange.shade800),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    // Warning jarak jauh - gunakan auto yang sudah dihitung di _mountpoint
-    // (didefinisikan sebagai variabel lokal di _mountpoint, bukan di sini)
-    // Untuk now, gunakan pilihan manual: cek apakah yang terpilih noEphemeris
-    final profile = _profile();
-    final autoChoice = widget.position == null
-        ? null
-        : resolveMountpoint(profile, _table, widget.position!.lat, widget.position!.lon);
-
-    if (autoChoice != null && autoChoice.noEphemeris && _locked == null) {
-      return Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.orange[50],
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.orange.shade200),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.warning, color: Colors.orange, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Mountpoint otomatis "${autoChoice.mountpoint.name}" tidak mengirim ephemeris (RTCM 1019). '
-                'RTK tidak bisa hitung posisi. Pilih mountpoint lain.',
-                style: TextStyle(fontSize: 12, color: Colors.orange.shade800),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (autoChoice != null && autoChoice.tooFar && autoChoice.mountpoint.name == _locked) {
-      return Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.yellow[50],
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.yellow.shade200),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.info, color: Colors.yellow, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Stasiun terdekat ${autoChoice.distanceKm.toStringAsFixed(0)} km jauhnya. '
-                'Expect Float fix lebih sering.',
-                style: TextStyle(fontSize: 12, color: Colors.yellow.shade800),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
+  Widget _testResult(String mountpoint, NtripProbeResult r) {
+    final color = !r.ok
+        ? AppTheme.errorColor
+        : r.hasEphemeris
+            ? AppTheme.primaryGreen
+            : AppTheme.warningColor;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(r.ok ? Icons.check_circle : Icons.error_outline,
+              color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(r.describe(mountpoint),
+                style: TextStyle(fontSize: 12, color: color)),
+          ),
+        ],
+      ),
+    );
   }
 }

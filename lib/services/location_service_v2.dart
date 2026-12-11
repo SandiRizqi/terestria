@@ -25,7 +25,10 @@ import '../config/location_config.dart';
 /// rawGnss = Phone RTK (RTKLIB di HP + koreksi NTRIP).
 enum LocationProvider { phone, emlid, rawGnss }
 enum CoordinateFormat { nmea, llh, xyz }
-enum FixQuality { any, autonomous, float, fix }
+/// Urutan = indeks yang tersimpan di prefs: tambahkan hanya di akhir.
+/// [corrected] = posisi apa pun yang memakai koreksi (DGPS, Float, Fix);
+/// standar untuk Phone RTK, karena Float HP sudah jauh lebih baik dari GPS biasa.
+enum FixQuality { any, autonomous, float, fix, corrected }
 
 /// Apakah `getCurrentLocation()` harus mengembalikan titik Emlid LIVE terakhir?
 ///
@@ -66,8 +69,19 @@ bool meetsFixRequirement(FixQuality required, String? fixQuality) {
       return fixQuality == 'float' || fixQuality == 'fix';
     case FixQuality.fix:
       return fixQuality == 'fix';
+    case FixQuality.corrected:
+      return fixQuality == 'dgps' || fixQuality == 'float' || fixQuality == 'fix';
   }
 }
+
+/// Syarat kualitas saat user berpindah ke [provider]: Phone RTK mulai dari
+/// "corrected"; GPS HP tidak pernah terkoreksi, jadi kembali ke "any".
+FixQuality qualityForProvider(LocationProvider provider, FixQuality current) =>
+    switch (provider) {
+      LocationProvider.rawGnss => FixQuality.corrected,
+      LocationProvider.phone when current == FixQuality.corrected => FixQuality.any,
+      _ => current,
+    };
 
 
 /// Ringkasan status Emlid untuk UI.
@@ -541,10 +555,13 @@ Future<bool> initialize({bool requestBackground = true}) async {
     _publishEmlidStatus();
     await _saveLocationSettings();
     if (provider == LocationProvider.rawGnss) {
-      if (!wasRtk) {
+      if (wasRtk) {
+        // Akun / mountpoint bisa saja baru diubah: mesin harus memakai yang baru.
+        await phoneRtk.stop();
+      } else {
         await _phoneGps.startTracking();
-        await _startPhoneRtk();
       }
+      await _startPhoneRtk();
     } else if (wasRtk) {
       await phoneRtk.stop();
     }
@@ -565,6 +582,17 @@ Future<bool> initialize({bool requestBackground = true}) async {
       
       final fixQualityIndex = prefs.getInt('fix_quality') ?? 0;
       _requiredFixQuality = FixQuality.values[fixQualityIndex];
+      // Sekali saja: versi lama membuat Phone RTK hanya merekam saat Fix bila
+      // itu yang terpilih, padahal HP jarang Fix. Float & DGPS kini diterima.
+      const migrated = 'phone_rtk_accepts_float_v1';
+      if (_currentProvider == LocationProvider.rawGnss &&
+          prefs.getBool(migrated) != true) {
+        if (_requiredFixQuality == FixQuality.fix) {
+          _requiredFixQuality = FixQuality.corrected;
+          await prefs.setInt('fix_quality', _requiredFixQuality.index);
+        }
+        await prefs.setBool(migrated, true);
+      }
       
       logDebug('📖 Loaded settings - Provider: ${_currentProvider.name}, Fix: ${_requiredFixQuality.name}');
     } catch (e, stack) {

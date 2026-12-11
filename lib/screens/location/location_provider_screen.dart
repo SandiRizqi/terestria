@@ -402,14 +402,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
         return;
       }
       try {
-        await card?.save(validateAuth: true);
-      } on NtripException catch (e) {
-        // Auth gagal sudah ditampilkan SnackBar di save()
-        // Hanya perlu log dan return
-        logWarn('NTRIP auth failed: ${e.message}', tag: 'GPS');
-        if (!mounted) return;
-        _showError('Auth InaCORS gagal: ${e.message}');
-        return;
+        await card?.save();
       } catch (e) {
         _showError(loggedErrorMessage('Could not save the caster', e, tag: 'GPS'));
         return;
@@ -683,23 +676,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
   }
 
   bool _checkFixQuality() {
-    if (_currentLocation == null || _currentLocation!.fixQuality == null) {
-      return false;
-    }
-
-    switch (_requiredFixQuality) {
-      case FixQuality.any:
-        return true;
-      case FixQuality.autonomous:
-        return _currentLocation!.fixQuality == 'autonomous' ||
-            _currentLocation!.fixQuality == 'float' ||
-            _currentLocation!.fixQuality == 'fix';
-      case FixQuality.float:
-        return _currentLocation!.fixQuality == 'float' ||
-            _currentLocation!.fixQuality == 'fix';
-      case FixQuality.fix:
-        return _currentLocation!.fixQuality == 'fix';
-    }
+    final q = _currentLocation?.fixQuality;
+    return q != null && meetsFixRequirement(_requiredFixQuality, q);
   }
 
   Color _getFixQualityColor() {
@@ -1162,6 +1140,10 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           ),
                           items: const [
                             DropdownMenuItem(
+                              value: FixQuality.corrected,
+                              child: Text('Corrected: DGPS, Float or Fix (for RTK)'),
+                            ),
+                            DropdownMenuItem(
                               value: FixQuality.any,
                               child: Text('Any (Accept all positions)'),
                             ),
@@ -1376,6 +1358,10 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
       selected: isSelected,
       onTap: () async {
         setState(() {
+          if (_selectedProvider != provider) {
+            _requiredFixQuality =
+                qualityForProvider(provider, _requiredFixQuality);
+          }
           _selectedProvider = provider;
         });
         if (provider == LocationProvider.rawGnss) _loadRoughPosition();

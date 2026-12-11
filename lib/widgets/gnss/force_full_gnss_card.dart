@@ -14,7 +14,7 @@ class ForceFullGnssCard extends StatefulWidget {
   /// Buka layar Settings; default dari [RawGnssService].
   final Future<bool> Function(GuideAction action)? open;
 
-  /// Toggle Force Full GNSS; default dari [RawGnssService].
+  /// Nyalakan setelan langsung; default dari [RawGnssService].
   final Future<Map<dynamic, dynamic>?> Function(bool)? setForceFullGnss;
 
   const ForceFullGnssCard({
@@ -31,8 +31,7 @@ class ForceFullGnssCard extends StatefulWidget {
 class _ForceFullGnssCardState extends State<ForceFullGnssCard>
     with WidgetsBindingObserver {
   ForceFullGnssGuide? _guide;
-  bool _isLoading = false;
-  bool _isToggleLoading = false;
+  bool _turningOn = false;
 
   @override
   void initState() {
@@ -70,48 +69,23 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
     }
   }
 
-  Future<void> _toggleForceFullGnss(bool enabled) async {
-    if (enabled == null) return;
-
-    setState(() => _isToggleLoading = true);
+  Future<void> _turnOn() async {
+    setState(() => _turningOn = true);
+    Map<dynamic, dynamic>? r;
     try {
-      final result = await (widget.setForceFullGnss ?? RawGnssService.instance.setForceFullGnss)(enabled);
-      if (!mounted) return;
-
-      if (result != null && result['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Force Full GNSS ${enabled ? 'ON' : 'OFF'}'),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-        // Refresh status setelah toggle
-        await Future.delayed(const Duration(milliseconds: 500));
-        await _refresh();
-      } else {
-        final error = result?['error'] ?? 'Gagal mengubah setelan';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $error'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
+      r = await (widget.setForceFullGnss ??
+          RawGnssService.instance.setForceFullGnss)(true);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isToggleLoading = false);
+      r = {'error': '$e'};
     }
+    if (!mounted) return;
+    setState(() => _turningOn = false);
+    if (r?['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${r?['error'] ?? 'The setting could not be changed.'}'),
+          backgroundColor: AppTheme.errorColor));
+    }
+    await _refresh();
   }
 
   @override
@@ -167,57 +141,14 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
                 ),
               ]),
             ),
-          const SizedBox(height: 12),
-          if (g.unknown)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.blue[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.blue.shade200),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.info, color: Colors.blue, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'This phone does not let apps read or change this setting. '
-                      'Please check manually in Developer options.',
-                      style: TextStyle(fontSize: 12, color: Colors.blue.shade800),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            // Toggle switch for Force Full GNSS
-            Row(
-              children: [
-                Expanded(
-                  child: SwitchListTile(
-                    title: Text(
-                      'Force Full GNSS Measurements',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    subtitle: Text(
-                      '${g.forceFullGnss ?? false ? 'ON - GNSS always active (uses more battery)' : 'OFF - GNSS powers down between fixes'}',
-                      style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                    ),
-                    value: g.forceFullGnss ?? false,
-                    onChanged: _isToggleLoading ? null : _toggleForceFullGnss,
-                    activeColor: color,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
+          const SizedBox(height: 4),
           Wrap(spacing: 8, runSpacing: 4, children: [
+            if (g.canTurnOn)
+              FilledButton.icon(
+                onPressed: _turningOn ? null : _turnOn,
+                icon: const Icon(Icons.toggle_on, size: 18),
+                label: const Text('Turn on now'),
+              ),
             FilledButton.icon(
               onPressed: () => _open(g.action),
               icon: const Icon(Icons.open_in_new_rounded, size: 18),

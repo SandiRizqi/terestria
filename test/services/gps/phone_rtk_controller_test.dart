@@ -42,6 +42,15 @@ GeoPoint pt(double lat, double lon, String q, {double acc = 0.02, bool rec = tru
         satelliteCount: 15,
         recordable: rec);
 
+/// Caster yang sourcetable-nya tidak terjangkau (sinyal buruk).
+class _OfflineStore extends NtripCasterStore {
+  _OfflineStore(NtripCasterStore s) : super(secrets: s.secrets);
+  @override
+  Future<CachedSourcetable> refreshSourcetable(NtripCasterProfile p,
+          {Duration timeout = const Duration(seconds: 15), DateTime? now}) async =>
+      throw const NtripException('network', 'offline');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -61,6 +70,24 @@ void main() {
       final p = geoPointFromRtk(sol(2), FixQuality.fix);
       expect(p.fixQuality, 'float');
       expect(p.recordable, isFalse);
+    });
+  });
+
+  group('correctionProblem', () {
+    RtkSolution n(String state, String msg, {int bytes = 0}) => RtkSolution(
+        time: DateTime(2026), q: 0, lat: 0, lon: 0, h: 0,
+        ntrip: NtripStatus(state, bytes, msg));
+    test('akun ditolak, mountpoint salah, timeout, tanpa ephemeris', () {
+      expect(correctionProblem(n('waiting', 'HTTP/1.0 401 Unauthorized')),
+          contains('rejected'));
+      expect(correctionProblem(n('waiting', 'no mountp. reconnect...'), mountpoint: 'A'),
+          contains('A does not exist'));
+      expect(correctionProblem(n('waiting', 'timeout'), mountpoint: 'A'),
+          contains('A sends no corrections'));
+      expect(correctionProblem(n('streaming', '', bytes: 9000)),
+          contains('ephemeris'));
+      expect(correctionProblem(n('streaming', '', bytes: 100)), isNull);
+      expect(correctionProblem(n('off', '')), isNull);
     });
   });
 
@@ -139,6 +166,31 @@ void main() {
       expect(args['mountpoint'], 'CJKT');
       expect(args['user'], 'u');
       expect(c.status.value.mountpoint?.mountpoint.name, 'CJKT');
+      await c.stop();
+    });
+
+    test('otomatis tanpa posisi & tanpa sourcetable → Nearest InaCORS', () async {
+      final store = NtripCasterStore(secrets: MemorySecrets());
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: _OfflineStore(store));
+      await c.start(requiredQuality: FixQuality.corrected);
+      final args = calls.singleWhere((m) => m.method == 'startRtk').arguments as Map;
+      expect(args['mountpoint'], 'Nearest-rtcm3');
+      expect(c.status.value.noCorrections, isFalse);
+      await c.stop();
+    });
+
+    test('posisi GPS HP dikirim ke mesin untuk GGA', () async {
+      final store = NtripCasterStore(secrets: MemorySecrets());
+      await store.saveProfile(const NtripCasterProfile(user: 'u'), password: 'p');
+      final c = PhoneRtkController(
+          service: RawGnssService(isAndroid: true), casters: _OfflineStore(store));
+      await c.start(
+          requiredQuality: FixQuality.corrected, seed: pt(-0.5, 117.15, 'autonomous'));
+      final args = calls.singleWhere((m) => m.method == 'startRtk').arguments as Map;
+      expect(args['lat'], -0.5);
+      expect(args['lon'], 117.15);
       await c.stop();
     });
 

@@ -10,6 +10,8 @@ object RtkNative {
 
     /** [ntripPath] format RTKLIB `user:pass@host:port/mount`; kosong = tanpa base. */
     @JvmStatic external fun open(ntripPath: String, elevationMaskDeg: Double, sendGga: Boolean): Boolean
+    /** Posisi GPS HP untuk GGA selama belum ada solusi; panggil setelah [open]. */
+    @JvmStatic external fun setApproxPosition(lat: Double, lon: Double, h: Double)
     @JvmStatic external fun close()
     @JvmStatic external fun poll()
 

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'emlid_parsers.dart' show rtklibQualityLabel;
+import 'ntrip_probe.dart' show rtcmEphemerisTypes;
 
 /// Satu solusi Phone RTK per epoch (event `raw_gnss/solution`, SPEC.md §3.1).
 class RtkSolution {
@@ -64,9 +65,9 @@ class RtkSolution {
   /// Akurasi horizontal (m) = √(σN² + σE²).
   double get horizontalAccuracy => math.sqrt(sdn * sdn + sde * sde);
 
-  /// Ephemeris lewat RTCM (1019 GPS, 1020 GLO, 1042 BDS, 1044 QZS, 1046 GAL).
+  /// Ephemeris lewat RTCM (GPS, GLONASS, BeiDou, QZSS, Galileo).
   bool get hasRtcmEphemeris =>
-      rtcmMsgs.any((m) => const {1019, 1020, 1042, 1044, 1046}.contains(m.type));
+      rtcmMsgs.any((m) => rtcmEphemerisTypes.contains(m.type));
 
   static double _d(Object? v) => v is num ? v.toDouble() : 0;
   static int _i(Object? v) => v is num ? v.toInt() : 0;
@@ -124,6 +125,12 @@ class RtkBase {
 }
 
 class NtripStatus {
+  /// Caster menolak akun (RTKLIB meneruskan baris status HTTP-nya).
+  bool get rejected => RegExp(r'\b40[13]\b').hasMatch(message);
+
+  /// Mountpoint tidak ada (caster menjawab sourcetable).
+  bool get mountpointMissing => message.startsWith('no mountp');
+
   /// off / waiting / connecting / streaming / error / closed
   final String state;
   final int bytes;

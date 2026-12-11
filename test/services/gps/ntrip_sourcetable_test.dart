@@ -92,6 +92,42 @@ void main() {
     });
   });
 
+  group('sourcetable InaCORS (Desember 2026)', () {
+    // Koordinatnya titik sembarang; semua mountpoint minta GGA.
+    final ina = parseSourcetable('''SOURCETABLE 200 OK\r
+Server: GNSS Spider 7.10.1.168/1.0\r
+\r
+STR;max-rtcm3;max-rtcm3;RTCM 3;;2;GPS+GLO;;;-6.49;106.85;1;1;Leica GNSS Spider;none;B;Y;9600;\r
+STR;Nearest-rtcm3;Nearest-rtcm3;RTCM 3;;2;GPS+GLO+GAL+BDS+QZSS;;;-2.53;112.94;1;0;Leica GNSS Spider;none;B;Y;9600;\r
+STR;imax-rtcm3;imax-rtcm3;RTCM 3;;2;GPS+GLO+GAL+BDS+QZSS;;;-2.92;132.30;1;1;Leica GNSS Spider;none;B;Y;9600;\r
+STR;vrs-rtcm3;vrs-rtcm3;RTCM 3;;2;GPS+GLO+GAL+BDS+QZSS;;;-6.00;106.00;1;1;Leica GNSS Spider;none;B;Y;9600;\r
+ENDSOURCETABLE\r
+''').mountpoints;
+
+    test('otomatis = Nearest di mana pun, tanpa jarak palsu', () {
+      for (final (lat, lon) in [(-0.5, 117.15), (-6.49, 106.85), (-2.9, 132.3)]) {
+        final c = chooseMountpoint(ina, lat, lon)!;
+        expect(c.mountpoint.name, 'Nearest-rtcm3');
+        expect(c.hasDistance, isFalse);
+        expect(c.tooFar, isFalse);
+      }
+    });
+
+    test('MAX (MAC) dikenali, iMAX tidak', () {
+      expect([for (final m in ina) if (m.isMac) m.name], ['max-rtcm3']);
+    });
+
+    test('ephemeris: tidak dirinci → null', () {
+      expect(ina.map((m) => m.hasEphemeris).toSet(), {null});
+      expect(
+          NtripMountpoint.parseStr(
+                  'STR;A;A;RTCM 3.2;1005(10),1077(1),1019(30);2;GPS;N;IDN;0;0;0;0;x')!
+              .hasEphemeris,
+          isTrue);
+      expect(parseSourcetable(table).mountpoints.first.hasEphemeris, isFalse);
+    });
+  });
+
   test('distanceKm', () {
     expect(distanceKm(0, 0, 0, 1), closeTo(111.19, 0.1));
   });

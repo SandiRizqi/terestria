@@ -132,7 +132,9 @@ class RawGnssService {
     );
   }
 
-  /// Set "Force full GNSS measurements". Perlu izin WRITE_SETTINGS.
+  /// Set "Force full GNSS measurements". Hanya bisa bila izin
+  /// WRITE_SECURE_SETTINGS sudah diberikan lewat adb (lihat
+  /// [DeveloperGnssStatus.canWrite]).
   /// Mengembalikan {success: bool, was: bool?, now: bool, error?: String}.
   Future<Map<dynamic, dynamic>?> setForceFullGnss(bool enabled) async {
     if (!_isAndroid) return null;
@@ -165,6 +167,7 @@ class RawGnssService {
   }
 
   /// Mulai mesin RTK. Tanpa [host]/[mountpoint] = tanpa koreksi (single).
+  /// [lat]/[lon] = posisi kasar agar caster ber-GGA langsung mengirim data.
   Future<void> startRtk({
     String host = '',
     int port = 2101,
@@ -173,6 +176,8 @@ class RawGnssService {
     String password = '',
     bool sendGga = true,
     double elevationMaskDeg = 15,
+    double? lat,
+    double? lon,
   }) =>
       invokeMap('startRtk', {
         'host': host,
@@ -182,6 +187,8 @@ class RawGnssService {
         'password': password,
         'sendGga': sendGga,
         'elevationMaskDeg': elevationMaskDeg,
+        'lat': lat,
+        'lon': lon,
       });
 
   Future<void> stopRtk() => invokeMap('stopRtk');

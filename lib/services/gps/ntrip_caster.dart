@@ -27,6 +27,13 @@ class NtripCasterProfile {
     this.lockedMountpoint,
   });
 
+  /// Mountpoint InaCORS bila sourcetable belum pernah bisa diambil (mis. mulai
+  /// saat sinyal buruk): caster memilih stasiun terdekat dari posisi HP.
+  static const inacorsNearest = NtripMountpoint(
+      name: 'Nearest-rtcm3', format: 'RTCM 3', lat: 0, lon: 0, needsNmea: true);
+
+  bool get isInacors => host.trim().toLowerCase() == defaultHost;
+
   bool get autoMountpoint => lockedMountpoint == null;
   bool get hasUser => user.trim().isNotEmpty;
 
@@ -113,12 +120,9 @@ MountpointChoice? resolveMountpoint(
     final m = table.where((m) => m.name == locked).firstOrNull;
     if (m == null) {
       return MountpointChoice(
-          NtripMountpoint(name: locked, lat: lat, lon: lon), 0, false, false, noEphemeris: false);
+          NtripMountpoint(name: locked, lat: lat, lon: lon), 0, false, false);
     }
-    final d = distanceKm(lat, lon, m.lat, m.lon);
-    final tooFar = !m.isNetwork && d > farBaseKm;
-    final noEphemeris = !m.hasEphemeris;
-    return MountpointChoice(m, d, m.isNetwork, tooFar, noEphemeris: noEphemeris);
+    return MountpointChoice.at(m, lat, lon);
   }
   return chooseMountpoint(table, lat, lon, current: current, capturing: capturing);
 }

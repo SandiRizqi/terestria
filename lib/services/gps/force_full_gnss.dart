@@ -15,23 +15,30 @@ class DeveloperGnssStatus {
   /// membacanya.
   final bool? forceFullGnss;
 
+  /// App boleh mengubahnya sendiri (WRITE_SECURE_SETTINGS, hanya lewat adb).
+  final bool canWrite;
+
   const DeveloperGnssStatus(
-      {required this.developerOptions, required this.forceFullGnss});
+      {required this.developerOptions,
+      required this.forceFullGnss,
+      this.canWrite = false});
 
   factory DeveloperGnssStatus.fromMap(Map<dynamic, dynamic> m) =>
       DeveloperGnssStatus(
         developerOptions: m['developerOptions'] == true,
         forceFullGnss: m['forceFullGnss'] is bool ? m['forceFullGnss'] as bool : null,
+        canWrite: m['canWrite'] == true,
       );
 
   @override
   bool operator ==(Object other) =>
       other is DeveloperGnssStatus &&
       other.developerOptions == developerOptions &&
-      other.forceFullGnss == forceFullGnss;
+      other.forceFullGnss == forceFullGnss &&
+      other.canWrite == canWrite;
 
   @override
-  int get hashCode => Object.hash(developerOptions, forceFullGnss);
+  int get hashCode => Object.hash(developerOptions, forceFullGnss, canWrite);
 }
 
 /// Layar Settings yang dibuka tombol panduan.
@@ -49,8 +56,8 @@ class ForceFullGnssGuide {
   /// Status setelan tidak bisa dibaca; user diminta memeriksa sendiri.
   final bool unknown;
 
-  /// Status Force Full GNSS (untuk toggle di UI)
-  final bool? forceFullGnss;
+  /// App bisa menyalakannya langsung (izin diberikan lewat adb).
+  final bool canTurnOn;
 
   const ForceFullGnssGuide({
     required this.title,
@@ -59,7 +66,7 @@ class ForceFullGnssGuide {
     required this.action,
     required this.required,
     required this.unknown,
-    this.forceFullGnss,
+    this.canTurnOn = false,
   });
 
   String get actionLabel => action == GuideAction.openAboutPhone
@@ -80,9 +87,9 @@ ForceFullGnssGuide? forceFullGnssGuide(DeveloperGnssStatus status,
       ? 'Phone RTK needs this on Android 9–11: without it the phone switches '
           'GNSS off between fixes, so carrier phase keeps breaking and RTK '
           'cannot reach Fix.'
-      : 'Recommended for Phone RTK: it stops the phone from pausing GNSS to '
-          'save battery, so carrier phase stays continuous and Fix comes '
-          'faster. It uses more battery while on.';
+      : 'Optional on this phone: Terestria already asks Android 12+ for '
+          'continuous GNSS while Phone RTK runs. Turn this on only if Phone '
+          'RTK keeps losing Float. It uses more battery while on.';
 
   if (!status.developerOptions) {
     return ForceFullGnssGuide(
@@ -101,7 +108,7 @@ ForceFullGnssGuide? forceFullGnssGuide(DeveloperGnssStatus status,
       action: GuideAction.openAboutPhone,
       required: required,
       unknown: false,
-      forceFullGnss: status.forceFullGnss,
+      canTurnOn: status.canWrite,
     );
   }
   if (status.forceFullGnss == true) return null;
@@ -121,6 +128,6 @@ ForceFullGnssGuide? forceFullGnssGuide(DeveloperGnssStatus status,
     action: GuideAction.openDeveloperOptions,
     required: required,
     unknown: unknown,
-    forceFullGnss: status.forceFullGnss,
+    canTurnOn: status.canWrite,
   );
 }

@@ -28,6 +28,8 @@ typedef struct {
     int nbase;
     int sendgga;
     gtime_t lastgga;
+    int hasApprox;              /* posisi kasar HP (GPS biasa) tersedia */
+    double approx[3];           /* ECEF (m), dipakai GGA sebelum ada solusi */
     long long bytes;
     long long bytesWindow;      /* byte sejak cek laju terakhir */
     gtime_t rateTime;
@@ -123,12 +125,35 @@ static void poll_base(void) {
     }
 }
 
+/*
+ * Mountpoint ber-GGA (InaCORS: Nearest/VRS/MAX/iMAX) baru mengirim data setelah
+ * menerima posisi rover. Solusi RTKLIB sendiri butuh ephemeris dari caster itu,
+ * jadi sebelum ada solusi dipakai posisi GPS HP; kalau tidak, keduanya saling
+ * menunggu sampai timeout. GGA dikirim segera setelah tersambung (juga setelah
+ * sambung ulang), lalu tiap GGA_INTERVAL.
+ */
 static void send_gga(void) {
     gtime_t now = utc2gpst(timeget());
-    if (!E.sendgga || E.rtk.sol.stat == SOLQ_NONE) return;
+    uint8_t buff[1024];
+    sol_t sol = E.rtk.sol;
+    int n;
+    if (!E.sendgga) return;
+    if (strstat(&E.base, NULL) < 2) { /* belum tersambung / menunggu jawaban */
+        E.lastgga.time = 0;
+        return;
+    }
     if (E.lastgga.time && timediff(now, E.lastgga) < GGA_INTERVAL) return;
-    strsendnmea(&E.base, &E.rtk.sol);
-    E.lastgga = now;
+    if (sol.stat == SOLQ_NONE) {
+        int j;
+        if (!E.hasApprox) return;
+        memset(&sol, 0, sizeof(sol));
+        sol.stat = SOLQ_SINGLE;
+        sol.time = now;
+        sol.ns = 8;
+        for (j = 0; j < 3; j++) sol.rr[j] = E.approx[j];
+    }
+    n = outnmea_gga(buff, &sol);
+    if (strwrite(&E.base, buff, n) > 0) E.lastgga = now; /* gagal: coba lagi */
 }
 
 /* ---- JNI: io.github.sandirizqi.terestria.rawgnss.RtkNative ---------------- */
@@ -178,6 +203,16 @@ JNIEXPORT void JNICALL JFN(close)(JNIEnv *env, jclass cls) {
         free_rtcm(&E.rtcm);
         E.open = 0;
     }
+    pthread_mutex_unlock(&LOCK);
+}
+
+/** Posisi GPS HP (derajat, tinggi elipsoid m) untuk GGA sebelum ada solusi. */
+JNIEXPORT void JNICALL JFN(setApproxPosition)(JNIEnv *env, jclass cls,
+                                              jdouble lat, jdouble lon, jdouble h) {
+    double pos[3] = {lat * D2R, lon * D2R, h};
+    pthread_mutex_lock(&LOCK);
+    pos2ecef(pos, E.approx);
+    E.hasApprox = 1;
     pthread_mutex_unlock(&LOCK);
 }
 

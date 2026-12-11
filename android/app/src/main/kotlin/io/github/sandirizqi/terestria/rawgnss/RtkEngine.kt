@@ -1,6 +1,7 @@
 package io.github.sandirizqi.terestria.rawgnss
 
 import android.location.GnssMeasurementsEvent
+import android.location.Location
 import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.EventChannel
@@ -25,6 +26,8 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         val password: String,
         val sendGga: Boolean,
         val elevationMaskDeg: Double,
+        /** Posisi kasar HP (lat, lon) agar GGA bisa dikirim sejak awal. */
+        val seed: Pair<Double, Double>? = null,
     ) {
         /** Path NTRIP RTKLIB; kosong bila tanpa caster (solusi single saja). */
         fun ntripPath(): String =
@@ -71,6 +74,9 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
                 lli = IntArray(rows.size) { if (rows[it].third.lossOfLock) 1 else 0 },
             )
         }
+
+        /** Tanpa epoch HP selama ini → status tetap dikirim dari poll. */
+        private const val STATUS_GAP_MS = 2500L
 
         private val NTRIP_STATE = mapOf(-1 to "error", 0 to "closed", 1 to "waiting", 2 to "connecting", 3 to "streaming")
 
@@ -119,7 +125,15 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     private var sink: EventChannel.EventSink? = null
     private var config: Config? = null
 
+    @Volatile private var lastEventMs = 0L
+
     val isRunning get() = exec != null
+
+    /** GPS HP → posisi kasar untuk GGA (InaCORS butuh sebelum mengirim data). */
+    private val onLocation: (Location) -> Unit = { l ->
+        val h = if (l.hasAltitude()) l.altitude else 0.0
+        exec?.execute { runCatching { RtkNative.setApproxPosition(l.latitude, l.longitude, h) } }
+    }
 
     private val onEvent: (GnssMeasurementsEvent) -> Unit = { ev ->
         val clock = RawGnssAdapter.clock(ev.clock)
@@ -132,15 +146,26 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         val ex = Executors.newSingleThreadScheduledExecutor()
         exec = ex
         config = c
-        ex.execute { RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga) }
-        // Jaga koneksi NTRIP walau epoch HP belum mengalir.
-        ex.scheduleWithFixedDelay({ runCatching { RtkNative.poll() } }, 1, 1, TimeUnit.SECONDS)
+        ex.execute {
+            RtkNative.open(c.ntripPath(), c.elevationMaskDeg, c.sendGga)
+            c.seed?.let { (lat, lon) -> RtkNative.setApproxPosition(lat, lon, 0.0) }
+        }
+        // Jaga koneksi NTRIP walau epoch HP belum mengalir, dan tetap laporkan
+        // status koreksi agar layar tidak terlihat macet.
+        ex.scheduleWithFixedDelay({
+            runCatching {
+                RtkNative.poll()
+                if (System.currentTimeMillis() - lastEventMs > STATUS_GAP_MS) emit(DoubleArray(16))
+            }
+        }, 1, 1, TimeUnit.SECONDS)
         hub.addMeasurementListener(onEvent)
+        hub.addLocationListener(onLocation)
     }
 
     fun stop() {
         val ex = exec ?: return
         hub.removeMeasurementListener(onEvent)
+        hub.removeLocationListener(onLocation)
         exec = null
         ex.execute { RtkNative.close() }
         ex.shutdown()
@@ -151,9 +176,14 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
         val epoch = GnssObsConverter.convert(clock, meas) ?: return
         val a = roverArrays(epoch)
         val sol = RtkNative.processEpoch(a.week, a.tow, a.sys, a.prn, a.code, a.p, a.l, a.d, a.snr, a.lli)
+        emit(sol)
+    }
+
+    private fun emit(sol: DoubleArray) {
+        lastEventMs = System.currentTimeMillis()
         val ev = solutionEvent(
             sol, RtkNative.status(), RtkNative.statusMessage(), RtkNative.baseSatellites(),
-            config, System.currentTimeMillis(),
+            config, lastEventMs,
         )
         main.post { sink?.success(ev) }
     }

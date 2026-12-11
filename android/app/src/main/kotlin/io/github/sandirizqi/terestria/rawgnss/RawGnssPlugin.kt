@@ -101,6 +101,9 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
                             password = call.argument<String>("password") ?: "",
                             sendGga = call.argument<Boolean>("sendGga") ?: true,
                             elevationMaskDeg = call.argument<Double>("elevationMaskDeg") ?: 15.0,
+                            seed = call.argument<Double>("lat")?.let { lat ->
+                                call.argument<Double>("lon")?.let { lon -> lat to lon }
+                            },
                         )
                     )
                     result.success(mapOf("running" to true))
@@ -170,7 +173,8 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
         val out = mutableMapOf<String, Any>(
             "api" to Build.VERSION.SDK_INT,
             "developerOptions" to
-                (Settings.Global.getInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1)
+                (Settings.Global.getInt(cr, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1),
+            "canWrite" to canWriteGlobalSettings(),
         )
         // Kunci tersembunyi (Settings.Global.ENABLE_GNSS_RAW_MEAS_FULL_TRACKING);
         // sebagian HP menolak app membacanya → tidak dilaporkan.
@@ -182,7 +186,16 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
         return out
     }
 
-    /** Set "Force full GNSS measurements" (requires WRITE_SETTINGS permission). */
+    /**
+     * Settings.Global hanya bisa ditulis dengan WRITE_SECURE_SETTINGS. Android
+     * tidak pernah menampilkan dialog untuk izin ini; hanya bisa diberikan dari
+     * komputer: adb shell pm grant <package> android.permission.WRITE_SECURE_SETTINGS
+     */
+    private fun canWriteGlobalSettings(): Boolean =
+        context.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Nyalakan/matikan "Force full GNSS measurements" (lihat [canWriteGlobalSettings]). */
     private fun setForceFullGnss(enabled: Boolean): Map<String, Any> {
         val cr = context.contentResolver
         return try {
@@ -191,19 +204,19 @@ class RawGnssPlugin(private val context: Context) : MethodCallHandler {
             // Verify the change
             val newValue = Settings.Global.getString(cr, "enable_gnss_raw_meas_full_tracking")
             mapOf(
-                "success" to true as Any,
+                "success" to ((newValue == "1") == enabled) as Any,
                 "was" to (currentValue == "1") as Any,
                 "now" to (newValue == "1") as Any
             )
         } catch (e: SecurityException) {
             mapOf(
                 "success" to false as Any,
-                "error" to "WRITE_SETTINGS permission not granted" as Any
+                "error" to "This app may not change the setting. Turn it on in Developer options." as Any
             )
         } catch (e: Throwable) {
             mapOf(
                 "success" to false as Any,
-                "error" to e.message as Any
+                "error" to (e.message ?: "The setting could not be changed") as Any
             )
         }
     }

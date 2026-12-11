@@ -80,6 +80,31 @@ GeoPoint? averageRtkPoints(List<GeoPoint> points) {
   );
 }
 
+/// Penjelasan masalah koreksi untuk user; null = koreksi berjalan normal.
+/// RTKLIB: waiting = menunggu sambung/jawaban, connecting = tersambung tetapi
+/// belum ada data, pesan `timeout` = 30 dtk tanpa data.
+String? correctionProblem(RtkSolution s, {String? mountpoint}) {
+  final n = s.ntrip;
+  final mp = mountpoint ?? 'the mountpoint';
+  if (n.state == 'off') return null;
+  if (n.state == 'streaming') {
+    if (n.bytes > 5000 && !s.hasRtcmEphemeris && !s.hasPosition) {
+      return '$mp sends no satellite orbit data (ephemeris) — choose another '
+          'mountpoint';
+    }
+    return null;
+  }
+  if (n.rejected) {
+    return 'The caster rejected the user name or password — check your NTRIP '
+        'account';
+  }
+  if (n.mountpointMissing) return 'Mountpoint $mp does not exist on this caster';
+  if (n.message.startsWith('timeout')) {
+    return '$mp sends no corrections here — trying again';
+  }
+  return 'Connecting to $mp — waiting for corrections';
+}
+
 enum PhoneRtkState { off, starting, running, error }
 
 class PhoneRtkStatus {
@@ -87,7 +112,7 @@ class PhoneRtkStatus {
   final String? message;
   final MountpointChoice? mountpoint;
 
-  /// Tanpa kredensial caster: solusi single (autonomous) saja.
+  /// Mesin jalan tanpa koreksi: solusi single (autonomous) saja.
   final bool noCorrections;
   final RtkSolution? last;
   const PhoneRtkStatus({
@@ -122,6 +147,7 @@ class PhoneRtkController {
     NtripCasterStore? casters,
     this.staleAfter = const Duration(seconds: 5),
     this.recheckEvery = const Duration(minutes: 5),
+    this.retryEvery = const Duration(seconds: 20),
   })  : _service = service ?? RawGnssService.instance,
         _casters = casters ?? NtripCasterStore();
 
@@ -131,6 +157,9 @@ class PhoneRtkController {
   final NtripCasterStore _casters;
   final Duration staleAfter;
   final Duration recheckEvery;
+
+  /// Jeda coba lagi bila akun ada tetapi mountpoint belum bisa dipilih.
+  final Duration retryEvery;
 
   final status = ValueNotifier<PhoneRtkStatus>(const PhoneRtkStatus());
   final _points = StreamController<GeoPoint>.broadcast();
@@ -145,6 +174,8 @@ class PhoneRtkController {
 
   StreamSubscription<RtkSolution>? _sub;
   Timer? _recheck;
+  Timer? _retry;
+  GeoPoint? _seed;
   GeoPoint? _lastPoint;
   DateTime? _lastAt;
   NtripCasterProfile? _profile;
@@ -165,6 +196,7 @@ class PhoneRtkController {
   Future<void> start({required FixQuality requiredQuality, GeoPoint? seed}) async {
     required = requiredQuality;
     if (isRunning) return;
+    _seed = seed;
     status.value = const PhoneRtkStatus(state: PhoneRtkState.starting);
     try {
       final profile = _profile = await _casters.loadProfile();
@@ -178,6 +210,9 @@ class PhoneRtkController {
       });
       await _startEngine(profile, pw ?? '', choice);
       _recheck = Timer.periodic(recheckEvery, (_) => _maybeSwitchMountpoint());
+      if (choice == null && pw != null && pw.isNotEmpty) {
+        _retry = Timer.periodic(retryEvery, (_) => _retryCorrections(profile, pw));
+      }
     } catch (e) {
       await _sub?.cancel();
       _sub = null;
@@ -195,12 +230,15 @@ class PhoneRtkController {
   Future<void> _startEngine(
       NtripCasterProfile p, String pw, MountpointChoice? choice) async {
     final withCaster = choice != null;
+    final at = _lastPoint ?? _seed;
     await _service.startRtk(
       host: withCaster ? p.host : '',
       port: p.port,
       mountpoint: choice?.mountpoint.name ?? '',
       user: withCaster ? p.user : '',
       password: withCaster ? pw : '',
+      lat: at?.latitude,
+      lon: at?.longitude,
     );
     status.value = status.value.copyWith(
       state: PhoneRtkState.running,
@@ -210,7 +248,7 @@ class PhoneRtkController {
     logInfo(
         withCaster
             ? 'Phone RTK started on ${choice.mountpoint.name} '
-                '(${choice.distanceKm.toStringAsFixed(1)} km)'
+                '(${choice.hasDistance ? '${choice.distanceKm.toStringAsFixed(1)} km' : 'station chosen by the caster'})'
             : 'Phone RTK started without corrections',
         tag: 'RTK');
   }
@@ -221,7 +259,6 @@ class PhoneRtkController {
       return MountpointChoice(
           NtripMountpoint(name: p.lockedMountpoint!, lat: 0, lon: 0), 0, false, false);
     }
-    if (seed == null) return null;
     final cached = await _casters.cachedSourcetable();
     _table = cached != null && cached.isFor(p) ? cached.mountpoints : const [];
     if (_table.isEmpty || cached!.isStale(DateTime.now())) {
@@ -229,16 +266,34 @@ class PhoneRtkController {
         _table = (await _casters.refreshSourcetable(p)).mountpoints;
       } on NtripException catch (e) {
         if (e.code == 'unauthorized') rethrow;
+        // Sinyal buruk: cache lama (bila ada) tetap dipakai.
         logWarn('Sourcetable refresh failed: ${e.code} - ${e.message}', tag: 'RTK');
-        // Jika refresh gagal, gunakan cached table yang ada atau empty
-        _table = const [];
-      } catch (e) {
-        logWarn('Sourcetable refresh error: $e', tag: 'RTK');
-        _table = const [];
       }
+    }
+    if (_table.isEmpty && p.isInacors) {
+      _table = const [NtripCasterProfile.inacorsNearest];
+    }
+    if (seed == null) {
+      // Tanpa posisi hanya mountpoint "nearest" yang bisa dipilih; GGA menyusul
+      // begitu GPS HP mendapat posisi.
+      final m = _table.where((m) => m.isRtcm3 && m.isNearest).firstOrNull;
+      return m == null ? null : MountpointChoice(m, 0, false, false);
     }
     return resolveMountpoint(p, _table, seed.latitude, seed.longitude,
         current: current, capturing: capturing);
+  }
+
+  Future<void> _retryCorrections(NtripCasterProfile p, String pw) async {
+    try {
+      final choice = await _pickMountpoint(p, _lastPoint ?? _seed);
+      if (choice == null || _retry == null) return;
+      _retry?.cancel();
+      _retry = null;
+      await _service.stopRtk();
+      await _startEngine(p, pw, choice);
+    } catch (e) {
+      logWarn('Phone RTK still without corrections: $e', tag: 'RTK');
+    }
   }
 
   Future<void> _maybeSwitchMountpoint() async {
@@ -286,6 +341,8 @@ class PhoneRtkController {
   Future<void> stop() async {
     _recheck?.cancel();
     _recheck = null;
+    _retry?.cancel();
+    _retry = null;
     await _sub?.cancel();
     _sub = null;
     _lastAt = null;

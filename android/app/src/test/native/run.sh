@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Jalankan di Linux/WSL: bash android/app/src/test/native/run.sh [path ke jni.h]
+set -euo pipefail
+cd "$(dirname "$0")"
+CPP=../../main/cpp
+OUT=$(mktemp -d); trap 'kill $PID 2>/dev/null || true; rm -rf "$OUT"' EXIT
+JNI=${1:-${JNI_INCLUDE:-}}
+grep -q setApproxPosition $CPP/rtk_engine.c && DEF=-DHAS_APPROX || DEF=
+gcc -std=gnu99 -w -O1 $DEF -DENAGLO -DENAQZS -DENACMP -DENAGAL -DENAIRN -DNFREQ=3 -DNEXOBS=3 -DSVR_REUSEADDR \
+  -I"$JNI" -I$CPP/rtklib -I$CPP engine_gga_test.c $CPP/rtklib/*.c $CPP/rtklib/rcv/*.c -o "$OUT/t" -lm -lpthread
+python3 fake_caster.py 12555 & PID=$!
+sleep 0.5
+fail=0
+echo "== caster butuh GGA, posisi HP diketahui, belum ada solusi"
+"$OUT/t" 'rover:pa#ss@127.0.0.1:12555/Nearest-rtcm3' 1 && echo PASS || { echo FAIL; fail=1; }
+echo "== password salah: pesan 401 sampai ke aplikasi"
+"$OUT/t" 'rover:salah@127.0.0.1:12555/Nearest-rtcm3' 1 | tee "$OUT/o" || true
+grep -q 401 "$OUT/o" && echo PASS || { echo FAIL; fail=1; }
+exit $fail
