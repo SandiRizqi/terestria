@@ -53,3 +53,13 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
   - Hasil pada rekaman Xiaomi: sama dengan real-time (p50 3,1 m) ditambah ±35 detik posisi di awal karena orbit sudah lengkap; dengan koreksi sendiri olah ulang tidak lebih akurat, gunanya bila base lebih dekat/lebih lengkap. Bug yang ditemukan: LLI hilang dari RINEX bila carrier phase kosong (diperbaiki; rekaman lama tetap tanpa tanda itu).
   - Suite 1.588 hijau; analyze 0 error.
 - [ ] **Checkpoint** (User, HP nyata): layar mati 5 menit tanpa jeda; titik 30 detik; olah ulang sesi
+
+## Fase 2c — Hemat baterai & akun NTRIP (rincian di plan)
+- [ ] N1: Keluar akun yang bersih + logout Terestria menghentikan Phone RTK dan menghapus password NTRIP
+- [ ] N2: Simpan akun hanya bila diterima caster; status akun bertahan (← N1)
+- [ ] N3: Kartu akun: Authenticated, Check again, Switch account, Sign out (← N2)
+- [ ] **Checkpoint 1** (User, HP nyata): sign in benar/salah, ganti user, sign out
+- [ ] N4: Tombol On/Off Phone RTK di peta dan Location Provider
+- [ ] N5: Peringatan saat masih menyala tanpa dipakai (tidak mati otomatis); tombol notifikasi benar-benar mematikan (← N4)
+- [ ] N6: Status "Force full GNSS" selalu terlihat, dengan cara mematikannya
+- [ ] **Checkpoint 2** (User, HP nyata): baterai On vs Off 30 menit; peringatan; tracking layar mati

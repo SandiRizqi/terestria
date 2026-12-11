@@ -125,3 +125,74 @@ Nomor mengikuti daftar yang disetujui. Keputusan desain:
 - **9 Orbit BKG:** `BRDC00WRD_S_…MN.rnx.gz` (HTTPS) hanya mengisi satelit yang orbitnya belum datang dari caster.
 - **10 Loncatan jam:** `HardwareClockDiscontinuityCount` berubah → carrier phase semua satelit ditandai terputus.
 - **11 Waktu ambigu:** pseudorange dengan `STATE_MSEC_AMBIGUOUS` dibuang.
+
+## Fase 2c — Hemat baterai & akun NTRIP (disetujui user 2026-12-11: "jangan mati otomatis kasih peringatan saja, lalu iya hanya 1 akun saja")
+
+### Keadaan sekarang (dicek di kode)
+- **"Force full GNSS measurements"**: tombol "Turn off" di app hanya muncul bila app punya `WRITE_SECURE_SETTINGS` (hanya lewat adb). HP biasa: begitu setelan menyala, kartunya hilang, jadi user tidak tahu setelannya masih menyala.
+- Di source Android (`GnssMeasurementsProvider`, Android 11–13 dan main) setelan itu hanya dipakai saat ada app yang meminta data GNSS mentah. Android 12+ tidak membutuhkannya: app meminta full tracking sendiri (`GnssHub`, `setFullTracking(true)`) dan permintaan itu berakhir bersama Phone RTK. Vendor bisa berbeda.
+- **Pemakai baterai sebenarnya: mesin Phone RTK.** Menyala saat peta dibuka, lalu tetap jalan di menu lain, dan sampai 30 menit setelah app ditinggalkan. Mematikannya hanya dengan ganti Location Provider. Tombol notifikasi "Pause in background" tidak menghentikan mesin.
+- **Akun NTRIP**: user + password sudah tersimpan (password terenkripsi Keystore), tetapi disimpan walau belum terbukti benar, hasil tes hilang saat layar ditutup, dan tidak ada tombol keluar. Ganti user meninggalkan password lama di HP.
+- **Bug saat logout Terestria**: `standardResetSteps` tidak menghentikan Phone RTK (mesin tetap memakai akun user lama) dan tidak menghapus password NTRIP terenkripsi.
+
+### Keputusan desain
+- **Tombol On/Off untuk Phone RTK**, bukan untuk setelan Android: Android tidak mengizinkan app biasa mengubah setelan itu. Off = raw GNSS, NTRIP, rekaman, dan wake lock berhenti; provider tetap Phone RTK dan app memakai GPS HP. Pilihan disimpan.
+- **Tidak pernah mati otomatis; hanya peringatan.** Peta ditutup saat Phone RTK menyala dan tidak ada tracking → pesan "still on, uses battery" dengan tombol Turn off. App ditinggalkan 30 menit → notifikasi berubah menjadi peringatan; mesin tetap jalan (menggantikan jeda 30 menit dari L6). App ditutup dari recents tetap mengakhirinya.
+- **Masuk = koreksi diuji sungguhan** (`probeMountpoint`), bukan sourcetable: InaCORS memberi sourcetable tanpa login.
+  - `ok` / `noData` → akun diterima → simpan, "Authenticated".
+  - `unauthorized` → tidak disimpan; akun lama tetap.
+  - Lainnya (tanpa internet, mountpoint tidak ada, jawaban aneh) → tidak terbukti; user boleh "Save anyway" dan statusnya "Not verified".
+- **Status akun** di prefs: `{state: verified|unverified|rejected, checkedAt}`, tanpa rahasia. Mesin yang berjalan ikut memperbarui: koreksi mengalir → verified, ditolak → rejected.
+- **Satu akun aktif**, bukan daftar akun. Password tidak pernah ditampilkan atau dicatat.
+- **Logout Terestria** ikut keluar dari akun NTRIP: profilnya memang sudah terhapus saat logout.
+- Tidak ada dependency baru, perubahan server, atau perubahan `geoform_geodata`.
+
+### Urutan & ketergantungan
+N1 (hapus akun bersih) → N2 (status akun) → N3 (UI akun). N4 (On/Off) → N5 (peringatan). N6 berdiri sendiri.
+
+#### N1: Keluar akun yang bersih + logout Terestria — **M**
+- `NtripCasterStore.signOut()` menghapus user, mountpoint terkunci, status, dan semua password caster di HP; host/port tetap.
+- Reset logout: Phone RTK berhenti **sebelum** berkas dihapus, lalu password dihapus. Gagal satu langkah tidak menghentikan yang lain.
+- Uji: store (termasuk password user sebelumnya), urutan langkah reset. Berkas: `ntrip_caster.dart`, `SecureStore.kt`, `RawGnssPlugin.kt`, `app_reset_service.dart`, test.
+
+#### N2: Simpan akun hanya bila diterima — **M**
+- `signIn()` memakai hasil uji sesuai tabel keputusan di atas; akun lama tetap utuh bila akun baru ditolak.
+- Status bertahan setelah app ditutup; diperbarui oleh mesin saat koreksi mengalir atau ditolak.
+- Akun yang sudah tersimpan dari versi lama terbaca sebagai "Not verified", bukan hilang.
+- Uji: tiap hasil uji, migrasi, pembaruan dari mesin. Berkas: `ntrip_caster.dart`, `phone_rtk_controller.dart`, test.
+
+#### N3: Kartu akun di Location Provider — **M**
+- Belum masuk: form + tombol **Sign in**. Sudah masuk: nama user, status (Authenticated + waktu cek / Not verified / Rejected), caster, tombol **Check again**, **Switch account**, **Sign out** (dengan konfirmasi). Form disembunyikan.
+- Switch account: akun lama tetap dipakai sampai akun baru diterima; bisa dibatalkan. Sign out saat RTK jalan: mesin berhenti, app memakai GPS HP.
+- Ikon Save di layar induk tidak lagi menyimpan password yang belum diuji; bila form terisi, user diminta Sign in dulu.
+- Uji widget 360 px, termasuk password tidak pernah tampil. Berkas: `ntrip_account_card.dart` (baru), `phone_rtk_settings_card.dart`, `location_provider_screen.dart`, `phone_rtk_steps.dart`, test.
+
+### Checkpoint 1
+- [ ] Seluruh test hijau, analyze 0 error; user mencoba sign in benar/salah, ganti user, dan sign out di HP.
+
+#### N4: Tombol On/Off Phone RTK — **M**
+- Saklar di kartu Phone RTK (Location Provider) dan tombol di banner peta; Off tersimpan dan tidak dinyalakan lagi oleh layar lain.
+- Off: mesin, NTRIP, rekaman, dan service berhenti; titik memakai GPS HP dengan label sumber yang benar.
+- Tidak bisa Off saat titik sedang dirata-rata; saat tracking merekam dari Phone RTK muncul konfirmasi.
+- Uji controller + widget. Berkas: `phone_rtk_controller.dart`, `location_service_v2.dart`, `gps_status_banners.dart`, `location_provider_screen.dart`, test.
+
+#### N5: Peringatan saat masih menyala — **M**
+- Meninggalkan peta dengan Phone RTK menyala dan tanpa tracking → pesan dengan tombol Turn off; tidak ada pesan saat tracking.
+- App di latar belakang 30 menit tanpa tracking → notifikasi menjadi peringatan; mesin tidak dihentikan. Kembali ke app → notifikasi biasa lagi.
+- Tombol notifikasi menjadi "Turn off" dan benar-benar mematikan.
+- Berkas: `phone_rtk_controller.dart`, `raw_gnss_service.dart`, `data_collection_screen.dart`, `PhoneRtkService.kt`, `RawGnssPlugin.kt`, test.
+
+#### N6: Status "Force full GNSS" selalu terlihat — **S**
+- Kartu selalu menampilkan On / Off / tidak terbaca. Saat On: tombol mematikan (langsung bila diizinkan, selain itu membuka Developer options).
+- Android 12+: "Not needed on this phone; you can turn it off". Android 9–11: dibutuhkan, dan hanya berpengaruh saat ada app yang membaca data GNSS mentah.
+- Uji tiap kombinasi status × versi Android. Berkas: `force_full_gnss.dart`, `force_full_gnss_card.dart`, test.
+
+### Checkpoint 2
+- [ ] Seluruh test hijau; APK uji dipasang. User di HP: baterai 30 menit RTK On vs Off dibandingkan; peringatan dan tombol notifikasi bekerja; tracking layar mati tidak terputus.
+
+### Risiko
+| Risiko | Dampak | Mitigasi |
+|---|---|---|
+| Phone RTK lupa dimatikan | Baterai habis | Pesan saat meninggalkan peta + notifikasi peringatan 30 menit, keduanya dengan tombol Turn off |
+| Akun ditolak sementara karena batas koneksi caster | Sedang | Mesin dijeda saat tes (sudah ada); status "Rejected" tidak menghapus akun |
+| Sign in di lokasi tanpa internet | Sedang | "Save anyway", diverifikasi otomatis saat koreksi pertama mengalir |
