@@ -17,6 +17,7 @@
 #include "rtklib/rtklib.h"
 
 #define GGA_INTERVAL 10.0
+#define BASE_POS_WAIT 60.0       /* s menunggu posisi stasiun base yang baru */
 
 typedef struct {
     int open;
@@ -26,6 +27,10 @@ typedef struct {
     prcopt_t opt;
     obsd_t baseobs[MAXOBS];
     int nbase;
+    int obsStaid;               /* ID stasiun pengirim observasi base */
+    int posStaid;               /* ID stasiun pengirim posisi base */
+    int waitPos;                /* stasiun berganti, posisinya belum datang */
+    double waitSince;
     int sendgga;
     gtime_t lastgga;
     int hasApprox;              /* posisi kasar HP (GPS biasa) tersedia */
@@ -78,6 +83,60 @@ static int rtcm_type(int index) {
     return 0;
 }
 
+/* Buang semua ambiguitas & posisi filter, posisi base dipertahankan. */
+static void reset_filter(void) {
+    double rb[6];
+    memcpy(rb, E.rtk.rb, sizeof(rb));
+    rtkfree(&E.rtk);
+    rtkinit(&E.rtk, &E.opt);
+    memcpy(E.rtk.rb, rb, sizeof(rb));
+}
+
+/*
+ * Satu pesan RTCM selesai di-decode ([ret] = input_rtcm3, [now] detik).
+ * Mountpoint "nearest"/VRS bisa berganti stasiun di tengah aliran: observasi
+ * stasiun baru ditahan sampai posisinya datang, lalu filter mulai dari awal.
+ */
+static void base_message(int ret, double now) {
+    int j;
+    if (ret == 1 && E.rtcm.obsflag) {
+        int nb = E.rtcm.obs.n < MAXOBS ? E.rtcm.obs.n : MAXOBS;
+        E.rtcm.obsflag = 0;
+        if (E.obsStaid && E.rtcm.staid && E.rtcm.staid != E.obsStaid &&
+            E.rtcm.staid != E.posStaid) {
+            E.waitPos = 1;
+            E.waitSince = now;
+        }
+        if (E.rtcm.staid) E.obsStaid = E.rtcm.staid;
+        if (E.waitPos && now - E.waitSince < BASE_POS_WAIT) {
+            E.nbase = 0;
+            return;
+        }
+        E.waitPos = 0;
+        for (j = 0; j < nb; j++) {
+            E.baseobs[j] = E.rtcm.obs.data[j];
+            E.baseobs[j].rcv = 2;
+        }
+        E.nbase = nb;
+    } else if (ret == 5 && norm(E.rtcm.sta.pos, 3) > 0.0) {
+        int type = getbitu(E.rtcm.buff, 24, 12);
+        /* Posisi stasiun 1005/1006 = ARP (standar RTCM) → dipakai langsung
+         * sebagai posisi base. */
+        double d[3];
+        int known = norm(E.rtk.rb, 3) > 0.0;
+        if (type != 1005 && type != 1006) return; /* 1008/1033: antena saja */
+        for (j = 0; j < 3; j++) d[j] = E.rtcm.sta.pos[j] - E.rtk.rb[j];
+        for (j = 0; j < 3; j++) E.rtk.rb[j] = E.rtcm.sta.pos[j];
+        for (j = 3; j < 6; j++) E.rtk.rb[j] = 0.0;
+        if (E.waitPos || (known && norm(d, 3) > 1.0)) {
+            reset_filter();
+            E.nbase = 0; /* observasi terakhir milik stasiun lama */
+        }
+        E.posStaid = E.rtcm.staid;
+        E.waitPos = 0;
+    }
+}
+
 /* Baca semua byte NTRIP yang tersedia dan decode RTCM3. */
 static void poll_base(void) {
     uint8_t buff[4096];
@@ -89,23 +148,7 @@ static void poll_base(void) {
         E.bytesWindow += n;
         for (i = 0; i < n; i++) {
             ret = input_rtcm3(&E.rtcm, buff[i]);
-            if (ret == 1 && E.rtcm.obsflag) {
-                int k, nb = E.rtcm.obs.n < MAXOBS ? E.rtcm.obs.n : MAXOBS;
-                for (k = 0; k < nb; k++) {
-                    E.baseobs[k] = E.rtcm.obs.data[k];
-                    E.baseobs[k].rcv = 2;
-                }
-                E.nbase = nb;
-                E.rtcm.obsflag = 0;
-            } else if (ret == 5) {
-                /* Posisi stasiun 1005/1006 = ARP (standar RTCM) → dipakai
-                 * langsung sebagai posisi base. */
-                if (norm(E.rtcm.sta.pos, 3) > 0.0) {
-                    int j;
-                    for (j = 0; j < 3; j++) E.rtk.rb[j] = E.rtcm.sta.pos[j];
-                    for (j = 3; j < 6; j++) E.rtk.rb[j] = 0.0;
-                }
-            }
+            base_message(ret, (double)now.time);
         }
     }
     for (i = 0; i < 400; i++) {
