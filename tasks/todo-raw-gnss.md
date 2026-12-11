@@ -31,10 +31,10 @@ Probe akun user 2026-12-11: `Nearest-rtcm3` mengirim observasi, 1006, dan epheme
 - [x] R1: Satu thread mesin native; `close()` lama tidak bisa mematikan mesin baru
 - [x] R2: `stop()` membatalkan `start()` yang masih menunggu jaringan; retry/pindah mountpoint tidak saling tabrak
 - [x] R3: Pilihan Fix yang disengaja tidak diturunkan migrasi
-- [ ] R4: Peringatan tanpa ephemeris berdasarkan waktu (90 dtk), bukan 5 kB
-- [ ] R5: "Nearest" hanya dari nama mountpoint, bukan semua yang `nmea=1`
-- [ ] R6: Banner jarak base nyata dan banner tanpa akun
-- [ ] R7: "Corrected" hanya menerima akurasi ≤ 2 m
+- [x] R4: Peringatan tanpa ephemeris berdasarkan waktu (90 dtk), bukan 5 kB
+- [x] R5: "Nearest" hanya dari nama mountpoint, bukan semua yang `nmea=1`
+- [x] R6: Banner jarak base nyata dan banner tanpa akun
+- [x] R7: "Corrected" hanya menerima akurasi ≤ 2 m
 - [x] R8: Save tidak me-restart RTK tanpa perubahan; tes koneksi menjeda mesin
 - [ ] R9: Force full GNSS bisa dimatikan dari app
 - [x] R10: Ganti stasiun base me-reset filter dan menunggu posisi base baru

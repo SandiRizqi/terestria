@@ -54,9 +54,14 @@ bool shouldUseLiveEmlidPoint({
 String? phoneFixTier(double accuracy, double goodFixThresholdMeters) =>
     accuracy <= goodFixThresholdMeters ? 'autonomous' : null;
 
+/// Batas akurasi horizontal (m) DGPS/Float untuk [FixQuality.corrected]. Float
+/// yang baru mulai konvergen bisa lebih buruk dari GPS HP biasa (±3–5 m).
+const double correctedMaxAccuracyMeters = 2;
+
 /// Apakah [fixQuality] memenuhi [required]? (versi pure dari
 /// `_meetsQualityRequirement`, dipakai untuk gating capture phone maupun Emlid.)
-bool meetsFixRequirement(FixQuality required, String? fixQuality) {
+bool meetsFixRequirement(FixQuality required, String? fixQuality,
+    {double? accuracy}) {
   switch (required) {
     case FixQuality.any:
       return true;
@@ -70,7 +75,9 @@ bool meetsFixRequirement(FixQuality required, String? fixQuality) {
     case FixQuality.fix:
       return fixQuality == 'fix';
     case FixQuality.corrected:
-      return fixQuality == 'dgps' || fixQuality == 'float' || fixQuality == 'fix';
+      return fixQuality == 'fix' ||
+          (fixQuality == 'dgps' || fixQuality == 'float') &&
+              (accuracy ?? 0) <= correctedMaxAccuracyMeters;
   }
 }
 
@@ -399,7 +406,8 @@ Future<bool> initialize({bool requestBackground = true}) async {
     final tier = point.fixQuality ??
         phoneFixTier(point.accuracy ?? double.infinity,
             LocationConfig.goodFixThresholdMeters);
-    return meetsFixRequirement(_requiredFixQuality, tier);
+    return meetsFixRequirement(_requiredFixQuality, tier,
+        accuracy: point.accuracy);
   }
 
   /// Get continuous location stream based on active provider
@@ -1002,7 +1010,8 @@ Future<bool> initialize({bool requestBackground = true}) async {
 
   bool _meetsQualityRequirement(GeoPoint point) =>
       point.fixQuality != null &&
-      meetsFixRequirement(_requiredFixQuality, point.fixQuality);
+      meetsFixRequirement(_requiredFixQuality, point.fixQuality,
+          accuracy: point.accuracy);
 
   void _publishEmlidStatus() {
     emlidStatus.value = EmlidStatus(

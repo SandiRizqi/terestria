@@ -65,7 +65,7 @@ class RtkSolution {
   /// Akurasi horizontal (m) = √(σN² + σE²).
   double get horizontalAccuracy => math.sqrt(sdn * sdn + sde * sde);
 
-  /// Ephemeris lewat RTCM (GPS, GLONASS, BeiDou, QZSS, Galileo).
+  /// Ephemeris yang dipakai mesin sudah datang lewat RTCM.
   bool get hasRtcmEphemeris =>
       rtcmMsgs.any((m) => rtcmEphemerisTypes.contains(m.type));
 
@@ -144,4 +144,36 @@ class RtcmMessage {
   /// Detik sejak terakhir diterima.
   final double age;
   const RtcmMessage(this.type, this.age);
+}
+
+/// Ephemeris dikirim bergiliran per satelit; baru disebut "tidak ada" setelah
+/// koreksi mengalir selama ini.
+const ephemerisPatience = Duration(seconds: 90);
+
+/// Penjelasan masalah koreksi untuk user; null = koreksi berjalan normal.
+/// RTKLIB: waiting = menunggu sambung/jawaban, connecting = tersambung tetapi
+/// belum ada data, pesan `timeout` = 30 dtk tanpa data. [streamingFor] = lama
+/// koreksi sudah mengalir.
+String? correctionProblem(RtkSolution s,
+    {String? mountpoint, Duration? streamingFor}) {
+  final n = s.ntrip;
+  final mp = mountpoint ?? 'the mountpoint';
+  if (n.state == 'off') return null;
+  if (n.state == 'streaming') {
+    final waited = streamingFor != null && streamingFor > ephemerisPatience;
+    if (waited && !s.hasRtcmEphemeris && !s.hasPosition) {
+      return '$mp sends no satellite orbit data (ephemeris) — choose another '
+          'mountpoint';
+    }
+    return null;
+  }
+  if (n.rejected) {
+    return 'The caster rejected the user name or password — check your NTRIP '
+        'account';
+  }
+  if (n.mountpointMissing) return 'Mountpoint $mp does not exist on this caster';
+  if (n.message.startsWith('timeout')) {
+    return '$mp sends no corrections here — trying again';
+  }
+  return 'Connecting to $mp — waiting for corrections';
 }

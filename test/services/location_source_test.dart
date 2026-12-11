@@ -98,6 +98,9 @@ void main() {
         expect(meetsFixRequirement(FixQuality.corrected, q), isTrue);
       }
       expect(meetsFixRequirement(FixQuality.corrected, 'autonomous'), isFalse);
+      expect(meetsFixRequirement(FixQuality.corrected, 'float', accuracy: 2.5), isFalse);
+      expect(meetsFixRequirement(FixQuality.corrected, 'fix', accuracy: 2.5), isTrue);
+      expect(meetsFixRequirement(FixQuality.float, 'float', accuracy: 2.5), isTrue);
       expect(FixQuality.corrected.index, 4, reason: 'indeks tersimpan di prefs');
       expect(qualityForProvider(LocationProvider.rawGnss, FixQuality.fix),
           FixQuality.corrected);

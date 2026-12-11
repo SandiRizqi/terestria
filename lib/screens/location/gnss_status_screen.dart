@@ -252,6 +252,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
       solution: _rtk.value.last,
       mountpoint: _rtk.value.mountpoint?.mountpoint.name,
       noCorrections: running && _rtk.value.noCorrections,
+      streamingFor: _rtk.value.streamingFor(DateTime.now()),
     );
     final capability = CapabilityPanel(
       onCheck: widget.onCheck ?? () => _svc.checkEligibility(),

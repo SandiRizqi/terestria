@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/screens/location/gnss_status_screen.dart';
 import 'package:geoform_app/services/gps/gnss_status_model.dart';
+import 'package:geoform_app/services/gps/ntrip_caster.dart';
 import 'package:geoform_app/services/gps/ntrip_sourcetable.dart';
 import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
 import 'package:geoform_app/services/gps/raw_gnss_service.dart';
@@ -14,7 +15,7 @@ import 'package:geoform_app/widgets/gnss/rtk_panels.dart';
 
 final now = DateTime.utc(2026, 12, 8, 3, 0, 0);
 
-RtkSolution sol({int q = 1, String ntrip = 'streaming', List<RtcmMessage>? msgs, DateTime? t}) =>
+RtkSolution sol({int q = 1, String ntrip = 'streaming', List<RtcmMessage>? msgs, DateTime? t, double km = 12.3}) =>
     RtkSolution(
       time: t ?? now,
       q: q,
@@ -31,7 +32,7 @@ RtkSolution sol({int q = 1, String ntrip = 'streaming', List<RtcmMessage>? msgs,
       hdop: 0.8,
       vdop: 1.1,
       gdop: 1.7,
-      baselineKm: 12.3,
+      baselineKm: km,
       nbase: 14,
       base: const RtkBase('CJKT', -6.2, 106.85, 30),
       ntrip: NtripStatus(ntrip, 20480, ''),
@@ -83,9 +84,13 @@ void main() {
   });
 
   testWidgets('Corrections panel: peringatan bila tanpa ephemeris RTCM', (t) async {
-    await t.pumpWidget(host(RtkCorrectionsPanel(
-        solution: sol(msgs: const [RtcmMessage(1077, 0.4)]))));
-    expect(find.textContaining('sends no ephemeris'), findsOneWidget);
+    Widget panel(int seconds) => host(RtkCorrectionsPanel(
+        solution: sol(q: 0, msgs: const [RtcmMessage(1077, 0.4), RtcmMessage(1020, 1)]),
+        streamingFor: Duration(seconds: seconds)));
+    await t.pumpWidget(panel(20));
+    expect(find.textContaining('ephemeris'), findsNothing);
+    await t.pumpWidget(panel(120));
+    expect(find.textContaining('(ephemeris)'), findsOneWidget);
   });
 
   group('phoneRtkBannersFor', () {
@@ -104,7 +109,7 @@ void main() {
     });
     test('NTRIP putus dan base jauh', () {
       final b = phoneRtkBannersFor(
-          running(sol(ntrip: 'connecting'),
+          running(sol(ntrip: 'connecting', km: 0), // belum ada base dari caster
               mp: const MountpointChoice(
                   NtripMountpoint(name: 'CPKU', lat: 0, lon: 0), 75, false, true)),
           required: FixQuality.any,
@@ -112,6 +117,51 @@ void main() {
       expect(b.map((x) => x.text).join('|'), contains('waiting for corrections'));
       expect(b.map((x) => x.text).join('|'), contains('75 km'));
     });
+    test('base nyata jauh (Nearest InaCORS) → peringatan jarak', () {
+      RtkSolution far(double km) => RtkSolution(
+          time: now, q: 2, lat: -0.5, lon: 117, h: 0, sdn: 0.3, sde: 0.3,
+          baselineKm: km, ntrip: const NtripStatus('streaming', 1, ''));
+      List<String> texts(double km) => [
+            for (final b in phoneRtkBannersFor(
+                running(far(km),
+                    mp: MountpointChoice.at(NtripCasterProfile.inacorsNearest, -0.5, 117)),
+                required: FixQuality.corrected,
+                now: now))
+              b.text
+          ];
+      expect(texts(12), isEmpty);
+      expect(texts(48).single, contains('48 km'));
+    });
+
+    test('tanpa akun: sebabnya disebut walau belum ada posisi', () {
+      final b = phoneRtkBannersFor(
+          running(sol(q: 0, ntrip: 'off'), noCorr: true),
+          required: FixQuality.corrected, now: now);
+      expect(b.single.text, contains('NTRIP account'));
+    });
+
+    test('koreksi masuk, orbit belum lengkap: diminta menunggu, bukan ganti', () {
+      PhoneRtkStatus st(int seconds) => PhoneRtkStatus(
+          state: PhoneRtkState.running,
+          streamingSince: now.subtract(Duration(seconds: seconds)),
+          last: sol(q: 0, msgs: const [RtcmMessage(1077, 0.4)]));
+      String text(int seconds) => phoneRtkBannersFor(st(seconds),
+              required: FixQuality.corrected, now: now).single.text;
+      expect(text(20), contains('orbit data'));
+      expect(text(20), isNot(contains('choose another')));
+      expect(text(100), contains('choose another'));
+    });
+
+    test('float belum cukup akurat → disebut batasnya', () {
+      final b = phoneRtkBannersFor(
+          running(RtkSolution(
+              time: now, q: 2, lat: -6, lon: 106, h: 0, sdn: 3, sde: 3,
+              ntrip: const NtripStatus('streaming', 1, ''))),
+          required: FixQuality.corrected, now: now);
+      expect(b.single.text, contains('4.2 m'));
+      expect(b.single.text, contains('2 m or better'));
+    });
+
     test('posisi basi → fallback GPS HP', () {
       final b = phoneRtkBannersFor(running(sol(t: now.subtract(const Duration(seconds: 9)))),
           required: FixQuality.any, now: now);

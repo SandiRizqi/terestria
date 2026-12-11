@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../services/gps/phone_rtk_controller.dart' show correctionProblem;
 import '../../services/gps/rtk_solution.dart';
 import '../../services/layer_import/prj_projection.dart' show utmZone;
 import '../../theme/app_theme.dart';
@@ -173,8 +172,15 @@ class RtkCorrectionsPanel extends StatelessWidget {
   final RtkSolution? solution;
   final String? mountpoint;
   final bool noCorrections;
+
+  /// Lama koreksi sudah mengalir (lihat [correctionProblem]).
+  final Duration? streamingFor;
   const RtkCorrectionsPanel(
-      {super.key, this.solution, this.mountpoint, this.noCorrections = false});
+      {super.key,
+      this.solution,
+      this.mountpoint,
+      this.noCorrections = false,
+      this.streamingFor});
 
   @override
   Widget build(BuildContext context) {
@@ -182,8 +188,8 @@ class RtkCorrectionsPanel extends StatelessWidget {
     if (noCorrections) {
       return _card('Corrections', const [
         Text(
-            'No NTRIP account set — Phone RTK runs without corrections '
-            '(autonomous only). Enter your InaCORS account in Location Provider.',
+            'Phone RTK has no corrections, so it cannot compute a position and '
+            'phone GPS is used. Enter your InaCORS account in Location Provider.',
             style: TextStyle(fontSize: 13, color: AppTheme.warningColor)),
       ]);
     }
@@ -198,8 +204,9 @@ class RtkCorrectionsPanel extends StatelessWidget {
     final st = s.ntrip.state;
     final ok = st == 'streaming';
     final msgs = [...s.rtcmMsgs]..sort((a, b) => a.type.compareTo(b.type));
-    final problem =
-        correctionProblem(s, mountpoint: s.base?.mountpoint ?? mountpoint);
+    final problem = correctionProblem(s,
+        mountpoint: s.base?.mountpoint ?? mountpoint,
+        streamingFor: streamingFor);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -235,16 +242,6 @@ class RtkCorrectionsPanel extends StatelessWidget {
             _row('Base satellites', '${s.baseSats.length}'),
             _row('Common satellites', '${s.nbase}'),
           ]),
-          if (ok && !s.hasRtcmEphemeris)
-            const TemplateGroupCard(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'This mountpoint sends no ephemeris (RTCM 1019/1020/1042/1046). '
-                'Phone RTK cannot compute a position without it — choose another '
-                'mountpoint.',
-                style: TextStyle(fontSize: 13, color: AppTheme.errorColor),
-              ),
-            ),
           _card('RTCM messages', [
             if (msgs.isEmpty)
               Text('None received yet.',

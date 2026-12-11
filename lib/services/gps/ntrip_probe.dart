@@ -63,8 +63,9 @@ class NtripProbeResult {
       };
 }
 
-/// Ephemeris RTCM: GPS, GLONASS, BeiDou, QZSS, Galileo F/NAV & I/NAV.
-const rtcmEphemerisTypes = {1019, 1020, 1042, 1044, 1045, 1046};
+/// Ephemeris RTCM yang dipakai mesin: GPS, BeiDou, QZSS, Galileo F/NAV & I/NAV.
+/// GLONASS (1020) tidak dihitung: mesin tidak memakainya untuk HP.
+const rtcmEphemerisTypes = {1019, 1042, 1044, 1045, 1046};
 
 bool isObservationType(int t) =>
     (t >= 1001 && t <= 1004) ||

@@ -698,7 +698,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
 
   bool _checkFixQuality() {
     final q = _currentLocation?.fixQuality;
-    return q != null && meetsFixRequirement(_requiredFixQuality, q);
+    return q != null &&
+        meetsFixRequirement(_requiredFixQuality, q,
+            accuracy: _currentLocation?.accuracy);
   }
 
   Color _getFixQualityColor() {
@@ -1163,7 +1165,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           items: const [
                             DropdownMenuItem(
                               value: FixQuality.corrected,
-                              child: Text('Corrected: DGPS, Float or Fix (for RTK)'),
+                              child: Text('Corrected: DGPS/Float within 2 m, or Fix'),
                             ),
                             DropdownMenuItem(
                               value: FixQuality.any,

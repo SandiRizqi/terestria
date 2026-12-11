@@ -79,6 +79,15 @@ void main() {
       expect(p.accuracy, closeTo(0.01414, 1e-4));
     });
 
+    test('corrected: DGPS/Float hanya bila akurasinya di bawah batas', () {
+      GeoPoint p(int q, double sd) =>
+          geoPointFromRtk(sol(q, sd: sd), FixQuality.corrected);
+      expect(p(2, 0.5).recordable, isTrue);
+      expect(p(4, 1.0).recordable, isTrue);
+      expect(p(2, 3.0).recordable, isFalse, reason: 'baru mulai konvergen');
+      expect(p(4, 3.0).recordable, isFalse);
+    });
+
     test('float saat syarat fix → tetap dikirim tapi tidak recordable', () {
       final p = geoPointFromRtk(sol(2), FixQuality.fix);
       expect(p.fixQuality, 'float');
@@ -97,9 +106,12 @@ void main() {
           contains('A does not exist'));
       expect(correctionProblem(n('waiting', 'timeout'), mountpoint: 'A'),
           contains('A sends no corrections'));
-      expect(correctionProblem(n('streaming', '', bytes: 9000)),
+      // Ephemeris baru datang belasan kB / puluhan detik setelah tersambung.
+      final s = n('streaming', '', bytes: 13096);
+      expect(correctionProblem(s), isNull);
+      expect(correctionProblem(s, streamingFor: const Duration(seconds: 60)), isNull);
+      expect(correctionProblem(s, streamingFor: const Duration(seconds: 91)),
           contains('ephemeris'));
-      expect(correctionProblem(n('streaming', '', bytes: 100)), isNull);
       expect(correctionProblem(n('off', '')), isNull);
     });
   });
@@ -278,6 +290,21 @@ void main() {
           const NtripCasterProfile(user: 'u', lockedMountpoint: 'X'), password: 'p');
       expect(await c.configChanged(), isTrue);
       await c.stop();
+    });
+
+    test('streamingSince bertahan selama tersambung, hilang saat putus', () {
+      RtkSolution s(String state) => RtkSolution(
+          time: DateTime(2026), q: 0, lat: 0, lon: 0, h: 0,
+          ntrip: NtripStatus(state, 10, ''));
+      final t0 = DateTime(2026, 1, 1), t1 = t0.add(const Duration(seconds: 5));
+      var st = const PhoneRtkStatus(state: PhoneRtkState.running)
+          .withSolution(s('connecting'), t0);
+      expect(st.streamingSince, isNull);
+      st = st.withSolution(s('streaming'), t0).withSolution(s('streaming'), t1);
+      expect(st.streamingSince, t0);
+      expect(st.withSolution(s('connecting'), t1).streamingSince, t0,
+          reason: 'jeda data sesaat');
+      expect(st.withSolution(s('waiting'), t1).streamingSince, isNull);
     });
 
     test('whilePaused: mesin berhenti selama tes lalu jalan lagi', () async {

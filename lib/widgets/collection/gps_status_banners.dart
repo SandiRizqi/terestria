@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/geo_data_model.dart';
+import '../../services/gps/ntrip_sourcetable.dart' show farBaseKm;
 import '../../services/gps/phone_rtk_controller.dart';
+import '../../services/gps/rtk_solution.dart';
 import '../../services/location_service_v2.dart';
 
 /// Satu banner status (warna, ikon, teks).
@@ -116,14 +118,36 @@ List<GpsBanner> phoneRtkBannersFor(
     case PhoneRtkState.running:
       break;
   }
+  if (st.noCorrections) {
+    return [
+      GpsBanner(orange, Icons.cloud_off,
+          'Phone RTK has no corrections — '
+          '${st.message ?? 'add your NTRIP account in Location Provider'}. '
+          'Using phone GPS.')
+    ];
+  }
   final last = st.last;
   final age = last == null ? null : now.difference(last.time).inSeconds;
   if (last == null || !last.hasPosition || age! > staleSeconds) {
     final problem = last == null || age! > staleSeconds
         ? null
-        : correctionProblem(last, mountpoint: st.mountpoint?.mountpoint.name);
+        : correctionProblem(last,
+            mountpoint: st.mountpoint?.mountpoint.name,
+            streamingFor: st.streamingFor(now));
     if (problem != null) {
       return [GpsBanner(orange, Icons.cloud_off, '$problem. Using phone GPS.')];
+    }
+    if (last != null && age! <= staleSeconds) {
+      return [
+        GpsBanner(
+            orange,
+            Icons.hourglass_bottom,
+            last.hasRtcmEphemeris
+                ? 'Phone RTK: waiting for satellites — move to open sky. Using '
+                    'phone GPS.'
+                : 'Phone RTK: receiving satellite orbit data, this can take '
+                    '1–2 minutes. Using phone GPS.')
+      ];
     }
     return [
       GpsBanner(
@@ -135,15 +159,22 @@ List<GpsBanner> phoneRtkBannersFor(
     ];
   }
   final banners = <GpsBanner>[];
-  if (st.noCorrections) {
-    banners.add(const GpsBanner(orange, Icons.cloud_off,
-        'Phone RTK without corrections — add your InaCORS account'));
-  } else if (correctionProblem(last, mountpoint: st.mountpoint?.mountpoint.name)
+  if (correctionProblem(last, mountpoint: st.mountpoint?.mountpoint.name)
       case final problem?) {
     banners.add(GpsBanner(orange, Icons.cloud_off, problem));
   }
   final q = last.qualityLabel;
-  if (!meetsFixRequirement(required, q)) {
+  final acc = last.horizontalAccuracy;
+  if (required == FixQuality.corrected &&
+      meetsFixRequirement(required, q) &&
+      !meetsFixRequirement(required, q, accuracy: acc)) {
+    banners.add(GpsBanner(
+        orange,
+        Icons.gps_not_fixed,
+        'Phone RTK ${q.toUpperCase()} ±${acc.toStringAsFixed(1)} m — wait until it '
+        'is ${correctedMaxAccuracyMeters.toStringAsFixed(0)} m or better; '
+        'points are not recorded yet'));
+  } else if (!meetsFixRequirement(required, q)) {
     banners.add(GpsBanner(
         red,
         Icons.gps_not_fixed,
@@ -152,10 +183,17 @@ List<GpsBanner> phoneRtkBannersFor(
         '${q == 'float' || q == 'dgps' ? '. To use it, set Required Fix Quality to Corrected.' : ''}'));
   }
   final mp = st.mountpoint;
-  if (mp != null && mp.tooFar) {
+  // Jarak nyata dari posisi base yang dikirim caster; sourcetable hanya
+  // cadangan (mountpoint "nearest" tidak punya koordinat bermakna).
+  final km = last.baselineKm > 0
+      ? last.baselineKm
+      : mp != null && mp.tooFar
+          ? mp.distanceKm
+          : 0.0;
+  if (km > farBaseKm) {
     banners.add(GpsBanner(orange, Icons.social_distance,
-        'Base ${mp.mountpoint.name} is ${mp.distanceKm.toStringAsFixed(0)} km '
-        'away — expect Float'));
+        'Base station is ${km.toStringAsFixed(0)} km away — expect Float and '
+        'lower accuracy'));
   }
   return banners;
 }

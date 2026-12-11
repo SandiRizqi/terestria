@@ -31,7 +31,7 @@ GeoPoint geoPointFromRtk(RtkSolution s, FixQuality required) {
     timestamp: s.time,
     fixQuality: q,
     satelliteCount: s.ns,
-    recordable: meetsFixRequirement(required, q),
+    recordable: meetsFixRequirement(required, q, accuracy: s.horizontalAccuracy),
   );
 }
 
@@ -80,31 +80,6 @@ GeoPoint? averageRtkPoints(List<GeoPoint> points) {
   );
 }
 
-/// Penjelasan masalah koreksi untuk user; null = koreksi berjalan normal.
-/// RTKLIB: waiting = menunggu sambung/jawaban, connecting = tersambung tetapi
-/// belum ada data, pesan `timeout` = 30 dtk tanpa data.
-String? correctionProblem(RtkSolution s, {String? mountpoint}) {
-  final n = s.ntrip;
-  final mp = mountpoint ?? 'the mountpoint';
-  if (n.state == 'off') return null;
-  if (n.state == 'streaming') {
-    if (n.bytes > 5000 && !s.hasRtcmEphemeris && !s.hasPosition) {
-      return '$mp sends no satellite orbit data (ephemeris) — choose another '
-          'mountpoint';
-    }
-    return null;
-  }
-  if (n.rejected) {
-    return 'The caster rejected the user name or password — check your NTRIP '
-        'account';
-  }
-  if (n.mountpointMissing) return 'Mountpoint $mp does not exist on this caster';
-  if (n.message.startsWith('timeout')) {
-    return '$mp sends no corrections here — trying again';
-  }
-  return 'Connecting to $mp — waiting for corrections';
-}
-
 enum PhoneRtkState { off, starting, running, error }
 
 class PhoneRtkStatus {
@@ -112,16 +87,37 @@ class PhoneRtkStatus {
   final String? message;
   final MountpointChoice? mountpoint;
 
-  /// Mesin jalan tanpa koreksi: solusi single (autonomous) saja.
+  /// Mesin jalan tanpa koreksi: tidak ada posisi RTK sama sekali (ephemeris
+  /// datang dari caster); app memakai GPS HP. [message] = sebabnya.
   final bool noCorrections;
   final RtkSolution? last;
+
+  /// Sejak kapan koreksi mengalir; null = tidak tersambung.
+  final DateTime? streamingSince;
   const PhoneRtkStatus({
     this.state = PhoneRtkState.off,
     this.message,
     this.mountpoint,
     this.noCorrections = false,
     this.last,
+    this.streamingSince,
   });
+
+  Duration? streamingFor(DateTime now) =>
+      streamingSince == null ? null : now.difference(streamingSince!);
+
+  PhoneRtkStatus withSolution(RtkSolution s, DateTime now) => PhoneRtkStatus(
+        state: state,
+        message: message,
+        mountpoint: mountpoint,
+        noCorrections: noCorrections,
+        last: s,
+        streamingSince: switch (s.ntrip.state) {
+          'streaming' => streamingSince ?? now,
+          'connecting' => streamingSince, // jeda data sesaat
+          _ => null,
+        },
+      );
 
   PhoneRtkStatus copyWith({
     PhoneRtkState? state,
@@ -136,6 +132,7 @@ class PhoneRtkStatus {
         mountpoint: mountpoint ?? this.mountpoint,
         noCorrections: noCorrections ?? this.noCorrections,
         last: last ?? this.last,
+        streamingSince: streamingSince,
       );
 }
 
@@ -262,6 +259,11 @@ class PhoneRtkController {
       state: PhoneRtkState.running,
       mountpoint: choice,
       noCorrections: !withCaster,
+      message: withCaster
+          ? null
+          : (_pw ?? '').isEmpty
+              ? 'add your NTRIP account in Location Provider'
+              : 'no mountpoint could be chosen yet, trying again',
     );
     logInfo(
         withCaster
@@ -378,7 +380,7 @@ class PhoneRtkController {
   }
 
   void _onSolution(RtkSolution s) {
-    status.value = status.value.copyWith(last: s);
+    status.value = status.value.withSolution(s, DateTime.now());
     if (!s.hasPosition) return;
     final p = geoPointFromRtk(s, required);
     _lastPoint = p;
