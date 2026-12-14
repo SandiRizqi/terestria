@@ -19,7 +19,7 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] T8 (gis-backend) Reject + notifikasi
 - [x] T9 (gis-dashboard) Tombol Reject, label Rejected, tombol Delete sesuai hak
 - [x] T10 (terestria) Simpan status verifikasi dan kode penolakan upload
-- [ ] T11 (terestria) Layar Needs fixing + banner Home
+- [x] T11 (terestria) Layar Needs fixing + banner Home
 - [ ] T12 (gis-backend) Hapus: `updated_at`, hak DELETE, tombstone, 409, restore
 - [ ] T13 (terestria) Tombstone, 409, Discard / Send again
 - [ ] T14 (gis-backend) Keanggotaan, `projects/access`, 403/410 pada push

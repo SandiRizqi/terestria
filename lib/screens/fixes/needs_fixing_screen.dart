@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+
+import '../../models/geo_data_model.dart';
+import '../../models/project_model.dart';
+import '../../services/needs_fixing_source.dart';
+import '../../services/storage_service.dart';
+import '../../theme/app_theme.dart';
+import '../../utils/needs_fixing.dart';
+import '../../utils/record_title.dart';
+import '../../widgets/common/template_parts.dart';
+import '../project/edit_geo_data_screen.dart';
+
+/// "Needs fixing" (tasks/spec-sync-needs-fixing.md): titik saya yang ditolak pemeriksa, ditolak
+/// saat upload, atau tidak lolos form, dengan alasannya dan tombol Fix (buka editor). Setelah
+/// diperbaiki, titik terkirim pada sync berikutnya dan keluar dari daftar.
+class NeedsFixingScreen extends StatefulWidget {
+  /// Untuk test; default [NeedsFixingSource.load].
+  final Future<List<FixItem>> Function()? load;
+
+  /// Untuk test; default [StorageService.getProjectById].
+  final Future<Project?> Function(String projectId)? loadProject;
+
+  /// Untuk test; default [StorageService.getGeoDataById] (record penuh, dengan koordinat).
+  final Future<GeoData?> Function(String id)? loadRecord;
+
+  /// Untuk test; default membuka [EditGeoDataScreen].
+  final Future<void> Function(BuildContext context, GeoData record, Project project)? openFix;
+
+  const NeedsFixingScreen({super.key, this.load, this.loadProject, this.loadRecord, this.openFix});
+
+  @override
+  State<NeedsFixingScreen> createState() => _NeedsFixingScreenState();
+}
+
+class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
+  List<FixItem>? _items;
+  final Map<String, Project?> _projects = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final items = await (widget.load ?? const NeedsFixingSource().load)();
+    final loadProject = widget.loadProject ?? StorageService().getProjectById;
+    for (final id in items.map((i) => i.record.projectId).toSet()) {
+      _projects[id] ??= await loadProject(id);
+    }
+    if (mounted) setState(() => _items = items);
+  }
+
+  Future<void> _fix(FixItem item, Project project) async {
+    // Daftar dimuat tanpa koordinat: ambil record penuh dulu.
+    final record = await (widget.loadRecord ?? StorageService().getGeoDataById)(item.record.id);
+    if (record == null || !mounted) return;
+    final open = widget.openFix ??
+        (context, record, project) => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => EditGeoDataScreen(geoData: record, project: project)),
+            );
+    await open(context, record, project);
+    await _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _items;
+    return Scaffold(
+      backgroundColor: AppTheme.scaffoldBackground,
+      appBar: templateAppBar(context, title: 'Needs fixing'),
+      body: items == null
+          ? const Center(child: CircularProgressIndicator())
+          : items.isEmpty
+              ? const _Empty()
+              : RefreshIndicator(
+                  onRefresh: _reload,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    itemCount: items.length + 1,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      if (i == 0) {
+                        return Text(
+                          'Points you collected that were rejected or do not pass the form. '
+                          'Fix them, then sync.',
+                          style: TextStyle(fontSize: 13.5, color: AppTheme.textSecondary),
+                        );
+                      }
+                      final item = items[i - 1];
+                      final project = _projects[item.record.projectId];
+                      return _FixCard(
+                        item: item,
+                        project: project,
+                        onFix: project == null || !item.canFix ? null : () => _fix(item, project),
+                      );
+                    },
+                  ),
+                ),
+    );
+  }
+}
+
+String _reasonLabel(FixReason r) => switch (r) {
+      FixReason.rejected => 'Rejected',
+      FixReason.uploadRejected => 'Upload rejected',
+      FixReason.projectInactive => 'Project inactive',
+      FixReason.oldForm => 'Old form',
+      FixReason.invalid => 'Invalid',
+    };
+
+class _FixCard extends StatelessWidget {
+  final FixItem item;
+  final Project? project;
+  final VoidCallback? onFix;
+
+  const _FixCard({required this.item, required this.project, required this.onFix});
+
+  @override
+  Widget build(BuildContext context) {
+    final warn = item.reason == FixReason.oldForm;
+    return TemplateCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  recordTitle(item.record, project),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 15.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(
+                label: _reasonLabel(item.reason),
+                color: warn ? AppTheme.warningColor : AppTheme.errorColor,
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(project?.name ?? 'Project not on this phone',
+              style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+          const SizedBox(height: 8),
+          Text(item.message, style: TextStyle(fontSize: 14, color: AppTheme.textPrimary)),
+          if (onFix != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: onFix,
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: const Text('Fix'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty();
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.task_alt_rounded, size: 48, color: AppTheme.successColor),
+              const SizedBox(height: 12),
+              Text('Nothing to fix',
+                  style: TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+              const SizedBox(height: 4),
+              Text('Rejected points show up here after a sync.',
+                  textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textSecondary)),
+            ],
+          ),
+        ),
+      );
+}

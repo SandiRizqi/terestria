@@ -123,6 +123,19 @@ void main() {
     });
   });
 
+  test('kandidat Needs fixing: hanya status/penolakan yang relevan, tanpa koordinat', () async {
+    await db.saveGeoData(testRecord('rej', isSynced: true).copyWith(verificationStatus: 'rejected'));
+    await db.saveGeoData(testRecord('old', isSynced: true).copyWith(verificationStatus: 'outdated_form'));
+    await db.saveGeoData(testRecord('inv', isSynced: true).copyWith(verificationStatus: 'invalid'));
+    await db.saveGeoData(testRecord('ok', isSynced: true).copyWith(verificationStatus: 'verified'));
+    await db.saveGeoData(testRecord('dup').copyWith(lastSyncError: 'x', lastSyncErrorCode: 'duplicate'));
+    await db.saveGeoData(testRecord('edit').copyWith(rejectedWhileEditing: true));
+    await db.saveGeoData(testRecord('koneksi').copyWith(lastSyncError: 'No connection'));
+    final ids = (await db.loadNeedsFixingCandidates()).map((g) => g.id).toSet();
+    expect(ids, {'rej', 'old', 'inv', 'dup', 'edit'});
+    expect((await db.loadNeedsFixingCandidates()).first.pointsOmitted, isTrue);
+  });
+
   group('push', () {
     test('sukses: status dari server disimpan, kode dan tanda penolakan dihapus', () async {
       await db.saveGeoData(testRecord('g1').copyWith(

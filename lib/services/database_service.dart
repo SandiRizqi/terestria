@@ -632,6 +632,18 @@ class DatabaseService {
     return GeoDataLoad(records, unreadable: skipped);
   }
 
+  /// Calon daftar "Needs fixing" (tanpa koordinat): titik tersinkron yang ditolak / invalid /
+  /// berform lama, dan titik belum terkirim yang ditolak server atau ditolak saat diedit.
+  /// Penyaringan akhir (pemilik, kode penolakan) di `utils/needs_fixing.dart`.
+  Future<List<GeoData>> loadNeedsFixingCandidates() async {
+    final rows = await GeoDataStore(await database).listRows(
+      where: "(g.isSynced = 1 AND g.verificationStatus IN ('rejected', 'outdated_form', 'invalid'))"
+          ' OR (g.isSynced = 0 AND (g.lastSyncErrorCode IS NOT NULL OR g.rejectedWhileEditing = 1))',
+      orderBy: 'g.updatedAt DESC',
+    );
+    return _mapRowsCounted(rows, geoDataListFromRow, 'geo data').$1;
+  }
+
   /// Baris [GeoDataStore.listRows] → [GeoData] tanpa titik. Koordinat yang tak
   /// terbaca atau tidak ada melempar, jadi baris itu dihitung "tidak terbaca"
   /// seperti pada record penuh.

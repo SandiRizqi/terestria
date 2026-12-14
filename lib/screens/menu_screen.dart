@@ -35,6 +35,8 @@ import '../widgets/sync/sync_result_dialog.dart';
 import '../widgets/home/home_header.dart';
 import '../widgets/home/home_menu.dart';
 import '../widgets/home/home_status_section.dart';
+import '../widgets/home/needs_fixing_banner.dart';
+import 'fixes/needs_fixing_screen.dart';
 import '../services/auto_sync_service.dart';
 import 'project/project_detail_screen.dart';
 import 'readiness/field_readiness_screen.dart';
@@ -57,6 +59,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   StreamSubscription<NotificationEvent>? _notificationSubscription;
   int _unreadNotificationCount = 0;
   User? _currentUser;
+  final GlobalKey<NeedsFixingBannerState> _fixesKey = GlobalKey<NeedsFixingBannerState>();
   final GlobalKey<HomeStatusSectionState> _statusKey =
       GlobalKey<HomeStatusSectionState>();
 
@@ -77,7 +80,10 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   /// Buka layar lalu segarkan kartu status saat kembali ke beranda.
   Future<void> _open(Widget screen) async {
     await Navigator.push(context, SmoothPageRoute(builder: (_) => screen));
-    if (mounted) _statusKey.currentState?.refresh();
+    if (mounted) {
+      _statusKey.currentState?.refresh();
+      _fixesKey.currentState?.refresh();
+    }
   }
 
   Future<void> _loadCurrentUser() async {
@@ -177,6 +183,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
       _loadUnreadNotificationCount();
       _syncNotifications();
       _statusKey.currentState?.refresh();
+      _fixesKey.currentState?.refresh();
     }
   }
 
@@ -316,7 +323,10 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
           bottom: false,
           child: RefreshIndicator(
             color: AppTheme.primaryColor,
-            onRefresh: () async => _statusKey.currentState?.refresh(),
+            onRefresh: () async {
+              await _statusKey.currentState?.refresh();
+              await _fixesKey.currentState?.refresh();
+            },
             child: ListView(
               padding: EdgeInsets.fromLTRB(
                   16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
@@ -340,6 +350,11 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                     ),
                     _buildMenuButton(context),
                   ],
+                ),
+                // Titik saya yang ditolak / perlu diperbaiki (hilang bila tidak ada).
+                NeedsFixingBanner(
+                  key: _fixesKey,
+                  onOpen: () => _open(const NeedsFixingScreen()),
                 ),
                 const SizedBox(height: 18),
                 // Status lapangan (beranda = dasbor lapangan).

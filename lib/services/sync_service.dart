@@ -651,7 +651,7 @@ class SyncService {
         failCount++;
         failedIds.add(geoData.id);
         errors.add(inactiveMessage);
-        await _recordSyncError(geoData.id, inactiveMessage);
+        await _recordSyncError(geoData.id, inactiveMessage, code: 'project_inactive');
         continue;
       }
       onProgress?.call('Uploading record ${i + 1} of ${geoDataList.length}…',
@@ -881,7 +881,7 @@ class SyncService {
         if (inactive != null) {
           geoDataFail++;
           errors.add('${project.name}: $inactive');
-          await _recordSyncError(geoData.id, inactive);
+          await _recordSyncError(geoData.id, inactive, code: 'project_inactive');
           continue;
         }
         final result = await syncGeoData(geoData, project);

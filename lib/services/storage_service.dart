@@ -22,6 +22,9 @@ class StorageService {
   Future<void> adoptProjectFormVersion(String projectId, int version) =>
       _db.adoptProjectFormVersion(projectId, version);
 
+  /// Calon daftar "Needs fixing" (lihat [DatabaseService.loadNeedsFixingCandidates]).
+  Future<List<GeoData>> loadNeedsFixingCandidates() => _db.loadNeedsFixingCandidates();
+
   /// Save multiple projects (batch operation)
   Future<void> saveProjects(List<Project> projects) async {
     for (var project in projects) {
