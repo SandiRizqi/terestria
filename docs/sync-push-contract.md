@@ -4,6 +4,17 @@ Endpoint: `POST /mobile/geodata/` (upsert satu record; `bulk_sync` mengikuti atu
 per item). Implementasi server: gis-backend `mobile/views.py` (`GeoDataViewSet.create`).
 Pasangan kontrak pull: [sync-delta-api-contract.md](sync-delta-api-contract.md).
 
+## 0. Versi sync (`X-Terestria-Sync`)
+
+App sejak fitur sync lanjutan (tasks/spec-sync.md) mengirim header `X-Terestria-Sync: 2` di setiap
+request. Server membacanya dengan `mobile/sync_level.py`. **Tanpa header (app ≤ 4.6.3) server
+menjawab seperti sebelumnya**; perilaku di kolom "Level 2" hanya untuk app yang mengirim header.
+Test penjaga: gis-backend `mobile/tests_old_app_contract_db.py`.
+
+| Perilaku | Level 1 (tanpa header) | Level 2 |
+|---|---|---|
+| (diisi per modul) | | |
+
 ## 1. Request
 
 Field lama tetap (`id`, `project_id`, `form_data`, `points`, `created_at`, `updated_at`, …), ditambah:

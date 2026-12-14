@@ -105,9 +105,16 @@ class ApiService {
     }
   }
 
+  /// Versi sync yang dipahami app ini (tasks/spec-sync.md). Server hanya
+  /// memberi perilaku sync baru (tombstone, kode error baru) bila header ini
+  /// ada; app lama tidak mengirimnya.
+  static const String syncHeader = 'x-terestria-sync';
+  static const int syncLevel = 2;
+
   /// Membuat headers dengan token authorization otomatis
   Future<Map<String, String>> _getHeaders({Map<String, String>? additionalHeaders}) async {
     final headers = Map<String, String>.from(ApiConfig.defaultHeaders);
+    headers[syncHeader] = '$syncLevel';
     
     // Tambahkan token jika ada
     final token = await _authService.getToken();

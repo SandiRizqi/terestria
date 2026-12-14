@@ -11,6 +11,17 @@ Terkait: `tasks/plan.md` §13–18 (Fase 6), `lib/services/sync_service.dart`
 
 ---
 
+## 0. Versi sync (`X-Terestria-Sync`)
+
+App sejak fitur sync lanjutan (tasks/spec-sync.md) mengirim header `X-Terestria-Sync: 2` di setiap
+request. Server membacanya dengan `mobile/sync_level.py`. **Tanpa header (app ≤ 4.6.3) server
+menjawab seperti sebelumnya**; perilaku di kolom "Level 2" hanya untuk app yang mengirim header.
+Test penjaga: gis-backend `mobile/tests_old_app_contract_db.py`.
+
+| Perilaku | Level 1 (tanpa header) | Level 2 |
+|---|---|---|
+| (diisi per modul) | | |
+
 ## 1. Endpoint
 
 ```

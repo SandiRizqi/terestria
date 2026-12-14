@@ -4,9 +4,9 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 
 ## Fase 1 — Fondasi
 - [x] T1 (terestria) Auto-sync dinyalakan sekali
-- [ ] T2 (gis-backend) `sync_level` + test kontrak app lama
-- [ ] T3 (terestria) Header `X-Terestria-Sync` + parser tahan key baru
-- [ ] Checkpoint 1
+- [x] T2 (gis-backend) `sync_level` + test kontrak app lama
+- [x] T3 (terestria) Header `X-Terestria-Sync` + parser tahan key baru
+- [x] Checkpoint 1 (flutter test 1659 hijau; gis-backend: test kontrak app lama hijau di PostGIS lokal, 15 kegagalan lama tidak bertambah)
 
 ## Fase 2 — Versi form
 - [ ] T4 (gis-backend) Versi form project + tabel versi
