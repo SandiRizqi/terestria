@@ -36,8 +36,8 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 
 ## Perbaikan hasil review (2026-12-15)
 - [x] R1 (terestria) Cek akses project dijalankan di auto-sync / sync manual dan tarik data (dibatasi waktu)
-- [ ] R2 (terestria) Notifikasi yang membuka app dari keadaan mati: buka titik sesudah navigator siap
-- [ ] R3 (terestria) Tap notifikasi tidak menunggu sync yang sedang berjalan
+- [x] R2 (terestria) Notifikasi yang membuka app dari keadaan mati: buka titik sesudah navigator siap
+- [x] R3 (terestria) Tap notifikasi tidak menunggu sync yang sedang berjalan
 - [ ] R4 (gis-backend) `count_only` tanpa tanda hapus
 - [ ] R5 (gis-backend) Cek anggota sekali per project per request di `bulk_sync`
 - [ ] R6 (gis-backend) Migrasi `form_version` tanpa CHECK (tidak memindai `geoform_geodata`)

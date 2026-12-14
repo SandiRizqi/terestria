@@ -38,6 +38,7 @@ import '../widgets/home/home_status_section.dart';
 import '../widgets/home/needs_fixing_banner.dart';
 import 'fixes/needs_fixing_screen.dart';
 import '../services/auto_sync_service.dart';
+import '../services/push_dispatcher.dart';
 import 'project/project_detail_screen.dart';
 import 'readiness/field_readiness_screen.dart';
 class MenuScreen extends StatefulWidget {
@@ -67,6 +68,9 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Notifikasi yang membuka app sebelum login: buka titiknya sekarang.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => PushDispatcher.instance.flushPending());
     _initConnectivity();
     _loadUnreadNotificationCount();
     _syncNotifications();

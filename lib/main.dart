@@ -148,6 +148,8 @@ class _TerestriaAppState extends State<TerestriaApp>
     super.initState();
     // Notifikasi tentang titik membuka layar lewat navigator ini.
     PushDispatcher.instance.navigatorKey = _navigatorKey;
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => PushDispatcher.instance.flushPending());
     // Token AppTheme dibaca saat build: ganti mode gelap = bangun ulang semua.
     AppTheme.darkMode.addListener(rebuildAllElements);
     WidgetsBinding.instance.addObserver(this);

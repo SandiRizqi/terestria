@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -178,9 +179,62 @@ void main() {
       expect(calls, isEmpty);
     });
 
-    test('tap: unduh lalu buka titiknya', () async {
-      await dispatcher.onOpened({'type': 'record_rejected', 'project_id': 'p1', 'geodata_id': 'ada'});
-      expect(calls, ['refresh ada', 'open p1/ada']);
+    test('tap: titik sudah di HP dibuka tanpa menunggu unduhan', () async {
+      final gate = Completer<RecordRefresh>();
+      final d = PushDispatcher(
+        refresh: (id) {
+          calls.add('refresh $id');
+          return gate.future;
+        },
+        openRecord: (projectId, id) async => calls.add('open $projectId/$id'),
+        openNeedsFixing: (m) async => calls.add('fixes $m'),
+        recordExists: (id) async => true,
+      );
+      await d.onOpened({'type': 'record_rejected', 'project_id': 'p1', 'geodata_id': 'ada'});
+      expect(calls, ['open p1/ada', 'refresh ada']);
+      gate.complete(RecordRefresh.updated);
+    });
+
+    test('tap: titik belum di HP diunduh dulu lalu dibuka', () async {
+      var exists = false;
+      final d = PushDispatcher(
+        refresh: (id) async {
+          calls.add('refresh $id');
+          exists = true;
+          return RecordRefresh.updated;
+        },
+        openRecord: (projectId, id) async => calls.add('open $projectId/$id'),
+        openNeedsFixing: (m) async => calls.add('fixes $m'),
+        recordExists: (id) async => exists,
+      );
+      await d.onOpened({'type': 'record_rejected', 'project_id': 'p1', 'geodata_id': 'baru'});
+      expect(calls, ['refresh baru', 'open p1/baru']);
+    });
+
+    test('app dibuka dari notifikasi sebelum navigator siap: dibuka sesudahnya', () async {
+      var ready = false, loggedIn = false;
+      final d = PushDispatcher(
+        refresh: (id) async {
+          calls.add('refresh $id');
+          return RecordRefresh.updated;
+        },
+        openRecord: (projectId, id) async => calls.add('open $projectId/$id'),
+        openNeedsFixing: (m) async => calls.add('fixes $m'),
+        recordExists: (id) async => true,
+        canNavigate: () => ready,
+        isLoggedIn: () async => loggedIn,
+      );
+      await d.onOpened({'type': 'record_rejected', 'project_id': 'p1', 'geodata_id': 'ada'});
+      expect(calls, ['refresh ada']);
+
+      ready = true;
+      await d.flushPending();
+      expect(calls, ['refresh ada'], reason: 'belum login: tetap ditunda');
+
+      loggedIn = true;
+      await d.flushPending();
+      await d.flushPending();
+      expect(calls.where((c) => c.startsWith('open')), ['open p1/ada']);
     });
 
     test('tap: titik tidak ada di HP → layar Needs fixing dengan pesan', () async {
