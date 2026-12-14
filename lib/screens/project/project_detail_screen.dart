@@ -48,6 +48,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/app_reset/local_backup_service.dart';
 import '../../widgets/backup/backup_actions.dart';
 import '../../widgets/project/access_lost_banner.dart';
+import '../../widgets/sync/record_history_section.dart';
 class ProjectDetailScreen extends StatefulWidget {
   final Project project;
 
@@ -3267,6 +3268,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           ],
                         ),
                       ),
+                      // Riwayat dari server (tasks/spec-sync-record-history.md).
+                      RecordHistorySection(record: data),
                     ],
                   ),
                 ),

@@ -27,8 +27,8 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] Checkpoint 3
 
 ## Fase 4 — Riwayat dan notifikasi
-- [ ] T16 (gis-backend) Tabel riwayat + endpoint
-- [ ] T17 (terestria) Bagian History
+- [x] T16 (gis-backend) Tabel riwayat + endpoint
+- [x] T17 (terestria) Bagian History
 - [ ] T18 (gis-backend) Data notifikasi + `retrieve` 410
 - [ ] T19 (terestria) Notifikasi memicu unduh record
 - [ ] T20 Kontrak, seluruh test, APK debug
