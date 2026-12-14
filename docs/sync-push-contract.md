@@ -13,7 +13,12 @@ Test penjaga: gis-backend `mobile/tests_old_app_contract_db.py`.
 
 | Perilaku | Level 1 (tanpa header) | Level 2 |
 |---|---|---|
-| (diisi per modul) | | |
+| Push ke titik yang dihapus di server | Diterima, titik tetap terhapus | `409 deleted_on_server`; `restore: true` dari pengumpul / pembuat project menghidupkannya lagi, orang lain `403 restore_not_allowed` |
+| Push ke project yang dihapus | Diterima seperti dulu | `410 project_deleted` |
+| Push oleh bukan anggota project | Diterima seperti dulu | `403 not_a_member` (anggota = pembuat, collector, anggota grup aktif, superuser) |
+| `form_version` di record | Diabaikan bila tidak dikirim (dinilai dengan form terbaru) | Dinilai dengan form versi itu; lolos form lama tapi tidak lolos form baru → `outdated_form` |
+| `DELETE /mobile/geodata/{id}/` | **Sama untuk semua app**: hanya pengumpul, pembuat project, atau superuser; lainnya `403 not_allowed` | sama |
+| Riwayat titik | Ikut tercatat | Ikut tercatat |
 
 ## 1. Request
 
@@ -23,6 +28,8 @@ Field lama tetap (`id`, `project_id`, `form_data`, `points`, `created_at`, `upda
 |---|---|---|
 | `base_updated_at` | tidak | `updated_at` **server** terakhir yang dilihat app untuk record ini (dari pull atau respons push), ISO8601 UTC. Kosong/tidak ada → tanpa cek konflik (perilaku lama). |
 | `force` | tidak | `true` = user memilih **Keep mine**: timpa versi server walau berubah. |
+| `form_version` | tidak | Versi form saat titik diisi (tasks/spec-sync-form-version.md). |
+| `restore` | tidak (level 2) | `true` = **Send again** titik yang dihapus di server. |
 | `style` | tidak (app ≥ fitur style **selalu** mengirim) | Style tampilan feature (lihat §4): objek, atau `null` = ikut default aplikasi (server menghapus style tersimpan). Key **tidak ada** → style tersimpan dipertahankan. |
 
 ## 2. Response
@@ -31,6 +38,9 @@ Field lama tetap (`id`, `project_id`, `form_data`, `points`, `created_at`, `upda
 |---|---|---|
 | `201` / `200` | Tersimpan (baru / diperbarui) | `{"success": true, "message": ..., "data": <record>}` — `data.updatedAt` = versi server baru; app menyimpannya sebagai `base_updated_at` berikutnya. |
 | `403` | Project `is_active = false` | `{"success": false, "error_code": "project_inactive", "message": "Project \"X\" is not accepting data right now (inactive)."}` |
+| `403` | Level 2: bukan anggota / kirim ulang tanpa hak | `error_code`: `not_a_member` / `restore_not_allowed` |
+| `409` | Level 2: titik dihapus di server (tanpa `restore`) | `{"success": false, "error_code": "deleted_on_server", "message": "This point was deleted on the server."}` |
+| `410` | Level 2: project dihapus | `error_code`: `project_deleted` |
 | `409` | Record berubah di server setelah `base_updated_at` (dan bukan `force`) | `{"success": false, "error_code": "conflict", "message": ..., "data": <versi server, URL foto ber-tanda-tangan>}` |
 | `4xx/5xx` lain | Error lain | `{"success": false, "message": ..., "error": ...}` |
 

@@ -9,7 +9,7 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] Checkpoint 1 (flutter test 1659 hijau; gis-backend: test kontrak app lama hijau di PostGIS lokal, 15 kegagalan lama tidak bertambah)
 
 ## Fase 2 — Versi form
-- [ ] T4 (gis-backend) Versi form project + tabel versi
+- [x] T4 (gis-backend) Versi form project + tabel versi
 - [x] T5 (gis-backend) Versi form di record + status `outdated_form`
 - [x] T6 (gis-dashboard) Label/filter "Old form"
 - [x] T7 (terestria) DB v10, versi form di record dan push
@@ -31,5 +31,5 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] T17 (terestria) Bagian History
 - [x] T18 (gis-backend) Data notifikasi + `retrieve` 410
 - [x] T19 (terestria) Notifikasi memicu unduh record
-- [ ] T20 Kontrak, seluruh test, APK debug
+- [x] T20 Kontrak, seluruh test, APK debug
 - [ ] Checkpoint akhir (bersama user): staging + uji HP

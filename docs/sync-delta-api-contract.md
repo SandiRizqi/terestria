@@ -20,7 +20,15 @@ Test penjaga: gis-backend `mobile/tests_old_app_contract_db.py`.
 
 | Perilaku | Level 1 (tanpa header) | Level 2 |
 |---|---|---|
-| (diisi per modul) | | |
+| `by-project` (delta) | Hanya titik hidup | Ditambah tanda hapus `{"id", "projectId", "isDeleted": true, "updatedAt"}` untuk titik terhapus (tanpa isi, foto, atau geometri); bukan di mode ekspor |
+| `GET geodata/{id}/` titik terhapus | `404` | `410 deleted_on_server` |
+| Field verifikasi di record | Field baru boleh diabaikan | `verificationStatus` (`unverified`, `verified`, `invalid`, `outdated_form`, `rejected`), `verificationNote`, `verifiedBy`, `verifiedAt`, `validationErrors`, `formVersion` |
+
+### Endpoint baru (semua level; app lama tidak memanggilnya)
+- `POST /mobile/geodata/{id}/reject/` body `{"note"}` (1–1000 karakter): hak sama dengan verify; status `rejected`, `updated_at` maju, notifikasi `record_rejected` ke pengumpul (`data` string: `type`, `project_id`, `geodata_id`).
+- `POST /mobile/projects/access/` body `{"ids": [...]}` (maks. 500) → `{"data": {id: "member" | "not_member" | "deleted" | "unknown"}}`.
+- `GET /mobile/geodata/{id}/history/` → `{"history": [...]}`, terbaru dulu, maks. 200; untuk pengumpul dan anggota project. Baris: `at`, `action`, `source`, `actor {username, name}`, `statusBefore`, `statusAfter`, `note`, `changes`.
+- Project membawa `formVersion` (naik tiap `form_fields` berubah).
 
 ## 1. Endpoint
 
