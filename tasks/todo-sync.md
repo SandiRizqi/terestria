@@ -3,7 +3,7 @@
 Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 
 ## Fase 1 — Fondasi
-- [ ] T1 (terestria) Auto-sync dinyalakan sekali
+- [x] T1 (terestria) Auto-sync dinyalakan sekali
 - [ ] T2 (gis-backend) `sync_level` + test kontrak app lama
 - [ ] T3 (terestria) Header `X-Terestria-Sync` + parser tahan key baru
 - [ ] Checkpoint 1

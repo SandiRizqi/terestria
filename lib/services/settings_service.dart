@@ -53,6 +53,7 @@ class SettingsService extends ChangeNotifier {
       } else {
         _settings = AppSettings.defaults();
       }
+      await _turnOnAutoSyncOnce(prefs);
 
       // Sync theme mode notifier setelah load
       _applyTheme();
@@ -66,6 +67,21 @@ class SettingsService extends ChangeNotifier {
       _settings = AppSettings.defaults();
       _applyTheme();
     }
+  }
+
+  /// Sekali per instalasi: Auto-sync bawaan mati sebelum 16 Nov 2026, dan
+  /// setelan yang tersimpan saat itu tetap mati. Sesudah penanda terpasang,
+  /// pilihan user (termasuk mematikannya lagi) dihormati.
+  static const _autoSyncOnceKey = 'auto_sync_default_on_v1';
+
+  Future<void> _turnOnAutoSyncOnce(SharedPreferences prefs) async {
+    if (prefs.getBool(_autoSyncOnceKey) == true) return;
+    if (!_settings.autoSyncWhenOnline) {
+      _settings = _settings.copyWith(autoSyncWhenOnline: true);
+      await prefs.setString(_settingsKey, json.encode(_settings.toJson()));
+      logInfo('Auto-sync turned on once for this install', tag: 'CONFIG');
+    }
+    await prefs.setBool(_autoSyncOnceKey, true);
   }
 
   // Save settings to storage
