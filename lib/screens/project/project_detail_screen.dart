@@ -44,6 +44,10 @@ import '../../services/export/gis_file_export.dart';
 import '../../services/photo_sync_service.dart';
 import '../../models/sync_conflict.dart';
 import '../../widgets/sync/conflict_sheet.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/app_reset/local_backup_service.dart';
+import '../../widgets/backup/backup_actions.dart';
+import '../../widgets/project/access_lost_banner.dart';
 class ProjectDetailScreen extends StatefulWidget {
   final Project project;
 
@@ -124,6 +128,42 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         if (mounted) _navigateToDataCollection();
       });
     }
+  }
+
+  bool get _hasUnsent => _geoDataList.any((d) => !d.isSynced);
+
+  /// Dialog akses hilang, sekali per project per penyebab.
+  Future<void> _maybeShowAccessLost() async {
+    final project = _currentProject;
+    if (!mounted || !project.isViewOnly) return;
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'access_lost_seen_${project.id}_${project.accessLost}';
+    if (prefs.getBool(key) == true || !mounted) return;
+    await prefs.setBool(key, true);
+    final choice = await showAccessLostDialog(context, project, hasUnsent: _hasUnsent);
+    if (!mounted) return;
+    if (choice == AccessLostChoice.export) {
+      await _exportForAccessLost();
+    } else if (choice == AccessLostChoice.remove) {
+      await _removeFromPhone();
+    }
+  }
+
+  Future<void> _exportForAccessLost() async {
+    await createAndShareBackup(context, createBackup: () async {
+      final user = await AuthService().getUser();
+      return LocalBackupService()
+          .create(username: user?.username, onlyProjectId: _currentProject.id);
+    });
+  }
+
+  Future<void> _removeFromPhone() async {
+    if (!await confirmRemoveProject(context, hasUnsent: _hasUnsent)) return;
+    await _storageService.deleteProject(_currentProject.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('"${_currentProject.name}" was removed from this phone.')));
+    Navigator.of(context).pop(true);
   }
 
   Future<void> _loadViewMode() async {
@@ -265,6 +305,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   bool _canEditGeoData(GeoData data) {
+    // Akses ke project hilang: lihat saja (tasks/spec-sync-access-lost.md).
+    if (_currentProject.isViewOnly) return false;
     if (_currentUsername == null) {
       //print('❌ Cannot edit - No username loaded');
       return false;
@@ -396,6 +438,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       // agar tidak dikira hilang.
       // Daftar tanpa koordinat (tasks/spec-locimap-port.md P4): record dibuka,
       // diedit, dan diekspor setelah diambil penuh lewat [_fullRecord].
+      // Status akses bisa berubah sesudah sync (tasks/spec-sync-access-lost.md).
+      final refreshed = await _storageService.getProjectById(_currentProject.id);
+      if (refreshed != null) _currentProject = refreshed;
       final load =
           await _storageService.loadGeoDataListChecked(_currentProject.id);
       final data = load.records;
@@ -415,6 +460,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         photos += photoSync.pendingPhotoUploads(d.formData, _currentProject).length;
       }
       if (!mounted) return;
+      if (_currentProject.isViewOnly) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowAccessLost());
+      }
       setState(() {
         _geoDataList = data;
         _conflicts = conflicts;
@@ -1576,7 +1624,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ],
         ),
       ),
-      floatingActionButton: _selectionMode ? null : FloatingActionButton.extended(
+      floatingActionButton: _selectionMode || _currentProject.isViewOnly ? null : FloatingActionButton.extended(
         onPressed: _navigateToDataCollection,
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
@@ -1611,8 +1659,17 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         const SizedBox(height: 8),
         _buildSyncProgress(),
       ],
+      if (_currentProject.isViewOnly) ...[
+        const SizedBox(height: 8),
+        AccessLostBanner(
+          project: _currentProject,
+          hasUnsent: unsyncedCount > 0,
+          onExport: _exportForAccessLost,
+          onRemove: _removeFromPhone,
+        ),
+      ],
       // Antrean sync + satu tombol (project → record → foto sekaligus).
-      if (!_currentProject.isSynced || unsyncedCount > 0) ...[
+      if (!_currentProject.isViewOnly && (!_currentProject.isSynced || unsyncedCount > 0)) ...[
         const SizedBox(height: 8),
         SyncPendingBanner(
           unsyncedCount: unsyncedCount,

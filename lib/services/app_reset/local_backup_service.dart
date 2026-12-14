@@ -100,9 +100,12 @@ class LocalBackupService {
 
   static String _two(int v) => v.toString().padLeft(2, '0');
 
+  /// [onlyProjectId]: hanya project itu (beserta draft, sesi tracking, dan konfliknya),
+  /// dipakai saat akses ke project dicabut (tasks/spec-sync-access-lost.md).
   Future<LocalBackupResult> create({
     String? username,
     void Function(String message)? onProgress,
+    String? onlyProjectId,
   }) async {
     final started = _now();
     final stamp = '${started.year}${_two(started.month)}${_two(started.day)}_'
@@ -116,7 +119,10 @@ class LocalBackupService {
     final encoder = ZipFileEncoder()..create(path);
     var closed = false;
     try {
-      final projects = await _loadProjects();
+      final projects = [
+        for (final p in await _loadProjects())
+          if (onlyProjectId == null || p.id == onlyProjectId) p
+      ];
       Map<String, CollectionDraft> drafts;
       try {
         drafts = Map.of(await _loadDrafts());
@@ -125,6 +131,9 @@ class LocalBackupService {
         logError('Backup: could not read collection drafts',
             error: e, stack: st, tag: _tag);
         drafts = {};
+      }
+      if (onlyProjectId != null) {
+        drafts.removeWhere((key, _) => key != onlyProjectId);
       }
       final draftCount = drafts.length;
       final photoSync = PhotoSyncService();
@@ -205,7 +214,10 @@ class LocalBackupService {
       }
 
       // Sesi tracking yang belum disimpan jadi record.
-      final sessions = _trackingSessions();
+      final sessions = [
+        for (final s in _trackingSessions())
+          if (onlyProjectId == null || s.projectId == onlyProjectId) s
+      ];
       if (sessions.isNotEmpty) {
         onProgress?.call('Backing up tracking sessions…');
         final features = <Map<String, dynamic>>[];
@@ -248,7 +260,10 @@ class LocalBackupService {
       // tabelnya) — disimpan agar tak ada versi yang hilang.
       List<SyncConflict> conflicts;
       try {
-        conflicts = await _loadConflicts();
+        conflicts = [
+          for (final c in await _loadConflicts())
+            if (onlyProjectId == null || c.projectId == onlyProjectId) c
+        ];
       } catch (e, st) {
         logError('Backup: could not read sync conflicts',
             error: e, stack: st, tag: _tag);

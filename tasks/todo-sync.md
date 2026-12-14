@@ -23,7 +23,7 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] T12 (gis-backend) Hapus: `updated_at`, hak DELETE, tombstone, 409, restore
 - [x] T13 (terestria) Tombstone, 409, Discard / Send again
 - [x] T14 (gis-backend) Keanggotaan, `projects/access`, 403/410 pada push
-- [ ] T15 (terestria) Akses dicabut: ekspor, hapus, view-only
+- [x] T15 (terestria) Akses dicabut: ekspor, hapus, view-only
 - [ ] Checkpoint 3
 
 ## Fase 4 — Riwayat dan notifikasi

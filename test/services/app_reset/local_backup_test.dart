@@ -230,6 +230,48 @@ void main() {
     expect(LocalBackupService.safeName('  '), 'untitled');
     expect(LocalBackupService.safeName('Kebun-2'), 'Kebun-2');
   });
+
+  test('ekspor satu project: hanya project, draft, sesi, dan konflik project itu', () async {
+    Project mk(String id, String name) => Project(
+          id: id,
+          name: name,
+          description: '',
+          geometryType: GeometryType.line,
+          formFields: const [],
+          createdAt: _t,
+          updatedAt: _t,
+        );
+    final a = mk('pA', 'Kebun A'), b = mk('pB', 'Kebun B');
+    final service = LocalBackupService(
+      loadProjects: () async => [a, b],
+      loadRecords: (_) async => const [],
+      trackingSessions: () => [
+        TrackingSession(project: b, startedAt: _t, points: [_p(106.8, -6.2)], state: SessionState.paused),
+      ],
+      loadDrafts: () async => {
+        'pB': CollectionDraft(points: const [], formData: const {'x': 1}, savedAt: _t),
+        'hilang': CollectionDraft(points: const [], formData: const {'x': 1}, savedAt: _t),
+      },
+      loadConflicts: () async => [
+        SyncConflict(geoDataId: 'g1', projectId: 'pB', serverJson: const {'id': 'g1'}, detectedAt: _t),
+      ],
+      outputDir: () async => Directory('${tmp.path}/out'),
+      now: () => DateTime(2026, 12, 15, 8),
+    );
+
+    final result = await service.create(onlyProjectId: 'pA');
+
+    final names = ZipDecoder()
+        .decodeBytes(result.file.readAsBytesSync())
+        .files
+        .map((f) => f.name)
+        .toSet();
+    expect(result.projects, 1);
+    expect(names.any((n) => n.contains('Kebun_A') || n.contains('Kebun A')), isTrue);
+    expect(names.any((n) => n.contains('Kebun_B') || n.contains('Kebun B')), isFalse);
+    expect(names.any((n) => n.startsWith('drafts/') || n.contains('tracking') || n == 'conflicts.json'),
+        isFalse);
+  });
 }
 
 String p(String path) => path.split(Platform.pathSeparator).last;

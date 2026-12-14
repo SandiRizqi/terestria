@@ -1141,12 +1141,17 @@ class SyncService {
           }
         }
 
+        // Project yang aksesnya dicabut jadi lihat-saja (tasks/spec-sync-access-lost.md).
+        final lost = await checkProjectAccess();
+
         return SyncResult(
           success: true,
           message: 'Downloaded $savedCount projects from server'
               '${conflictCount > 0 ? '; $conflictCount kept your unsynced changes' : ''}'
-              '${failedCount > 0 ? '; $failedCount could not be read' : ''}',
+              '${failedCount > 0 ? '; $failedCount could not be read' : ''}'
+              '${lost.isNotEmpty ? '; you no longer have access to ${lost.length} project(s)' : ''}',
           data: {
+            'accessLost': [for (final p in lost) p.id],
             'count': savedCount,
             'conflicts': conflictCount,
             'failed': failedCount,
