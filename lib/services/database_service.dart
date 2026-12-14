@@ -519,6 +519,11 @@ class DatabaseService {
   /// Alasan push terakhir gagal untuk record [id] (null = kosongkan).
   /// Hasil push terakhir record [id]: pesan gagal dan kode penolakan server ([code]); keduanya
   /// null bila berhasil.
+  /// Tandai record [id] sebagai dihapus di server (edit lokalnya disimpan).
+  Future<void> markGeoDataDeletedOnServer(String id) async {
+    await GeoDataStore(await database).update(id, {'deletedOnServer': 1});
+  }
+
   Future<void> setGeoDataSyncError(String id, String? message, {String? code}) async {
     await GeoDataStore(await database)
         .update(id, {'lastSyncError': message, 'lastSyncErrorCode': code});
@@ -555,6 +560,7 @@ class DatabaseService {
             ? null
             : jsonEncode(geoData.validationErrors),
         'rejectedWhileEditing': geoData.rejectedWhileEditing ? 1 : 0,
+        'deletedOnServer': geoData.deletedOnServer ? 1 : 0,
       };
 
   /// Baris record lengkap lewat [GeoDataStore.full]: kolom `points` besar
@@ -638,7 +644,8 @@ class DatabaseService {
   Future<List<GeoData>> loadNeedsFixingCandidates() async {
     final rows = await GeoDataStore(await database).listRows(
       where: "(g.isSynced = 1 AND g.verificationStatus IN ('rejected', 'outdated_form', 'invalid'))"
-          ' OR (g.isSynced = 0 AND (g.lastSyncErrorCode IS NOT NULL OR g.rejectedWhileEditing = 1))',
+          ' OR (g.isSynced = 0 AND (g.lastSyncErrorCode IS NOT NULL OR g.rejectedWhileEditing = 1))'
+          ' OR g.deletedOnServer = 1',
       orderBy: 'g.updatedAt DESC',
     );
     return _mapRowsCounted(rows, geoDataListFromRow, 'geo data').$1;
@@ -966,6 +973,7 @@ class DatabaseService {
       verifiedBy: map['verifiedBy'] as String?,
       validationErrors: _validationErrorsFromColumn(map['validationErrors']),
       rejectedWhileEditing: map['rejectedWhileEditing'] == 1,
+      deletedOnServer: map['deletedOnServer'] == 1,
     );
   }
 

@@ -4,6 +4,7 @@ import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
 import '../../services/needs_fixing_source.dart';
 import '../../services/storage_service.dart';
+import '../../services/sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/needs_fixing.dart';
 import '../../utils/record_title.dart';
@@ -26,7 +27,20 @@ class NeedsFixingScreen extends StatefulWidget {
   /// Untuk test; default membuka [EditGeoDataScreen].
   final Future<void> Function(BuildContext context, GeoData record, Project project)? openFix;
 
-  const NeedsFixingScreen({super.key, this.load, this.loadProject, this.loadRecord, this.openFix});
+  /// Untuk test; default [SyncService.sendDeletedPointAgain].
+  final Future<SyncResult> Function(String id)? sendAgain;
+
+  /// Untuk test; default [SyncService.discardDeletedPoint].
+  final Future<void> Function(String id)? discard;
+
+  const NeedsFixingScreen(
+      {super.key,
+      this.load,
+      this.loadProject,
+      this.loadRecord,
+      this.openFix,
+      this.sendAgain,
+      this.discard});
 
   @override
   State<NeedsFixingScreen> createState() => _NeedsFixingScreenState();
@@ -64,6 +78,38 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
     await _reload();
   }
 
+  Future<void> _sendAgain(FixItem item) async {
+    final result =
+        await (widget.sendAgain ?? SyncService().sendDeletedPointAgain)(item.record.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(result.success ? 'Point sent again.' : result.message)));
+    await _reload();
+  }
+
+  Future<void> _discard(FixItem item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Discard your copy?'),
+        content: const Text(
+            'This removes the point and its photos from this phone. It cannot be undone.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            child: const Text('Discard'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await (widget.discard ?? SyncService().discardDeletedPoint)(item.record.id);
+    await _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final items = _items;
@@ -90,10 +136,13 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
                       }
                       final item = items[i - 1];
                       final project = _projects[item.record.projectId];
+                      final deleted = item.reason == FixReason.deletedOnServer;
                       return _FixCard(
                         item: item,
                         project: project,
                         onFix: project == null || !item.canFix ? null : () => _fix(item, project),
+                        onSendAgain: deleted ? () => _sendAgain(item) : null,
+                        onDiscard: deleted ? () => _discard(item) : null,
                       );
                     },
                   ),
@@ -103,6 +152,7 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
 }
 
 String _reasonLabel(FixReason r) => switch (r) {
+      FixReason.deletedOnServer => 'Deleted on server',
       FixReason.rejected => 'Rejected',
       FixReason.uploadRejected => 'Upload rejected',
       FixReason.projectInactive => 'Project inactive',
@@ -114,8 +164,15 @@ class _FixCard extends StatelessWidget {
   final FixItem item;
   final Project? project;
   final VoidCallback? onFix;
+  final VoidCallback? onSendAgain;
+  final VoidCallback? onDiscard;
 
-  const _FixCard({required this.item, required this.project, required this.onFix});
+  const _FixCard(
+      {required this.item,
+      required this.project,
+      required this.onFix,
+      this.onSendAgain,
+      this.onDiscard});
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +204,24 @@ class _FixCard extends StatelessWidget {
               style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
           const SizedBox(height: 8),
           Text(item.message, style: TextStyle(fontSize: 14, color: AppTheme.textPrimary)),
+          if (onSendAgain != null || onDiscard != null) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (onDiscard != null)
+                  OutlinedButton(
+                    onPressed: onDiscard,
+                    style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorColor),
+                    child: const Text('Discard my copy'),
+                  ),
+                if (onSendAgain != null)
+                  FilledButton(onPressed: onSendAgain, child: const Text('Send again')),
+              ],
+            ),
+          ],
           if (onFix != null) ...[
             const SizedBox(height: 10),
             Align(

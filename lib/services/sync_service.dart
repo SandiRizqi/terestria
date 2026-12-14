@@ -79,6 +79,34 @@ class SyncService {
         _connectivity = connectivity ?? ConnectivityService(),
         _watermark = watermark ?? SyncWatermarkService();
 
+  /// Pesan untuk titik yang dihapus di server sementara HP masih punya edit.
+  static const String deletedOnServerMessage =
+      'Deleted on the server. Discard your copy or send it again.';
+
+  /// "Send again": kirim ulang titik [geoDataId] yang dihapus di server (`restore`). Server
+  /// hanya mengizinkan pengumpulnya atau pembuat project.
+  Future<SyncResult> sendDeletedPointAgain(String geoDataId) => runExclusive(() async {
+        final local = await _storageService.getGeoDataById(geoDataId);
+        if (local == null) {
+          return SyncResult(
+              success: false, message: 'This point no longer exists on this phone.');
+        }
+        final project = await _storageService.getProjectById(local.projectId);
+        if (project == null) {
+          return SyncResult(
+              success: false, message: 'The project of this point is not on this phone.');
+        }
+        final result = await _syncGeoData(local, project, restore: true);
+        if (result.success) logInfo('Point $geoDataId sent again after deletion', tag: _tag);
+        return result;
+      });
+
+  /// "Discard my copy": hapus titik [geoDataId] yang dihapus di server dari HP.
+  Future<void> discardDeletedPoint(String geoDataId) => runExclusive(() async {
+        await _storageService.deleteGeoData(geoDataId);
+        logInfo('Point $geoDataId deleted on the server: discarded from this phone', tag: _tag);
+      });
+
   /// Pesan untuk record berkonflik (server & HP sama-sama mengubahnya).
   static const String conflictMessage =
       'Changed on the server by someone else — open the project to choose '
@@ -141,6 +169,7 @@ class SyncService {
     Map<String, dynamic> formData, {
     DateTime? now,
     bool force = false,
+    bool restore = false,
   }) =>
       {
         'id': geoData.id,
@@ -166,12 +195,35 @@ class SyncService {
         if (geoData.serverUpdatedAt != null)
           'base_updated_at': geoData.serverUpdatedAt!.toUtc().toIso8601String(),
         if (force) 'force': true,
+        // Kirim ulang titik yang dihapus di server (pilihan user, "Send again").
+        if (restore) 'restore': true,
         // Versi form saat record diisi; server lama mengabaikannya.
         if (geoData.formVersion != null) 'form_version': geoData.formVersion,
         // SELALU dikirim: null = kembali ke default (server menghapus style).
         // Server tanpa kolom style (versi lama) mengabaikannya.
         'style': featureStyleToJson(geoData.style),
       };
+
+  /// Terapkan tanda hapus server untuk [id]: titik tanpa edit lokal dihapus dari HP (true);
+  /// titik dengan edit lokal disimpan dan ditandai `deletedOnServer`; titik yang tidak ada
+  /// diabaikan.
+  Future<bool> _applyTombstone(String? id) async {
+    if (id == null) return false;
+    final local = await _storageService.getGeoDataById(id);
+    if (local == null) return false;
+    if (local.isSynced) {
+      await _storageService.deleteGeoData(id);
+      await _storageService.deleteSyncConflict(id);
+      return true;
+    }
+    await _storageService.markGeoDataDeletedOnServer(id);
+    return false;
+  }
+
+  /// Kalimat hasil sync untuk [n] titik yang dihapus dari HP karena dihapus di server.
+  static String removedMessage(int n) => n == 1
+      ? '1 point deleted on the server was removed from this phone.'
+      : '$n points deleted on the server were removed from this phone.';
 
   /// Perubahan server terakhir pada record [server] adalah penolakan: reject mengisi
   /// `verified_at` dan `updated_at` dengan jam yang sama. Perubahan isi oleh orang lain
@@ -199,8 +251,8 @@ class SyncService {
   /// Push satu record + catat hasilnya per record (`lastSyncError`: pesan
   /// gagal, atau kosong bila berhasil) untuk ditampilkan di daftar data.
   Future<SyncResult> _syncGeoData(GeoData geoData, Project project,
-      {bool force = false}) async {
-    final result = await _pushGeoData(geoData, project, force: force);
+      {bool force = false, bool restore = false}) async {
+    final result = await _pushGeoData(geoData, project, force: force, restore: restore);
     await _recordSyncError(geoData.id, result.success ? null : result.message,
         code: result.success ? null : result.errorCode);
     return result;
@@ -248,7 +300,7 @@ class SyncService {
   }
 
   Future<SyncResult> _pushGeoData(GeoData geoData, Project project,
-      {bool force = false}) async {
+      {bool force = false, bool restore = false}) async {
     try {
       // Step 1: Upload photos to OSS and get URLs
       logDebug('Processing photos for geodata ${geoData.id}...', tag: _tag);
@@ -295,7 +347,7 @@ class SyncService {
 
       // Step 2: Prepare data untuk dikirim (dengan OSS URLs)
       final payload = buildGeoDataPayload(geoData, project, processedFormData,
-          force: force);
+          force: force, restore: restore);
 
       // Gunakan ApiService yang sudah include token
       // Satu line tracking menyimpan semua titiknya dalam satu record
@@ -336,6 +388,18 @@ class SyncService {
           success: false,
           message: 'Your session has expired. Sign in again to continue.',
           isAuthError: true,
+        );
+      }
+
+      if (response.statusCode == 409 &&
+          _decodeObject(response.body)?['error_code'] == 'deleted_on_server') {
+        // Dihapus di server: edit lokal disimpan, user memilih buang atau kirim ulang.
+        await _storageService.markGeoDataDeletedOnServer(geoData.id);
+        logWarn('Record ${geoData.id} was deleted on the server', tag: _tag);
+        return SyncResult(
+          success: false,
+          message: deletedOnServerMessage,
+          errorCode: 'deleted_on_server',
         );
       }
 
@@ -399,6 +463,7 @@ class SyncService {
           serverUpdatedAt: serverVersion,
           clearLastSyncError: true,
           rejectedWhileEditing: false,
+          deletedOnServer: false,
         );
         if (serverStatus != null) {
           final server = GeoData.fromJson({
@@ -652,6 +717,13 @@ class SyncService {
         failedIds.add(geoData.id);
         errors.add(inactiveMessage);
         await _recordSyncError(geoData.id, inactiveMessage, code: 'project_inactive');
+        continue;
+      }
+      if (geoData.deletedOnServer) {
+        // Menunggu pilihan user (Discard / Send again): push biasa hanya dapat 409 lagi.
+        failCount++;
+        failedIds.add(geoData.id);
+        errors.add(deletedOnServerMessage);
         continue;
       }
       onProgress?.call('Uploading record ${i + 1} of ${geoDataList.length}…',
@@ -1191,6 +1263,7 @@ class SyncService {
       int savedCount = 0;
       int updatedCount = 0;
       int conflictCount = 0;
+      int removedCount = 0;
       int currentPage = 1;
       int totalPages = 1;
 
@@ -1237,6 +1310,20 @@ class SyncService {
 
         for (var i = 0; i < geoDataList.length; i++) {
           final raw = geoDataList[i];
+          if (raw is Map && raw['isDeleted'] == true) {
+            // Tanda hapus (server ber-header, tasks/spec-sync-server-deleted.md).
+            final updatedAt = parseDateTime(raw['updatedAt'] ?? raw['updated_at']);
+            try {
+              final removed = await _applyTombstone(parseString(raw['id']));
+              if (removed) removedCount++;
+              if (updatedAt != null) tracker.handled(updatedAt);
+            } catch (e, st) {
+              tracker.failed(updatedAt);
+              logError('Could not apply deletion of ${raw['id']}',
+                  tag: _tag, error: e, stack: st);
+            }
+            continue;
+          }
           GeoData geoData;
           try {
             geoData = GeoData.fromJson(Map<String, dynamic>.from(raw as Map));
@@ -1372,8 +1459,10 @@ class SyncService {
         success: true,
         message: 'Downloaded $savedCount new, $updatedCount updated records'
             '${conflictCount > 0 ? '; $conflictCount kept your unsynced changes' : ''}'
-            '${tracker.failedCount > 0 ? '; ${tracker.failedCount} failed and will be retried' : ''}',
+            '${tracker.failedCount > 0 ? '; ${tracker.failedCount} failed and will be retried' : ''}'
+            '${removedCount > 0 ? '. ${removedMessage(removedCount)}' : ''}',
         data: {
+          'removed': removedCount,
           'saved': savedCount,
           'updated': updatedCount,
           'count': savedCount + updatedCount,

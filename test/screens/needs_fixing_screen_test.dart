@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/project_model.dart';
 import 'package:geoform_app/screens/fixes/needs_fixing_screen.dart';
+import 'package:geoform_app/services/sync_service.dart';
 import 'package:geoform_app/utils/needs_fixing.dart';
 import 'package:geoform_app/widgets/home/needs_fixing_banner.dart';
 
@@ -47,6 +48,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(opened!.id, 'g1');
     expect(opened!.points, hasLength(3));
+  });
+
+  testWidgets('titik dihapus di server: Send again dan Discard dengan konfirmasi', (tester) async {
+    final sent = <String>[], discarded = <String>[];
+    var items = [
+      FixItem(testRecord('g1'), FixReason.deletedOnServer,
+          'Deleted on the server. Discard your copy or send it again.'),
+    ];
+    await tester.pumpWidget(MaterialApp(
+      home: NeedsFixingScreen(
+        load: () async => items,
+        loadProject: (_) async => _project,
+        sendAgain: (id) async {
+          sent.add(id);
+          return SyncResult(success: false, message: 'Only the collector can send it again.');
+        },
+        discard: (id) async {
+          discarded.add(id);
+          items = [];
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Fix'), findsNothing);
+
+    await tester.tap(find.text('Send again'));
+    await tester.pumpAndSettle();
+    expect(sent, ['g1']);
+    expect(find.text('Only the collector can send it again.'), findsOneWidget);
+
+    await tester.tap(find.text('Discard my copy'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('It cannot be undone'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(discarded, isEmpty);
+
+    await tester.tap(find.text('Discard my copy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+    expect(discarded, ['g1']);
+    expect(find.text('Nothing to fix'), findsOneWidget);
   });
 
   testWidgets('daftar kosong', (tester) async {

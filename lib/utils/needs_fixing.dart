@@ -5,9 +5,10 @@ import '../models/geo_data_model.dart';
 /// - ditolak server saat upload (duplikat, akurasi, …),
 /// - tidak bisa dikirim karena project nonaktif,
 /// - diisi dengan form lama (`outdated_form`), atau
-/// - gagal validasi otomatis (`invalid`).
+/// - gagal validasi otomatis (`invalid`), atau
+/// - dihapus di server saat HP masih punya edit (pilihan: buang atau kirim ulang).
 /// Gangguan koneksi bukan sesuatu yang diperbaiki surveyor, jadi tidak masuk.
-enum FixReason { rejected, uploadRejected, projectInactive, oldForm, invalid }
+enum FixReason { deletedOnServer, rejected, uploadRejected, projectInactive, oldForm, invalid }
 
 class FixItem {
   final GeoData record;
@@ -16,8 +17,9 @@ class FixItem {
 
   const FixItem(this.record, this.reason, this.message);
 
-  /// Mengedit record membantu (project nonaktif: tidak).
-  bool get canFix => reason != FixReason.projectInactive;
+  /// Mengedit record membantu (project nonaktif / dihapus di server: tidak).
+  bool get canFix =>
+      reason != FixReason.projectInactive && reason != FixReason.deletedOnServer;
 }
 
 /// Kode penolakan upload yang bisa diperbaiki dengan mengedit titik.
@@ -32,6 +34,11 @@ List<FixItem> needsFixing(Iterable<GeoData> records, String? currentUsername) {
   for (final r in records) {
     // Titik tanpa pengumpul dibuat di HP ini sebelum login dicatat: milik user.
     if (r.collectedBy != null && r.collectedBy != currentUsername) continue;
+    if (r.deletedOnServer) {
+      add(r, FixReason.deletedOnServer,
+          'Deleted on the server. Discard your copy or send it again.');
+      continue;
+    }
     if (!r.isSynced) {
       // Belum terkirim: hanya yang ditolak. Titik ditolak yang sudah diedit dan menunggu
       // upload dianggap sedang diperbaiki, kecuali penolakannya tiba setelah edit itu.

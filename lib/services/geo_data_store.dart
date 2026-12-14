@@ -55,6 +55,8 @@ class GeoDataStore {
     'verifiedBy': 'TEXT',
     'validationErrors': 'TEXT',
     'rejectedWhileEditing': 'INTEGER DEFAULT 0',
+    // v10: dihapus di server saat HP masih punya edit (tasks/spec-sync-server-deleted.md).
+    'deletedOnServer': 'INTEGER DEFAULT 0',
   };
 
   /// Kolom `geo_data` yang ditambahkan sesudah v9 (DB v10). Test skema lama membuang kolom ini
@@ -67,6 +69,7 @@ class GeoDataStore {
     'verifiedBy',
     'validationErrors',
     'rejectedWhileEditing',
+    'deletedOnServer',
   ];
 
   static String _createRecordsSql(String name) => 'CREATE TABLE $name (\n'

@@ -228,6 +228,10 @@ class GeoData {
   /// tampil sampai upload berikutnya berhasil.
   final bool rejectedWhileEditing;
 
+  /// Titik ini dihapus di server sementara HP masih punya edit yang belum terkirim. User memilih
+  /// buang salinan atau kirim ulang (tasks/spec-sync-server-deleted.md).
+  final bool deletedOnServer;
+
   GeoData({
     required this.id,
     required this.projectId,
@@ -248,6 +252,7 @@ class GeoData {
     this.verifiedBy,
     this.validationErrors = const [],
     this.rejectedWhileEditing = false,
+    this.deletedOnServer = false,
     this.pointsOmitted = false,
     GeometryStats? geometryStats,
   })  : _points = points,
@@ -275,6 +280,7 @@ class GeoData {
       if (verifiedBy != null) 'verifiedBy': verifiedBy,
       if (validationErrors.isNotEmpty) 'validationErrors': validationErrors,
       if (rejectedWhileEditing) 'rejectedWhileEditing': true,
+      if (deletedOnServer) 'deletedOnServer': true,
     };
   }
 
@@ -320,6 +326,8 @@ class GeoData {
       validationErrors:
           parseValidationErrors(json['validationErrors'] ?? json['validation_errors']),
       rejectedWhileEditing: parseBool(json['rejectedWhileEditing']),
+      // Hanya dari JSON lokal; tanda hapus dari server dibaca terpisah (pull).
+      deletedOnServer: parseBool(json['deletedOnServer']),
     );
   }
 
@@ -356,6 +364,7 @@ class GeoData {
         verifiedBy: verifiedBy,
         validationErrors: validationErrors,
         rejectedWhileEditing: rejectedWhileEditing,
+        deletedOnServer: deletedOnServer,
       );
 
   // Method untuk membuat copy dengan update sync status
@@ -383,6 +392,7 @@ class GeoData {
     String? verifiedBy,
     List<String>? validationErrors,
     bool? rejectedWhileEditing,
+    bool? deletedOnServer,
   }) {
     return GeoData(
       id: id ?? this.id,
@@ -411,6 +421,7 @@ class GeoData {
       verifiedBy: verifiedBy ?? this.verifiedBy,
       validationErrors: validationErrors ?? this.validationErrors,
       rejectedWhileEditing: rejectedWhileEditing ?? this.rejectedWhileEditing,
+      deletedOnServer: deletedOnServer ?? this.deletedOnServer,
     );
   }
 

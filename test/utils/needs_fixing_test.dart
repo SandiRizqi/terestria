@@ -16,7 +16,8 @@ GeoData _rec(String id,
         List<String> errors = const [],
         String? error,
         String? code,
-        bool rejectedWhileEditing = false}) =>
+        bool rejectedWhileEditing = false,
+        bool deletedOnServer = false}) =>
     testRecord(id, isSynced: synced, updatedAt: DateTime.utc(2026, 12, 1, hour)).copyWith(
       collectedBy: by,
       verificationStatus: status,
@@ -26,6 +27,7 @@ GeoData _rec(String id,
       lastSyncError: error,
       lastSyncErrorCode: code,
       rejectedWhileEditing: rejectedWhileEditing,
+      deletedOnServer: deletedOnServer,
     );
 
 void main() {
@@ -94,6 +96,17 @@ void main() {
       _rec('b', status: 'rejected', note: 'x'),
     ], 'budi');
     expect({for (final i in items) i.record.id: i.canFix}, {'b': true, 'a': false});
+  });
+
+  test('titik yang dihapus di server tampil paling atas dan tidak dibuka editor', () {
+    final items = needsFixing([
+      _rec('rej', status: 'rejected', note: 'x', hour: 12),
+      _rec('hapus', synced: false, deletedOnServer: true, error: 'This point was deleted on the server.', code: 'deleted_on_server'),
+    ], 'budi');
+    expect(items.map((i) => i.record.id), ['hapus', 'rej']);
+    expect(items.first.reason, FixReason.deletedOnServer);
+    expect(items.first.canFix, isFalse);
+    expect(items.first.message, contains('Discard your copy or send it again'));
   });
 
   test('tanpa user login: daftar kosong', () {

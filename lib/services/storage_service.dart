@@ -81,6 +81,9 @@ class StorageService {
       _db.setGeoDataServerVersion(id, version);
 
   /// Alasan push terakhir gagal untuk record [id] (null = kosongkan).
+  /// Lihat [DatabaseService.markGeoDataDeletedOnServer].
+  Future<void> markGeoDataDeletedOnServer(String id) => _db.markGeoDataDeletedOnServer(id);
+
   Future<void> setGeoDataSyncError(String id, String? message, {String? code}) =>
       _db.setGeoDataSyncError(id, message, code: code);
 

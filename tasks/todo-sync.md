@@ -21,7 +21,7 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] T10 (terestria) Simpan status verifikasi dan kode penolakan upload
 - [x] T11 (terestria) Layar Needs fixing + banner Home
 - [ ] T12 (gis-backend) Hapus: `updated_at`, hak DELETE, tombstone, 409, restore
-- [ ] T13 (terestria) Tombstone, 409, Discard / Send again
+- [x] T13 (terestria) Tombstone, 409, Discard / Send again
 - [ ] T14 (gis-backend) Keanggotaan, `projects/access`, 403/410 pada push
 - [ ] T15 (terestria) Akses dicabut: ekspor, hapus, view-only
 - [ ] Checkpoint 3
