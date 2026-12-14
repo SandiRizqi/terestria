@@ -8,6 +8,7 @@ import 'notification_sync_service.dart' show stableNotificationId;
 import '../models/notification_model.dart';
 
 import '../utils/app_logger.dart';
+import 'push_dispatcher.dart';
 // Background message handler - HARUS top-level function
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -174,6 +175,9 @@ class FirebaseMessagingService {
     if (message.notification != null) {
       _showLocalNotification(message);
     }
+
+    // Notifikasi tentang titik: unduh titiknya (tasks/spec-sync-notify-refresh.md).
+    await PushDispatcher.instance.onForeground(message.data);
   }
 
   // Handle notification tap
@@ -184,11 +188,8 @@ class FirebaseMessagingService {
     // Save notification to database if not already saved
     await _saveNotificationToDatabase(message);
     
-    // TODO: Navigate ke screen tertentu berdasarkan data
-    // Contoh: 
-    // if (message.data['type'] == 'new_task') {
-    //   Navigator.push(context, MaterialPageRoute(builder: (_) => TaskScreen()));
-    // }
+    // Notifikasi tentang titik: unduh lalu buka titiknya.
+    await PushDispatcher.instance.onOpened(message.data);
   }
 
   // Handle notification tap (local)
@@ -196,7 +197,8 @@ class FirebaseMessagingService {
     logDebug('🔔 Local notification tapped!', tag: 'FCM');
     logDebug('Payload: ${response.payload}', tag: 'FCM');
     
-    // TODO: Handle navigation based on payload
+    final data = PushDispatcher.decodePayload(response.payload);
+    if (data != null) PushDispatcher.instance.onOpened(data);
   }
 
   // Show local notification
@@ -227,7 +229,7 @@ class FirebaseMessagingService {
       message.notification?.title ?? 'New Notification',
       message.notification?.body ?? '',
       notificationDetails,
-      payload: message.data.toString(),
+      payload: PushDispatcher.encodePayload(message.data),
     );
   }
 

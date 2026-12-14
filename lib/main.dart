@@ -22,6 +22,7 @@ import 'services/tracking/tracking_engine.dart';
 import 'utils/app_logger.dart';
 import 'widgets/auth/session_expiry_listener.dart';
 import 'services/tracking/tracking_persistence_coordinator.dart';
+import 'services/push_dispatcher.dart';
 
 /// Koordinator persistensi sesi tracking (restore + flush ke SQLite). Disimpan
 /// di top-level agar tetap hidup selama app berjalan.
@@ -145,6 +146,8 @@ class _TerestriaAppState extends State<TerestriaApp>
   @override
   void initState() {
     super.initState();
+    // Notifikasi tentang titik membuka layar lewat navigator ini.
+    PushDispatcher.instance.navigatorKey = _navigatorKey;
     // Token AppTheme dibaca saat build: ganti mode gelap = bangun ulang semua.
     AppTheme.darkMode.addListener(rebuildAllElements);
     WidgetsBinding.instance.addObserver(this);

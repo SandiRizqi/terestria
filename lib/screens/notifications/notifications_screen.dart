@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/database_service.dart';
 import '../../services/notification_event_service.dart';
 import '../../services/notification_sync_service.dart';
+import '../../services/push_dispatcher.dart';
 import '../../models/notification_model.dart';
 import '../../theme/app_theme.dart';
 import 'notification_settings_screen.dart';
@@ -706,6 +707,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                ],
+                // Notifikasi tentang titik (tasks/spec-sync-notify-refresh.md).
+                if (PushDispatcher.recordId(notification.data!) != null) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        PushDispatcher.instance.onOpened(notification.data!);
+                      },
+                      icon: const Icon(Icons.place_rounded),
+                      label: const Text('Open point'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                 ],
                 // Map button — hanya bila ada geometri (GeoJSON) non-kosong,
                 // supaya tak membuka peta tanpa data (defensif).

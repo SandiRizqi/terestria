@@ -241,6 +241,120 @@ class SyncService {
         'style': featureStyleToJson(geoData.style),
       };
 
+  /// Terapkan satu titik [geoData] (JSON mentah [raw]) dari server ke HP dengan aturan pull:
+  /// titik baru disimpan, versi server yang lebih baru menimpa titik tanpa edit lokal, titik
+  /// dengan edit lokal tidak ditimpa (penolakan ditandai, perubahan lain jadi konflik).
+  Future<ServerRecordApplied> _applyServerRecord(
+      GeoData geoData, Map raw, Project? project,
+      {void Function(String what)? onProgress}) async {
+    final existingGeoData = await _storageService.getGeoDataById(geoData.id);
+    if (existingGeoData == null) {
+      // New geo data from server - download photos and save
+      logDebug('New geodata from server: ${geoData.id}', tag: _tag);
+      onProgress?.call('Downloading photos for record');
+
+      final processedFormData =
+          await _photoSyncService.processFormDataForPull(
+        geoData.formData,
+        project,
+      );
+
+      await _storageService.saveGeoData(
+        geoData.copyWith(
+          formData: processedFormData,
+          isSynced: true,
+          serverUpdatedAt: geoData.updatedAt,
+        ),
+      );
+      return ServerRecordApplied.saved;
+    } else if (!existingGeoData.isSynced) {
+      // Edit lokal belum ter-upload: JANGAN timpa.
+      final base = existingGeoData.serverUpdatedAt;
+      if (isRejectionOnly(geoData, raw) &&
+          (base == null || geoData.updatedAt.isAfter(base))) {
+        // Perubahan server terakhir = penolakan: bukan konflik. Edit lokal tetap,
+        // penolakan ditandai supaya tampil di "Needs fixing", dan versi dasar maju
+        // agar upload perbaikan tidak ditolak sebagai konflik.
+        await _storageService.saveGeoDataIfUnchanged(
+          existingGeoData.copyWith(
+            verificationStatus: geoData.verificationStatus,
+            verificationNote: geoData.verificationNote,
+            clearVerificationNote: geoData.verificationNote == null,
+            verifiedBy: geoData.verifiedBy,
+            validationErrors: geoData.validationErrors,
+            rejectedWhileEditing: true,
+            serverUpdatedAt: geoData.updatedAt,
+          ),
+          expectedUpdatedAt: existingGeoData.updatedAt,
+        );
+      } else if (base != null && geoData.updatedAt.isAfter(base)) {
+        // Server JUGA berubah sejak versi yang dilihat app → konflik
+        // (user memilih). Tanpa base (record sebelum DB v6) tak bisa
+        // dibedakan dari upload kita sendiri → perilaku lama.
+        await _storageService.saveSyncConflict(SyncConflict(
+          geoDataId: geoData.id,
+          projectId: geoData.projectId,
+          serverJson: Map<String, dynamic>.from(raw),
+          detectedAt: DateTime.now(),
+        ));
+        await _recordSyncError(geoData.id, conflictMessage);
+      }
+      logWarn(
+          'Record ${geoData.id} has unsynced local changes; '
+          'server version not applied',
+          tag: _tag);
+      return ServerRecordApplied.keptLocal;
+    } else if (geoData.updatedAt.isAfter(existingGeoData.updatedAt)) {
+      // Server version is newer - download photos and update local
+      logDebug('Updating geodata from server: ${geoData.id}', tag: _tag);
+      onProgress?.call('Updating record');
+
+      final processedFormData =
+          await _photoSyncService.processFormDataForPull(
+        geoData.formData,
+        project,
+      );
+
+      await _storageService.saveGeoData(
+        applyServerStyle(geoData, raw, existingGeoData).copyWith(
+          formData: processedFormData,
+          isSynced: true,
+          serverUpdatedAt: geoData.updatedAt,
+        ),
+      );
+      return ServerRecordApplied.updated;
+    }
+    return ServerRecordApplied.unchanged;
+  }
+
+  /// Unduh satu titik [id] dan terapkan dengan aturan pull (dipakai notifikasi,
+  /// tasks/spec-sync-notify-refresh.md). Dihapus di server → aturan tanda hapus.
+  Future<RecordRefresh> refreshRecordFromServer(String id) => runExclusive(() async {
+        try {
+          final response = await _apiService.get('${ApiConfig.syncDataEndpoint}$id/');
+          if (response.statusCode == 410 &&
+              _decodeObject(response.body)?['error_code'] == 'deleted_on_server') {
+            await _applyTombstone(id);
+            return RecordRefresh.deleted;
+          }
+          if (response.statusCode == 404) return RecordRefresh.notFound;
+          if (response.statusCode != 200) return RecordRefresh.failed;
+          final data = _decodeObject(response.body)?['data'];
+          if (data is! Map) return RecordRefresh.failed;
+          final geoData = GeoData.fromJson(Map<String, dynamic>.from(data));
+          final project = await _storageService.getProjectById(geoData.projectId);
+          await _applyServerRecord(geoData, data, project);
+          return RecordRefresh.updated;
+        } on SocketException {
+          return RecordRefresh.offline;
+        } on TimeoutException {
+          return RecordRefresh.offline;
+        } catch (e, st) {
+          logError('Could not refresh record $id', tag: _tag, error: e, stack: st);
+          return RecordRefresh.failed;
+        }
+      });
+
   /// Terapkan tanda hapus server untuk [id]: titik tanpa edit lokal dihapus dari HP (true);
   /// titik dengan edit lokal disimpan dan ditandai `deletedOnServer`; titik yang tidak ada
   /// diabaikan.
@@ -1399,89 +1513,18 @@ class SyncService {
           }
 
           try {
-            // Check if geo data exists locally
-            final existingGeoData =
-                await _storageService.getGeoDataById(geoData.id);
-
-            if (existingGeoData == null) {
-              // New geo data from server - download photos and save
-              logDebug('New geodata from server: ${geoData.id}', tag: _tag);
-              onProgress?.call(
-                'Downloading photos for record ${i + 1}/${geoDataList.length} (page $currentPage/$totalPages)...',
-              );
-
-              final processedFormData =
-                  await _photoSyncService.processFormDataForPull(
-                geoData.formData,
-                project,
-              );
-
-              await _storageService.saveGeoData(
-                geoData.copyWith(
-                  formData: processedFormData,
-                  isSynced: true,
-                  serverUpdatedAt: geoData.updatedAt,
-                ),
-              );
-              savedCount++;
-            } else if (!existingGeoData.isSynced) {
-              // Edit lokal belum ter-upload: JANGAN timpa.
-              final base = existingGeoData.serverUpdatedAt;
-              if (isRejectionOnly(geoData, raw) &&
-                  (base == null || geoData.updatedAt.isAfter(base))) {
-                // Perubahan server terakhir = penolakan: bukan konflik. Edit lokal tetap,
-                // penolakan ditandai supaya tampil di "Needs fixing", dan versi dasar maju
-                // agar upload perbaikan tidak ditolak sebagai konflik.
-                await _storageService.saveGeoDataIfUnchanged(
-                  existingGeoData.copyWith(
-                    verificationStatus: geoData.verificationStatus,
-                    verificationNote: geoData.verificationNote,
-                    clearVerificationNote: geoData.verificationNote == null,
-                    verifiedBy: geoData.verifiedBy,
-                    validationErrors: geoData.validationErrors,
-                    rejectedWhileEditing: true,
-                    serverUpdatedAt: geoData.updatedAt,
-                  ),
-                  expectedUpdatedAt: existingGeoData.updatedAt,
-                );
-              } else if (base != null && geoData.updatedAt.isAfter(base)) {
-                // Server JUGA berubah sejak versi yang dilihat app → konflik
-                // (user memilih). Tanpa base (record sebelum DB v6) tak bisa
-                // dibedakan dari upload kita sendiri → perilaku lama.
-                await _storageService.saveSyncConflict(SyncConflict(
-                  geoDataId: geoData.id,
-                  projectId: geoData.projectId,
-                  serverJson: Map<String, dynamic>.from(raw),
-                  detectedAt: DateTime.now(),
-                ));
-                await _recordSyncError(geoData.id, conflictMessage);
-              }
-              conflictCount++;
-              logWarn(
-                  'Record ${geoData.id} has unsynced local changes; '
-                  'server version not applied',
-                  tag: _tag);
-            } else if (geoData.updatedAt.isAfter(existingGeoData.updatedAt)) {
-              // Server version is newer - download photos and update local
-              logDebug('Updating geodata from server: ${geoData.id}', tag: _tag);
-              onProgress?.call(
-                'Updating record ${i + 1}/${geoDataList.length} (page $currentPage/$totalPages)...',
-              );
-
-              final processedFormData =
-                  await _photoSyncService.processFormDataForPull(
-                geoData.formData,
-                project,
-              );
-
-              await _storageService.saveGeoData(
-                applyServerStyle(geoData, raw, existingGeoData).copyWith(
-                  formData: processedFormData,
-                  isSynced: true,
-                  serverUpdatedAt: geoData.updatedAt,
-                ),
-              );
-              updatedCount++;
+            final applied = await _applyServerRecord(geoData, raw, project,
+                onProgress: (what) => onProgress?.call(
+                    '$what ${i + 1}/${geoDataList.length} (page $currentPage/$totalPages)...'));
+            switch (applied) {
+              case ServerRecordApplied.saved:
+                savedCount++;
+              case ServerRecordApplied.updated:
+                updatedCount++;
+              case ServerRecordApplied.keptLocal:
+                conflictCount++;
+              case ServerRecordApplied.unchanged:
+                break;
             }
             tracker.handled(geoData.updatedAt);
           } catch (e, st) {
@@ -2002,3 +2045,9 @@ class TwoWaySyncResult {
     return parts.join(' | ');
   }
 }
+
+/// Hasil menerapkan satu titik dari server (lihat `_applyServerRecord`).
+enum ServerRecordApplied { saved, updated, keptLocal, unchanged }
+
+/// Hasil [SyncService.refreshRecordFromServer].
+enum RecordRefresh { updated, deleted, notFound, offline, failed }

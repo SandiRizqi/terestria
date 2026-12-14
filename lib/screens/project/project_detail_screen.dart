@@ -59,11 +59,16 @@ class ProjectDetailScreen extends StatefulWidget {
   /// Untuk test; default [StorageService].
   final StorageService? storageService;
 
+  /// Buka detail titik ini sesudah daftar dimuat (dari notifikasi,
+  /// tasks/spec-sync-notify-refresh.md).
+  final String? openRecordId;
+
   const ProjectDetailScreen(
       {Key? key,
       required this.project,
       this.openCollector = false,
-      this.storageService})
+      this.storageService,
+      this.openRecordId})
       : super(key: key);
 
   @override
@@ -132,6 +137,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   bool get _hasUnsent => _geoDataList.any((d) => !d.isSynced);
+
+  /// Titik dari notifikasi yang dibuka sekali sesudah daftar pertama dimuat.
+  late String? _pendingOpenRecordId = widget.openRecordId;
 
   /// Dialog akses hilang, sekali per project per penyebab.
   Future<void> _maybeShowAccessLost() async {
@@ -463,6 +471,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       if (!mounted) return;
       if (_currentProject.isViewOnly) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowAccessLost());
+      }
+      final openId = _pendingOpenRecordId;
+      if (openId != null) {
+        _pendingOpenRecordId = null;
+        final listed = data.where((d) => d.id == openId);
+        if (listed.isNotEmpty) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _onRecordTap(listed.first));
+        }
       }
       setState(() {
         _geoDataList = data;
