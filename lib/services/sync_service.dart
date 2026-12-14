@@ -173,6 +173,16 @@ class SyncService {
         'style': featureStyleToJson(geoData.style),
       };
 
+  /// Perubahan server terakhir pada record [server] adalah penolakan: reject mengisi
+  /// `verified_at` dan `updated_at` dengan jam yang sama. Perubahan isi oleh orang lain
+  /// sebelum penolakan tidak terlihat dari sini (jarang; edit lokal menang).
+  @visibleForTesting
+  static bool isRejectionOnly(GeoData server, Map<dynamic, dynamic> raw) {
+    if (server.verificationStatus != 'rejected') return false;
+    final verifiedAt = parseDateTime(raw['verifiedAt'] ?? raw['verified_at']);
+    return verifiedAt != null && verifiedAt.isAtSameMomentAs(server.updatedAt);
+  }
+
   /// Versi server yang akan disimpan lokal, dengan aturan style (SPEC §3):
   /// key `style` tidak ada di JSON server (backend versi lama) → style lokal
   /// dipertahankan; `null` → dihapus; objek → dipakai.
@@ -191,13 +201,15 @@ class SyncService {
   Future<SyncResult> _syncGeoData(GeoData geoData, Project project,
       {bool force = false}) async {
     final result = await _pushGeoData(geoData, project, force: force);
-    await _recordSyncError(geoData.id, result.success ? null : result.message);
+    await _recordSyncError(geoData.id, result.success ? null : result.message,
+        code: result.success ? null : result.errorCode);
     return result;
   }
 
-  Future<void> _recordSyncError(String id, String? message) async {
+  /// [code] = kode penolakan server (`error_code`); null untuk gangguan koneksi.
+  Future<void> _recordSyncError(String id, String? message, {String? code}) async {
     try {
-      await _storageService.setGeoDataSyncError(id, message);
+      await _storageService.setGeoDataSyncError(id, message, code: code);
     } catch (e) {
       logWarn('Could not store sync status of record $id: $e', tag: _tag);
     }
@@ -374,14 +386,37 @@ class SyncService {
             ? parseDateTime(data['updatedAt'] ?? data['updated_at'])
             : null;
 
+        // Status verifikasi hasil penilaian server (mis. rejected → unverified setelah
+        // diperbaiki): daftar "Needs fixing" langsung benar.
+        final serverRecord = data is Map ? data : null;
+        final serverStatus = parseString(serverRecord?['verificationStatus']);
+
         // Tandai synced HANYA bila record belum diedit selama upload.
-        final updatedGeoData = geoData.copyWith(
+        var updatedGeoData = geoData.copyWith(
           formData: processedFormData,
           isSynced: true,
           syncedAt: DateTime.now(),
           serverUpdatedAt: serverVersion,
           clearLastSyncError: true,
+          rejectedWhileEditing: false,
         );
+        if (serverStatus != null) {
+          final server = GeoData.fromJson({
+            ...Map<String, dynamic>.from(serverRecord!),
+            // Hanya kolom verifikasi yang dipakai; isi record tetap versi lokal.
+            'id': geoData.id,
+            'project_id': geoData.projectId,
+            'created_at': geoData.createdAt.toIso8601String(),
+            'updated_at': geoData.updatedAt.toIso8601String(),
+          });
+          updatedGeoData = updatedGeoData.copyWith(
+            verificationStatus: server.verificationStatus,
+            verificationNote: server.verificationNote,
+            clearVerificationNote: server.verificationNote == null,
+            verifiedBy: server.verifiedBy,
+            validationErrors: server.validationErrors,
+          );
+        }
         final marked = await _storageService.saveGeoDataIfUnchanged(
           updatedGeoData,
           expectedUpdatedAt: geoData.updatedAt,
@@ -1246,7 +1281,24 @@ class SyncService {
             } else if (!existingGeoData.isSynced) {
               // Edit lokal belum ter-upload: JANGAN timpa.
               final base = existingGeoData.serverUpdatedAt;
-              if (base != null && geoData.updatedAt.isAfter(base)) {
+              if (isRejectionOnly(geoData, raw) &&
+                  (base == null || geoData.updatedAt.isAfter(base))) {
+                // Perubahan server terakhir = penolakan: bukan konflik. Edit lokal tetap,
+                // penolakan ditandai supaya tampil di "Needs fixing", dan versi dasar maju
+                // agar upload perbaikan tidak ditolak sebagai konflik.
+                await _storageService.saveGeoDataIfUnchanged(
+                  existingGeoData.copyWith(
+                    verificationStatus: geoData.verificationStatus,
+                    verificationNote: geoData.verificationNote,
+                    clearVerificationNote: geoData.verificationNote == null,
+                    verifiedBy: geoData.verifiedBy,
+                    validationErrors: geoData.validationErrors,
+                    rejectedWhileEditing: true,
+                    serverUpdatedAt: geoData.updatedAt,
+                  ),
+                  expectedUpdatedAt: existingGeoData.updatedAt,
+                );
+              } else if (base != null && geoData.updatedAt.isAfter(base)) {
                 // Server JUGA berubah sejak versi yang dilihat app → konflik
                 // (user memilih). Tanpa base (record sebelum DB v6) tak bisa
                 // dibedakan dari upload kita sendiri → perilaku lama.

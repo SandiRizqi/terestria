@@ -93,7 +93,7 @@ void main() {
 
     test('upgrade ke v10 menambah kolom tanpa mengubah record', () async {
       await createV8Database((db) async {
-        await db.insert('geo_data', DatabaseService.geoDataToRow(testRecord('lama')));
+        await db.insert('geo_data', v8GeoDataRow(testRecord('lama')));
       });
       final db = await service.database;
       expect(await db.getVersion(), DatabaseService.schemaVersion);

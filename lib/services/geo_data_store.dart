@@ -48,7 +48,26 @@ class GeoDataStore {
     'style': 'TEXT',
     // v10: versi form project saat record diisi (tasks/spec-sync-form-version.md).
     'formVersion': 'INTEGER',
+    // v10: status verifikasi server dan alasan penolakan (tasks/spec-sync-needs-fixing.md).
+    'lastSyncErrorCode': 'TEXT',
+    'verificationStatus': 'TEXT',
+    'verificationNote': 'TEXT',
+    'verifiedBy': 'TEXT',
+    'validationErrors': 'TEXT',
+    'rejectedWhileEditing': 'INTEGER DEFAULT 0',
   };
+
+  /// Kolom `geo_data` yang ditambahkan sesudah v9 (DB v10). Test skema lama membuang kolom ini
+  /// dari [DatabaseService.geoDataToRow].
+  static const columnsAddedInV10 = [
+    'formVersion',
+    'lastSyncErrorCode',
+    'verificationStatus',
+    'verificationNote',
+    'verifiedBy',
+    'validationErrors',
+    'rejectedWhileEditing',
+  ];
 
   static String _createRecordsSql(String name) => 'CREATE TABLE $name (\n'
       '${_columns.entries.map((e) => '  ${e.key} ${e.value},').join('\n')}\n'

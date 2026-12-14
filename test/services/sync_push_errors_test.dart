@@ -85,7 +85,7 @@ class _Storage implements StorageService {
       serverVersions[id] = version;
 
   @override
-  Future<void> setGeoDataSyncError(String id, String? message) async =>
+  Future<void> setGeoDataSyncError(String id, String? message, {String? code}) async =>
       syncErrors[id] = message;
 
   @override

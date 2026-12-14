@@ -78,8 +78,8 @@ class StorageService {
       _db.setGeoDataServerVersion(id, version);
 
   /// Alasan push terakhir gagal untuk record [id] (null = kosongkan).
-  Future<void> setGeoDataSyncError(String id, String? message) =>
-      _db.setGeoDataSyncError(id, message);
+  Future<void> setGeoDataSyncError(String id, String? message, {String? code}) =>
+      _db.setGeoDataSyncError(id, message, code: code);
 
   /// Konflik sync (versi server yang menunggu keputusan user).
   Future<void> saveSyncConflict(SyncConflict conflict) =>

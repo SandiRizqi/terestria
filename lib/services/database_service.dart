@@ -517,8 +517,11 @@ class DatabaseService {
   }
 
   /// Alasan push terakhir gagal untuk record [id] (null = kosongkan).
-  Future<void> setGeoDataSyncError(String id, String? message) async {
-    await GeoDataStore(await database).update(id, {'lastSyncError': message});
+  /// Hasil push terakhir record [id]: pesan gagal dan kode penolakan server ([code]); keduanya
+  /// null bila berhasil.
+  Future<void> setGeoDataSyncError(String id, String? message, {String? code}) async {
+    await GeoDataStore(await database)
+        .update(id, {'lastSyncError': message, 'lastSyncErrorCode': code});
   }
 
   /// Baris SQLite untuk [geoData]. `collectedBy` kosong disimpan sebagai ''
@@ -541,8 +544,17 @@ class DatabaseService {
         'style': geoData.style == null
             ? null
             : jsonEncode(featureStyleToJson(geoData.style)),
-        // Hanya bila diketahui: baris tetap cocok dengan skema lama (test v8).
-        if (geoData.formVersion != null) 'formVersion': geoData.formVersion,
+        // Selalu ditulis (juga null): putIfUnchanged memakai UPDATE, jadi kolom yang tak
+        // disebut tidak ikut terhapus.
+        'formVersion': geoData.formVersion,
+        'lastSyncErrorCode': geoData.lastSyncErrorCode,
+        'verificationStatus': geoData.verificationStatus,
+        'verificationNote': geoData.verificationNote,
+        'verifiedBy': geoData.verifiedBy,
+        'validationErrors': geoData.validationErrors.isEmpty
+            ? null
+            : jsonEncode(geoData.validationErrors),
+        'rejectedWhileEditing': geoData.rejectedWhileEditing ? 1 : 0,
       };
 
   /// Baris record lengkap lewat [GeoDataStore.full]: kolom `points` besar
@@ -936,7 +948,23 @@ class DatabaseService {
       lastSyncError: map['lastSyncError'] as String?,
       style: _styleFromColumn(map['style']),
       formVersion: map['formVersion'] as int?,
+      lastSyncErrorCode: map['lastSyncErrorCode'] as String?,
+      verificationStatus: map['verificationStatus'] as String?,
+      verificationNote: map['verificationNote'] as String?,
+      verifiedBy: map['verifiedBy'] as String?,
+      validationErrors: _validationErrorsFromColumn(map['validationErrors']),
+      rejectedWhileEditing: map['rejectedWhileEditing'] == 1,
     );
+  }
+
+  /// Kolom `validationErrors` (JSON list) → daftar; kosong/rusak → kosong.
+  static List<String> _validationErrorsFromColumn(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const [];
+    try {
+      return GeoData.parseValidationErrors(jsonDecode(raw));
+    } on FormatException {
+      return const [];
+    }
   }
 
   /// Kolom `style` → style; kosong/rusak → null (ikut default) tanpa membuat

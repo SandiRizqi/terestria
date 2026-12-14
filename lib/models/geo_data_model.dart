@@ -207,6 +207,27 @@ class GeoData {
   /// menilai record dengan form versi itu. null = tidak diketahui.
   final int? formVersion;
 
+  /// Kode penolakan server untuk [lastSyncError] (`duplicate`, `low_accuracy`, …); null = bukan
+  /// penolakan (mis. koneksi) atau tidak ada.
+  final String? lastSyncErrorCode;
+
+  /// Status verifikasi server (`unverified`, `verified`, `invalid`, `outdated_form`,
+  /// `rejected`); null = belum diketahui (server lama / belum pernah sync).
+  final String? verificationStatus;
+
+  /// Catatan pemeriksa (alasan saat `rejected`); null = tidak ada.
+  final String? verificationNote;
+
+  /// Username pemeriksa yang memverifikasi / menolak.
+  final String? verifiedBy;
+
+  /// Alasan `invalid` / `outdated_form` dari validasi server; kosong bila tidak ada.
+  final List<String> validationErrors;
+
+  /// Ditolak pemeriksa saat edit lokal belum terkirim: edit tidak ditimpa, penolakan tetap
+  /// tampil sampai upload berikutnya berhasil.
+  final bool rejectedWhileEditing;
+
   GeoData({
     required this.id,
     required this.projectId,
@@ -221,6 +242,12 @@ class GeoData {
     this.lastSyncError,
     this.style,
     this.formVersion,
+    this.lastSyncErrorCode,
+    this.verificationStatus,
+    this.verificationNote,
+    this.verifiedBy,
+    this.validationErrors = const [],
+    this.rejectedWhileEditing = false,
     this.pointsOmitted = false,
     GeometryStats? geometryStats,
   })  : _points = points,
@@ -242,6 +269,12 @@ class GeoData {
       if (lastSyncError != null) 'lastSyncError': lastSyncError,
       if (style != null) 'style': featureStyleToJson(style),
       if (formVersion != null) 'formVersion': formVersion,
+      if (lastSyncErrorCode != null) 'lastSyncErrorCode': lastSyncErrorCode,
+      if (verificationStatus != null) 'verificationStatus': verificationStatus,
+      if (verificationNote != null) 'verificationNote': verificationNote,
+      if (verifiedBy != null) 'verifiedBy': verifiedBy,
+      if (validationErrors.isNotEmpty) 'validationErrors': validationErrors,
+      if (rejectedWhileEditing) 'rejectedWhileEditing': true,
     };
   }
 
@@ -279,8 +312,26 @@ class GeoData {
       // Lokal & server sama formatnya; rusak/tidak ada → null (default).
       style: featureStyleFromJson(json['style']),
       formVersion: parseInt(json['formVersion'] ?? json['form_version']),
+      lastSyncErrorCode: parseString(json['lastSyncErrorCode']),
+      verificationStatus:
+          parseString(json['verificationStatus'] ?? json['verification_status']),
+      verificationNote: _nonEmpty(json['verificationNote'] ?? json['verification_note']),
+      verifiedBy: parseString(json['verifiedBy'] ?? json['verified_by']),
+      validationErrors:
+          parseValidationErrors(json['validationErrors'] ?? json['validation_errors']),
+      rejectedWhileEditing: parseBool(json['rejectedWhileEditing']),
     );
   }
+
+  static String? _nonEmpty(Object? v) {
+    final s = parseString(v)?.trim();
+    return (s == null || s.isEmpty) ? null : s;
+  }
+
+  /// Daftar alasan validasi dari JSON (list string); bentuk lain → kosong.
+  static List<String> parseValidationErrors(Object? v) => v is List
+      ? [for (final e in v) if (e != null && e.toString().trim().isNotEmpty) e.toString()]
+      : const [];
 
   /// Salinan tanpa titik untuk daftar ([pointsOmitted]), dengan statistik geometri dari DB.
   GeoData withoutPoints(GeometryStats stats) => GeoData(
@@ -299,6 +350,12 @@ class GeoData {
         lastSyncError: lastSyncError,
         style: style,
         formVersion: formVersion,
+        lastSyncErrorCode: lastSyncErrorCode,
+        verificationStatus: verificationStatus,
+        verificationNote: verificationNote,
+        verifiedBy: verifiedBy,
+        validationErrors: validationErrors,
+        rejectedWhileEditing: rejectedWhileEditing,
       );
 
   // Method untuk membuat copy dengan update sync status
@@ -319,6 +376,13 @@ class GeoData {
     bool clearStyle = false,
     int? formVersion,
     bool clearFormVersion = false,
+    String? lastSyncErrorCode,
+    String? verificationStatus,
+    String? verificationNote,
+    bool clearVerificationNote = false,
+    String? verifiedBy,
+    List<String>? validationErrors,
+    bool? rejectedWhileEditing,
   }) {
     return GeoData(
       id: id ?? this.id,
@@ -337,6 +401,16 @@ class GeoData {
           clearLastSyncError ? null : (lastSyncError ?? this.lastSyncError),
       style: clearStyle ? null : (style ?? this.style),
       formVersion: clearFormVersion ? null : (formVersion ?? this.formVersion),
+      // Pesan dan kodenya selalu hilang bersama.
+      lastSyncErrorCode: clearLastSyncError
+          ? null
+          : (lastSyncErrorCode ?? this.lastSyncErrorCode),
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      verificationNote:
+          clearVerificationNote ? null : (verificationNote ?? this.verificationNote),
+      verifiedBy: verifiedBy ?? this.verifiedBy,
+      validationErrors: validationErrors ?? this.validationErrors,
+      rejectedWhileEditing: rejectedWhileEditing ?? this.rejectedWhileEditing,
     );
   }
 

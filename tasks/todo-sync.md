@@ -16,9 +16,9 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] Checkpoint 2
 
 ## Fase 3 — Perlu diperbaiki, record terhapus, akses dicabut
-- [ ] T8 (gis-backend) Reject + notifikasi
-- [ ] T9 (gis-dashboard) Tombol Reject, label Rejected, tombol Delete sesuai hak
-- [ ] T10 (terestria) Simpan status verifikasi dan kode penolakan upload
+- [x] T8 (gis-backend) Reject + notifikasi
+- [x] T9 (gis-dashboard) Tombol Reject, label Rejected, tombol Delete sesuai hak
+- [x] T10 (terestria) Simpan status verifikasi dan kode penolakan upload
 - [ ] T11 (terestria) Layar Needs fixing + banner Home
 - [ ] T12 (gis-backend) Hapus: `updated_at`, hak DELETE, tombstone, 409, restore
 - [ ] T13 (terestria) Tombstone, 409, Discard / Send again

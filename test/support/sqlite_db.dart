@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/services/database_service.dart';
+import 'package:geoform_app/services/geo_data_store.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -16,6 +18,10 @@ Future<Directory> useTestSqlite() async {
   await databaseFactory.setDatabasesPath(dir.path);
   return dir;
 }
+
+/// Baris `geo_data` untuk skema v8 beku: [DatabaseService.geoDataToRow] tanpa kolom v10.
+Map<String, Object?> v8GeoDataRow(GeoData g) => DatabaseService.geoDataToRow(g)
+  ..removeWhere((k, _) => GeoDataStore.columnsAddedInV10.contains(k));
 
 /// Path berkas DB utama app di folder test saat ini.
 Future<String> appDatabasePath() async =>

@@ -16,7 +16,7 @@ import '../support/sqlite_db.dart';
 
 String _json(GeoData g) => jsonEncode(g.toJson());
 
-Map<String, Object?> _v8Row(GeoData g) => DatabaseService.geoDataToRow(g);
+Map<String, Object?> _v8Row(GeoData g) => v8GeoDataRow(g);
 
 final _records = [
   testRecord('point', points: 1),
