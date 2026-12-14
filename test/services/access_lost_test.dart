@@ -115,6 +115,30 @@ void main() {
     });
   });
 
+  group('dijalankan dari sync', () {
+    test('auto-sync / sync semua menjalankan cek akses, paling sering sekali per interval', () async {
+      await db.saveProject(_p('keluar'));
+      api.responses[SyncService.projectAccessEndpoint] = http.Response(
+          jsonEncode({'success': true, 'data': {'keluar': 'not_member'}}), 200);
+
+      await sync.syncAllUnsyncedData();
+      expect((await db.getProjectById('keluar'))!.accessLost, 'not_member');
+      final calls = api.endpoints.where((e) => e == SyncService.projectAccessEndpoint).length;
+      expect(calls, 1);
+
+      await sync.syncAllUnsyncedData();
+      expect(api.endpoints.where((e) => e == SyncService.projectAccessEndpoint).length, 1);
+    });
+
+    test('tarik data project juga menjalankan cek akses', () async {
+      await db.saveProject(_p('keluar'));
+      api.responses[SyncService.projectAccessEndpoint] = http.Response(
+          jsonEncode({'success': true, 'data': {'keluar': 'deleted'}}), 200);
+      await sync.maybeCheckProjectAccess();
+      expect((await db.getProjectById('keluar'))!.accessLost, 'deleted');
+    });
+  });
+
   group('push', () {
     test('403 not_a_member menandai project dan melewati sisa batch', () async {
       final project = _p('p1');

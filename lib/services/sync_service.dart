@@ -83,6 +83,20 @@ class SyncService {
   static const String projectAccessEndpoint = '${ApiConfig.syncProjectEndpoint}access/';
   static const String viewOnlyMessage = 'You no longer have access to this project.';
 
+  /// Jarak minimal antar cek akses otomatis (sesudah sync / tarik data).
+  static const Duration accessCheckInterval = Duration(minutes: 10);
+  DateTime? _lastAccessCheck;
+
+  /// [checkProjectAccess] paling sering sekali per [accessCheckInterval]. Mengembalikan
+  /// project yang baru kehilangan akses (kosong bila dilewati).
+  Future<List<Project>> maybeCheckProjectAccess() async {
+    final now = DateTime.now();
+    final last = _lastAccessCheck;
+    if (last != null && now.difference(last) < accessCheckInterval) return const [];
+    _lastAccessCheck = now;
+    return checkProjectAccess();
+  }
+
   /// Tanyakan ke server akses user ke project di HP yang pernah ke server, lalu tandai
   /// (`not_member` / `deleted`) atau pulihkan. Mengembalikan project yang BARU kehilangan
   /// akses. Server lama / gagal jaringan: tidak mengubah apa pun.
@@ -1021,7 +1035,11 @@ class SyncService {
   Future<FullSyncResult> syncAllUnsyncedData({
     SyncProgressCallback? onProgress,
   }) {
-    return runExclusive(() => _syncAllUnsyncedData(onProgress: onProgress));
+    return runExclusive(() async {
+      final result = await _syncAllUnsyncedData(onProgress: onProgress);
+      if (!result.abortedDueToConnection) await maybeCheckProjectAccess();
+      return result;
+    });
   }
 
   Future<FullSyncResult> _syncAllUnsyncedData({
@@ -1390,13 +1408,17 @@ class SyncService {
     DateTime? updatedAfter,
     Map<String, String>? formDataFilters,
   }) =>
-      runExclusive(() => _pullGeoDataFromServer(
+      runExclusive(() async {
+        final result = await _pullGeoDataFromServer(
             projectId,
             onProgress: onProgress,
             forceFull: forceFull,
             updatedAfter: updatedAfter,
-            formDataFilters: formDataFilters,
-          ));
+            formDataFilters: formDataFilters);
+        // Project yang aksesnya dicabut jadi lihat-saja (tasks/spec-sync-access-lost.md).
+        if (result.success) await maybeCheckProjectAccess();
+        return result;
+      });
 
   Future<SyncResult> _pullGeoDataFromServer(
     String projectId, {
