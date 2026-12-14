@@ -52,5 +52,6 @@ GeoData buildGeoData({
     updatedAt: ts,
     collectedBy: collectedBy,
     style: style,
+    formVersion: project.formVersionForNewRecord,
   );
 }

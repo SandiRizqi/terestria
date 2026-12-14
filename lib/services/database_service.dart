@@ -37,7 +37,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static Database? _database;
-  static const int _databaseVersion = 9;
+  static const int _databaseVersion = 10;
 
   /// Versi skema DB (dicantumkan di info log diagnostik).
   static const int schemaVersion = _databaseVersion;
@@ -188,7 +188,8 @@ class DatabaseService {
         createdBy TEXT,
         collectors TEXT DEFAULT '[]',
         minAccuracy REAL,
-        uniqueFields TEXT DEFAULT '[]'
+        uniqueFields TEXT DEFAULT '[]',
+        formVersion INTEGER
       )
     ''');
 
@@ -362,6 +363,16 @@ class DatabaseService {
       // Koordinat pindah ke tabel sendiri (tasks/spec-locimap-port.md P4).
       await GeoDataStore.migrateToV9(db);
     }
+
+    if (oldVersion < 10) {
+      // Versi form project & record (tasks/spec-sync-form-version.md). Hanya
+      // MENAMBAH kolom; nilai lama tetap null (= tidak diketahui).
+      final projectInfo = await db.rawQuery('PRAGMA table_info(projects)');
+      if (missingColumns(projectInfo, const ['formVersion']).isNotEmpty) {
+        await db.execute('ALTER TABLE projects ADD COLUMN formVersion INTEGER');
+      }
+      await GeoDataStore.addMissingColumns(db);
+    }
   }
 
   // ==================== PROJECT OPERATIONS ====================
@@ -382,7 +393,22 @@ class DatabaseService {
         'collectors': jsonEncode(project.collectors),
         'minAccuracy': project.minAccuracy,
         'uniqueFields': jsonEncode(project.uniqueFields),
+        'formVersion': project.formVersion,
       };
+
+  /// Menyimpan versi form server untuk project yang baru diunggah. Record
+  /// project itu tanpa versi dikumpulkan dengan form lokal yang baru saja
+  /// dikirim, jadi ikut diberi versi ini; tanpa versi, server menilainya
+  /// dengan form terbaru.
+  Future<void> adoptProjectFormVersion(String projectId, int version) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update('projects', {'formVersion': version},
+          where: 'id = ?', whereArgs: [projectId]);
+      await GeoDataStore(txn).updateWhere({'formVersion': version},
+          where: 'projectId = ? AND formVersion IS NULL', whereArgs: [projectId]);
+    });
+  }
 
   Future<void> saveProject(Project project) async {
     final db = await database;
@@ -515,6 +541,8 @@ class DatabaseService {
         'style': geoData.style == null
             ? null
             : jsonEncode(featureStyleToJson(geoData.style)),
+        // Hanya bila diketahui: baris tetap cocok dengan skema lama (test v8).
+        if (geoData.formVersion != null) 'formVersion': geoData.formVersion,
       };
 
   /// Baris record lengkap lewat [GeoDataStore.full]: kolom `points` besar
@@ -876,6 +904,7 @@ class DatabaseService {
       collectors: collectors,
       minAccuracy: parseMinAccuracy(map['minAccuracy']),
       uniqueFields: parseUniqueFields(map['uniqueFields']),
+      formVersion: map['formVersion'] as int?,
     );
   }
 
@@ -906,6 +935,7 @@ class DatabaseService {
           : null,
       lastSyncError: map['lastSyncError'] as String?,
       style: _styleFromColumn(map['style']),
+      formVersion: map['formVersion'] as int?,
     );
   }
 

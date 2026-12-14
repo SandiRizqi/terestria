@@ -70,7 +70,7 @@ void main() {
     final load = await service.loadGeoDataChecked('p1');
 
     final db = await service.database;
-    expect(await db.getVersion(), 9);
+    expect(await db.getVersion(), DatabaseService.schemaVersion);
     final byId = {for (final g in load.records) g.id: g};
     for (final g in _records.where((g) => g.projectId == 'p1')) {
       expect(_json(byId[g.id]!), _json(g), reason: g.id);
@@ -112,7 +112,7 @@ void main() {
     await useTestSqlite();
     final fresh = await service.database;
 
-    expect(await fresh.getVersion(), 9);
+    expect(await fresh.getVersion(), DatabaseService.schemaVersion);
     for (final t in upgradedSchema.keys) {
       expect(await _schema(fresh, t), upgradedSchema[t], reason: t);
     }

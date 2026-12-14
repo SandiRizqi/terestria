@@ -2350,6 +2350,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         updatedAt: DateTime.now(),
         collectedBy: user?.username,
         style: _featureStyle,
+        formVersion: widget.project.formVersionForNewRecord,
       );
 
       await _storageService.saveGeoData(geoData);

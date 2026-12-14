@@ -46,6 +46,8 @@ class GeoDataStore {
     'serverUpdatedAt': 'INTEGER',
     'lastSyncError': 'TEXT',
     'style': 'TEXT',
+    // v10: versi form project saat record diisi (tasks/spec-sync-form-version.md).
+    'formVersion': 'INTEGER',
   };
 
   static String _createRecordsSql(String name) => 'CREATE TABLE $name (\n'
@@ -220,6 +222,22 @@ CREATE VIEW $_full AS
         await s.db.insert(_geometry, geometry, conflictAlgorithm: ConflictAlgorithm.replace);
         return true;
       });
+
+  /// Tambahkan kolom [_columns] yang belum ada di `geo_data` (upgrade v10+). Hanya menambah;
+  /// view [_full] memakai `g.*`, jadi ikut melihat kolom baru.
+  static Future<void> addMissingColumns(DatabaseExecutor db) async {
+    final info = await db.rawQuery('PRAGMA table_info($_table)');
+    for (final column in DatabaseService.missingColumns(info, _columns.keys)) {
+      await db.execute('ALTER TABLE $_table ADD COLUMN $column ${_columns[column]}');
+    }
+  }
+
+  /// Ubah kolom atribut atau status record yang cocok dengan [where].
+  Future<int> updateWhere(Map<String, Object?> values,
+      {required String where, List<Object?>? whereArgs}) {
+    assert(!values.containsKey('points'), 'points change only through put()');
+    return db.update(_table, values, where: where, whereArgs: whereArgs);
+  }
 
   /// Ubah kolom atribut atau status record [id]. Koordinat hanya berubah lewat [put].
   Future<int> update(String id, Map<String, Object?> values) {

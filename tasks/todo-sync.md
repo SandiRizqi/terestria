@@ -10,10 +10,10 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 
 ## Fase 2 — Versi form
 - [ ] T4 (gis-backend) Versi form project + tabel versi
-- [ ] T5 (gis-backend) Versi form di record + status `outdated_form`
-- [ ] T6 (gis-dashboard) Label/filter "Old form"
-- [ ] T7 (terestria) DB v10, versi form di record dan push
-- [ ] Checkpoint 2
+- [x] T5 (gis-backend) Versi form di record + status `outdated_form`
+- [x] T6 (gis-dashboard) Label/filter "Old form"
+- [x] T7 (terestria) DB v10, versi form di record dan push
+- [x] Checkpoint 2
 
 ## Fase 3 — Perlu diperbaiki, record terhapus, akses dicabut
 - [ ] T8 (gis-backend) Reject + notifikasi

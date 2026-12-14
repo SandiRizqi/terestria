@@ -17,6 +17,11 @@ class StorageService {
     await _db.saveProject(project);
   }
 
+  /// Versi form server untuk project yang baru diunggah (lihat
+  /// [DatabaseService.adoptProjectFormVersion]).
+  Future<void> adoptProjectFormVersion(String projectId, int version) =>
+      _db.adoptProjectFormVersion(projectId, version);
+
   /// Save multiple projects (batch operation)
   Future<void> saveProjects(List<Project> projects) async {
     for (var project in projects) {

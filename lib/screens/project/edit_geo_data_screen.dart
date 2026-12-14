@@ -134,7 +134,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
         isSynced: false, // ada perubahan → perlu diunggah ulang
         style: _style,
         clearStyle: _style == null,
-      );
+      ).withFormVersion(widget.project.formVersionForNewRecord);
       await _storageService.saveGeoData(updatedGeoData);
       logInfo(
           'Edited record ${widget.geoData.id} in "${widget.project.name}"'

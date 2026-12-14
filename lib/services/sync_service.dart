@@ -166,6 +166,8 @@ class SyncService {
         if (geoData.serverUpdatedAt != null)
           'base_updated_at': geoData.serverUpdatedAt!.toUtc().toIso8601String(),
         if (force) 'force': true,
+        // Versi form saat record diisi; server lama mengabaikannya.
+        if (geoData.formVersion != null) 'form_version': geoData.formVersion,
         // SELALU dikirim: null = kembali ke default (server menghapus style).
         // Server tanpa kolom style (versi lama) mengabaikannya.
         'style': featureStyleToJson(geoData.style),
@@ -515,6 +517,12 @@ class SyncService {
           true,
           syncedAt: DateTime.now(),
         );
+        final data = responseData['data'];
+        final formVersion =
+            data is Map ? parseInt(data['formVersion'] ?? data['form_version']) : null;
+        if (formVersion != null) {
+          await _storageService.adoptProjectFormVersion(project.id, formVersion);
+        }
         logInfo('Project "${project.name}" synced', tag: _tag);
 
         return SyncResult(
@@ -1509,6 +1517,7 @@ class SyncService {
       minAccuracy: parseMinAccuracy(json['min_accuracy'] ?? json['minAccuracy']),
       uniqueFields:
           parseUniqueFields(json['unique_fields'] ?? json['uniqueFields']),
+      formVersion: parseInt(json['formVersion'] ?? json['form_version']),
     );
   }
 

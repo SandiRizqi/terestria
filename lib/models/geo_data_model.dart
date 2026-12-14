@@ -203,6 +203,10 @@ class GeoData {
   /// null = ikut default Settings. Ikut sync (lihat `feature_style.dart`).
   final LayerStyle? style;
 
+  /// Versi form project saat record diisi/diedit (`form_version`); server
+  /// menilai record dengan form versi itu. null = tidak diketahui.
+  final int? formVersion;
+
   GeoData({
     required this.id,
     required this.projectId,
@@ -216,6 +220,7 @@ class GeoData {
     this.serverUpdatedAt,
     this.lastSyncError,
     this.style,
+    this.formVersion,
     this.pointsOmitted = false,
     GeometryStats? geometryStats,
   })  : _points = points,
@@ -236,6 +241,7 @@ class GeoData {
         'serverUpdatedAt': serverUpdatedAt!.toUtc().toIso8601String(),
       if (lastSyncError != null) 'lastSyncError': lastSyncError,
       if (style != null) 'style': featureStyleToJson(style),
+      if (formVersion != null) 'formVersion': formVersion,
     };
   }
 
@@ -272,6 +278,7 @@ class GeoData {
       lastSyncError: parseString(json['lastSyncError']),
       // Lokal & server sama formatnya; rusak/tidak ada → null (default).
       style: featureStyleFromJson(json['style']),
+      formVersion: parseInt(json['formVersion'] ?? json['form_version']),
     );
   }
 
@@ -291,6 +298,7 @@ class GeoData {
         serverUpdatedAt: serverUpdatedAt,
         lastSyncError: lastSyncError,
         style: style,
+        formVersion: formVersion,
       );
 
   // Method untuk membuat copy dengan update sync status
@@ -309,6 +317,8 @@ class GeoData {
     bool clearLastSyncError = false,
     LayerStyle? style,
     bool clearStyle = false,
+    int? formVersion,
+    bool clearFormVersion = false,
   }) {
     return GeoData(
       id: id ?? this.id,
@@ -326,8 +336,15 @@ class GeoData {
       lastSyncError:
           clearLastSyncError ? null : (lastSyncError ?? this.lastSyncError),
       style: clearStyle ? null : (style ?? this.style),
+      formVersion: clearFormVersion ? null : (formVersion ?? this.formVersion),
     );
   }
+
+  /// Salinan dengan versi form [version] persis (null = tidak diketahui). Dipakai saat record
+  /// diedit: isinya kini mengikuti form project saat ini (`Project.formVersionForNewRecord`).
+  GeoData withFormVersion(int? version) => version == null
+      ? copyWith(clearFormVersion: true)
+      : copyWith(formVersion: version);
 }
 
 /// Atribut record TANPA titik: untuk cek duplikat & "pending sync", yang

@@ -66,6 +66,15 @@ class Project {
   /// Label field kombinasi unik, berurutan; kosong = tanpa aturan (SPEC §3.7).
   final List<String> uniqueFields;
 
+  /// Versi form di server (`formVersion`, naik tiap form diubah). null = belum
+  /// diketahui (project lama, belum pernah sync, atau server lama).
+  final int? formVersion;
+
+  /// Versi form yang dicatat pada record baru. Form yang diubah di HP dan
+  /// belum terkirim bukan versi server mana pun, jadi tanpa versi (server
+  /// menilainya dengan form terbaru, seperti app lama).
+  int? get formVersionForNewRecord => isSynced ? formVersion : null;
+
   Project({
     required this.id,
     required this.name,
@@ -81,6 +90,7 @@ class Project {
     this.collectors = const [],
     this.minAccuracy,
     this.uniqueFields = const [],
+    this.formVersion,
   });
 
   Map<String, dynamic> toJson() {
@@ -99,6 +109,7 @@ class Project {
       'collectors': collectors,
       'minAccuracy': minAccuracy,
       'uniqueFields': uniqueFields,
+      if (formVersion != null) 'formVersion': formVersion,
     };
   }
 
@@ -138,6 +149,7 @@ class Project {
           : const [],
       minAccuracy: parseMinAccuracy(json['minAccuracy'] ?? json['min_accuracy']),
       uniqueFields: parseUniqueFields(json['uniqueFields'] ?? json['unique_fields']),
+      formVersion: parseInt(json['formVersion'] ?? json['form_version']),
     );
   }
 
@@ -165,6 +177,7 @@ class Project {
     double? minAccuracy,
     bool clearMinAccuracy = false,
     List<String>? uniqueFields,
+    int? formVersion,
   }) {
     return Project(
       id: id,
@@ -181,6 +194,7 @@ class Project {
       minAccuracy:
           clearMinAccuracy ? null : (minAccuracy ?? this.minAccuracy),
       uniqueFields: uniqueFields ?? this.uniqueFields,
+      formVersion: formVersion ?? this.formVersion,
     );
   }
 }
