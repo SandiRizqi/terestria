@@ -75,6 +75,13 @@ class Project {
   /// menilainya dengan form terbaru, seperti app lama).
   int? get formVersionForNewRecord => isSynced ? formVersion : null;
 
+  /// Akses ke project ini hilang (tasks/spec-sync-access-lost.md): `not_member` (dikeluarkan
+  /// dari project) atau `deleted` (project dihapus di server). null = akses normal.
+  final String? accessLost;
+
+  /// Project hanya bisa dilihat: tidak bisa menambah, mengedit, atau mengirim data.
+  bool get isViewOnly => accessLost != null;
+
   Project({
     required this.id,
     required this.name,
@@ -91,6 +98,7 @@ class Project {
     this.minAccuracy,
     this.uniqueFields = const [],
     this.formVersion,
+    this.accessLost,
   });
 
   Map<String, dynamic> toJson() {
@@ -110,6 +118,7 @@ class Project {
       'minAccuracy': minAccuracy,
       'uniqueFields': uniqueFields,
       if (formVersion != null) 'formVersion': formVersion,
+      if (accessLost != null) 'accessLost': accessLost,
     };
   }
 
@@ -150,6 +159,8 @@ class Project {
       minAccuracy: parseMinAccuracy(json['minAccuracy'] ?? json['min_accuracy']),
       uniqueFields: parseUniqueFields(json['uniqueFields'] ?? json['unique_fields']),
       formVersion: parseInt(json['formVersion'] ?? json['form_version']),
+      // Hanya dari JSON lokal; server tidak mengirimnya.
+      accessLost: json['accessLost'] as String?,
     );
   }
 
@@ -178,6 +189,8 @@ class Project {
     bool clearMinAccuracy = false,
     List<String>? uniqueFields,
     int? formVersion,
+    String? accessLost,
+    bool clearAccessLost = false,
   }) {
     return Project(
       id: id,
@@ -195,6 +208,7 @@ class Project {
           clearMinAccuracy ? null : (minAccuracy ?? this.minAccuracy),
       uniqueFields: uniqueFields ?? this.uniqueFields,
       formVersion: formVersion ?? this.formVersion,
+      accessLost: clearAccessLost ? null : (accessLost ?? this.accessLost),
     );
   }
 }

@@ -189,7 +189,8 @@ class DatabaseService {
         collectors TEXT DEFAULT '[]',
         minAccuracy REAL,
         uniqueFields TEXT DEFAULT '[]',
-        formVersion INTEGER
+        formVersion INTEGER,
+        accessLost TEXT
       )
     ''');
 
@@ -368,8 +369,13 @@ class DatabaseService {
       // Versi form project & record (tasks/spec-sync-form-version.md). Hanya
       // MENAMBAH kolom; nilai lama tetap null (= tidak diketahui).
       final projectInfo = await db.rawQuery('PRAGMA table_info(projects)');
-      if (missingColumns(projectInfo, const ['formVersion']).isNotEmpty) {
+      final missing = missingColumns(projectInfo, const ['formVersion', 'accessLost']);
+      if (missing.contains('formVersion')) {
         await db.execute('ALTER TABLE projects ADD COLUMN formVersion INTEGER');
+      }
+      // Akses ke project hilang (tasks/spec-sync-access-lost.md).
+      if (missing.contains('accessLost')) {
+        await db.execute('ALTER TABLE projects ADD COLUMN accessLost TEXT');
       }
       await GeoDataStore.addMissingColumns(db);
     }
@@ -394,6 +400,7 @@ class DatabaseService {
         'minAccuracy': project.minAccuracy,
         'uniqueFields': jsonEncode(project.uniqueFields),
         'formVersion': project.formVersion,
+        'accessLost': project.accessLost,
       };
 
   /// Menyimpan versi form server untuk project yang baru diunggah. Record
@@ -408,6 +415,15 @@ class DatabaseService {
       await GeoDataStore(txn).updateWhere({'formVersion': version},
           where: 'projectId = ? AND formVersion IS NULL', whereArgs: [projectId]);
     });
+  }
+
+  /// Tandai akses ke project [projectId] hilang (`not_member` / `deleted`), atau pulihkan
+  /// (null). Mengembalikan true bila nilainya berubah.
+  Future<bool> setProjectAccessLost(String projectId, String? accessLost) async {
+    final db = await database;
+    final changed = await db.update('projects', {'accessLost': accessLost},
+        where: 'id = ? AND accessLost IS NOT ?', whereArgs: [projectId, accessLost]);
+    return changed > 0;
   }
 
   Future<void> saveProject(Project project) async {
@@ -936,6 +952,7 @@ class DatabaseService {
       minAccuracy: parseMinAccuracy(map['minAccuracy']),
       uniqueFields: parseUniqueFields(map['uniqueFields']),
       formVersion: map['formVersion'] as int?,
+      accessLost: map['accessLost'] as String?,
     );
   }
 

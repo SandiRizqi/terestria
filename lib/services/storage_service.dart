@@ -43,6 +43,10 @@ class StorageService {
   }
 
   /// Delete a project and all its related geo data
+  /// Lihat [DatabaseService.setProjectAccessLost].
+  Future<bool> setProjectAccessLost(String projectId, String? accessLost) =>
+      _db.setProjectAccessLost(projectId, accessLost);
+
   Future<void> deleteProject(String projectId) async {
     await _db.deleteProject(projectId);
   }

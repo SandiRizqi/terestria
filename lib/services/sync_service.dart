@@ -79,6 +79,43 @@ class SyncService {
         _connectivity = connectivity ?? ConnectivityService(),
         _watermark = watermark ?? SyncWatermarkService();
 
+  static const String geoDataPushEndpoint = ApiConfig.syncDataEndpoint;
+  static const String projectAccessEndpoint = '${ApiConfig.syncProjectEndpoint}access/';
+  static const String viewOnlyMessage = 'You no longer have access to this project.';
+
+  /// Tanyakan ke server akses user ke project di HP yang pernah ke server, lalu tandai
+  /// (`not_member` / `deleted`) atau pulihkan. Mengembalikan project yang BARU kehilangan
+  /// akses. Server lama / gagal jaringan: tidak mengubah apa pun.
+  Future<List<Project>> checkProjectAccess() async {
+    try {
+      final projects = (await _storageService.loadProjects())
+          .where((p) => p.isSynced || p.accessLost != null)
+          .toList();
+      if (projects.isEmpty) return const [];
+      final response = await _apiService.post(projectAccessEndpoint,
+          body: {'ids': [for (final p in projects.take(500)) p.id]});
+      if (response.statusCode != 200) return const [];
+      final data = _decodeObject(response.body)?['data'];
+      if (data is! Map) return const [];
+      final lost = <Project>[];
+      for (final p in projects) {
+        final status = data[p.id];
+        if (status == 'not_member' || status == 'deleted') {
+          if (await _storageService.setProjectAccessLost(p.id, status as String)) {
+            lost.add(p.copyWith(accessLost: status));
+          }
+        } else if (status == 'member') {
+          await _storageService.setProjectAccessLost(p.id, null);
+        }
+      }
+      if (lost.isNotEmpty) logInfo('Access lost to ${lost.length} project(s)', tag: _tag);
+      return lost;
+    } catch (e, st) {
+      logError('Project access check failed', tag: _tag, error: e, stack: st);
+      return const [];
+    }
+  }
+
   /// Pesan untuk titik yang dihapus di server sementara HP masih punya edit.
   static const String deletedOnServerMessage =
       'Deleted on the server. Discard your copy or send it again.';
@@ -388,6 +425,20 @@ class SyncService {
           success: false,
           message: 'Your session has expired. Sign in again to continue.',
           isAuthError: true,
+        );
+      }
+
+      final accessCode = (response.statusCode == 403 || response.statusCode == 410)
+          ? (_decodeObject(response.body)?['error_code'])
+          : null;
+      if (accessCode == 'not_a_member' || accessCode == 'project_deleted') {
+        // Akses ke project hilang: project jadi lihat-saja (tasks/spec-sync-access-lost.md).
+        await _storageService.setProjectAccessLost(
+            project.id, accessCode == 'project_deleted' ? 'deleted' : 'not_member');
+        return SyncResult(
+          success: false,
+          message: _serverErrorMessage(response.statusCode, response.body),
+          errorCode: accessCode as String,
         );
       }
 
@@ -709,7 +760,8 @@ class SyncService {
       );
     }
 
-    String? inactiveMessage; // project menolak data → sisa batch dilewati
+    // Project lihat-saja (akses hilang): tidak ada yang dikirim.
+    String? inactiveMessage = project.isViewOnly ? viewOnlyMessage : null;
     for (var i = 0; i < geoDataList.length; i++) {
       final geoData = geoDataList[i];
       if (inactiveMessage != null) {
@@ -729,7 +781,9 @@ class SyncService {
       onProgress?.call('Uploading record ${i + 1} of ${geoDataList.length}…',
           done: i, total: geoDataList.length);
       final result = await syncGeoData(geoData, project);
-      if (result.errorCode == 'project_inactive') {
+      if (result.errorCode == 'project_inactive' ||
+          result.errorCode == 'not_a_member' ||
+          result.errorCode == 'project_deleted') {
         inactiveMessage = result.message;
       }
       if (result.success) {
