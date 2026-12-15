@@ -2166,7 +2166,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             '(±${point.accuracy?.toStringAsFixed(1) ?? '?'} m)',
             duration: const Duration(seconds: 1));
       case ManualPointCapture():
-        final center = _mapController.camera.center;
+        final center = crosshairCenter(_mapController, _centerNotifier.value);
+        if (center == null) {
+          showInfoFeedback(context, 'Map is not ready yet. Try again in a moment.',
+              warning: true);
+          return;
+        }
         _appendPoint(GeoPoint(
           latitude: center.latitude,
           longitude: center.longitude,

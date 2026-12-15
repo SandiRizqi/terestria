@@ -82,4 +82,11 @@ void main() {
     expect(crosshairLabel(const LatLng(-2.4, 118), isOverview: true), '-2.400000, 118.000000');
     expect(crosshairLabel(indonesiaOverview, isOverview: false), '-2.500000, 118.000000');
   });
+
+  test('pusat peta: peta belum tampil → pusat terakhir yang diketahui, atau null', () {
+    final notRendered = MapController();
+    expect(crosshairCenter(notRendered, const LatLng(-1, 110)), const LatLng(-1, 110));
+    expect(crosshairCenter(notRendered, null), isNull);
+    notRendered.dispose();
+  });
 }

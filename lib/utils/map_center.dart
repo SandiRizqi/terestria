@@ -1,3 +1,4 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 // Titik awal peta HP (tasks/plan-fixes.md D2–D4). Tanpa posisi, peta membuka ikhtisar
@@ -48,3 +49,14 @@ String crosshairLabel(LatLng center, {required bool isOverview}) {
 /// dipusatkan ke fix atau user sudah menggeser peta.
 bool moveToLateFix({required bool centeredOnFix, required bool userMovedMap}) =>
     !centeredOnFix && !userMovedMap;
+
+/// Titik di crosshair untuk titik manual. Sebelum peta tampil, `camera` melempar
+/// error (dulu crash `_addCurrentPoint`): pakai pusat terakhir [lastKnown], atau
+/// null bila belum ada.
+LatLng? crosshairCenter(MapController controller, LatLng? lastKnown) {
+  try {
+    return controller.camera.center;
+  } catch (_) {
+    return lastKnown;
+  }
+}
