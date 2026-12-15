@@ -50,13 +50,18 @@ String crosshairLabel(LatLng center, {required bool isOverview}) {
 bool moveToLateFix({required bool centeredOnFix, required bool userMovedMap}) =>
     !centeredOnFix && !userMovedMap;
 
-/// Titik di crosshair untuk titik manual. Sebelum peta tampil, `camera` melempar
-/// error (dulu crash `_addCurrentPoint`): pakai pusat terakhir [lastKnown], atau
-/// null bila belum ada.
-LatLng? crosshairCenter(MapController controller, LatLng? lastKnown) {
+/// Kamera peta, atau null bila FlutterMap belum tampil: sebelum itu `camera`
+/// melempar error (dulu crash `_addCurrentPoint`, `_toggleFollowMe`,
+/// `_showOfflineDownloadDialog`).
+MapCamera? cameraOrNull(MapController controller) {
   try {
-    return controller.camera.center;
+    return controller.camera;
   } catch (_) {
-    return lastKnown;
+    return null;
   }
 }
+
+/// Titik di crosshair untuk titik manual: pusat peta, atau pusat terakhir
+/// [lastKnown] bila peta belum tampil, atau null bila belum ada.
+LatLng? crosshairCenter(MapController controller, LatLng? lastKnown) =>
+    cameraOrNull(controller)?.center ?? lastKnown;

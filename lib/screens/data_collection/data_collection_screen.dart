@@ -1580,9 +1580,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           duration: const Duration(seconds: 2));
       return;
     }
+    final camera = cameraOrNull(_mapController);
+    if (camera == null) {
+      showInfoFeedback(context, 'Map is not ready yet. Try again in a moment.',
+          warning: true);
+      return;
+    }
     _mapController.move(
       LatLng(loc.latitude, loc.longitude),
-      _mapController.camera.zoom, // pertahankan zoom, jangan zoom out
+      camera.zoom, // pertahankan zoom, jangan zoom out
     );
     HapticFeedback.selectionClick();
     setState(() => _followMe = true);
@@ -3035,7 +3041,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
 
     // Get current visible bounds from flutter_map
-    final flutterMapBounds = _mapController.camera.visibleBounds;
+    final camera = cameraOrNull(_mapController);
+    if (camera == null) {
+      showInfoFeedback(context, 'Map is not ready yet. Try again in a moment.',
+          warning: true);
+      return;
+    }
+    final flutterMapBounds = camera.visibleBounds;
 
     // Convert flutter_map LatLngBounds to our custom LatLngBounds
     final customBounds = custom_bounds.LatLngBounds(

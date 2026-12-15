@@ -47,3 +47,5 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 - [x] C2 Crashlytics: error memuat gambar karena jaringan/pembatalan tidak dilaporkan; error gambar lain non-fatal
 - [x] C3 Tambah titik manual saat peta belum siap: pakai pusat peta terakhir atau beri pesan
 - [x] C4 Tile provider: tile cache rusak diunduh ulang / pakai cadangan; hanya tile valid yang disimpan
+- [x] C5 Tombol "ikuti saya" & dialog download offline saat peta belum siap: tidak error
+- [ ] C6 Pesan error di UI tidak menampilkan alamat backend

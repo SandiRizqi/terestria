@@ -89,4 +89,10 @@ void main() {
     expect(crosshairCenter(notRendered, null), isNull);
     notRendered.dispose();
   });
+
+  test('kamera peta: null sebelum peta tampil (tombol ikuti saya & download offline)', () {
+    final notRendered = MapController();
+    expect(cameraOrNull(notRendered), isNull);
+    notRendered.dispose();
+  });
 }
