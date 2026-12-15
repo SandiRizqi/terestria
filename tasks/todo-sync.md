@@ -44,6 +44,6 @@ Rencana: `tasks/plan-sync.md`. Spec: `tasks/spec-sync.md`.
 
 ## Perbaikan crash Crashlytics (2026-12-15)
 - [x] C1 Layer OSM: tile gagal saat offline tidak dilaporkan (NetworkTileProvider silenceExceptions)
-- [ ] C2 Crashlytics: error memuat gambar karena jaringan/pembatalan tidak dilaporkan; error gambar lain non-fatal
+- [x] C2 Crashlytics: error memuat gambar karena jaringan/pembatalan tidak dilaporkan; error gambar lain non-fatal
 - [ ] C3 Tambah titik manual saat peta belum siap: pakai pusat peta terakhir atau beri pesan
 - [ ] C4 Tile provider: `return await decode(...)`, tile cache rusak dihapus

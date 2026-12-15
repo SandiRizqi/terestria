@@ -2,6 +2,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 
 import '../utils/app_logger.dart';
+import 'crash_classifier.dart';
 
 /// Singleton wrapper around Firebase Crashlytics.
 ///
@@ -31,7 +32,15 @@ class CrashlyticsService {
         // Show full error in debug console
         FlutterError.dumpErrorToConsole(details);
       } else {
-        _c.recordFlutterFatalError(details);
+        switch (classifyFlutterError(details)) {
+          case CrashReport.fatal:
+            _c.recordFlutterFatalError(details);
+          case CrashReport.nonFatal:
+            _c.recordFlutterError(details);
+          case CrashReport.skip:
+            // Tile/foto gagal dimuat karena offline atau dibatalkan: catat lokal saja.
+            logDebug('Image load skipped: ${details.exception}', tag: 'CRASH');
+        }
       }
     };
 
