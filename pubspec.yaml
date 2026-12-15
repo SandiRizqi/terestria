@@ -2,7 +2,7 @@ name: geoform_app
 description: "Terestria - Agricultural and Environmental Mapping App"
 publish_to: 'none'
 
-version: 4.6.3+63
+version: 4.6.4+64
 
 environment:
   sdk: ^3.5.1
