@@ -15,6 +15,18 @@ import '../../utils/app_logger.dart';
 ///   2. Network download (if online) → save to cache, return tile
 ///   3. Parent tile crop/scale      → walk up to 3 zoom levels, crop sub-region
 ///   4. Grey placeholder            → shows tile boundary, never blank white
+/// Decode bytes tile; null bila datanya rusak. `await` di sini penting: Future
+/// yang di-`return` tanpa `await` di dalam `try` membuat error decode lolos
+/// dari `catch` (dulu tercatat sebagai crash "Invalid image data").
+Future<ui.Codec?> decodeTileOrNull(
+    Uint8List bytes, ImageDecoderCallback decode) async {
+  try {
+    return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  } catch (_) {
+    return null;
+  }
+}
+
 class SqliteCachedTileProvider extends TileProvider {
   final TileCacheSqliteService _cacheService;
   final TileDownloadManager _downloadManager;
@@ -124,9 +136,10 @@ class _SqliteTileImage extends ImageProvider<_SqliteTileImage> {
       final cached = await cacheService.getTile(
         basemapId: basemapId, z: z, x: x, y: y,
       );
+      // Tile cache rusak → lanjut unduh ulang (INSERT OR REPLACE menimpanya).
       if (cached != null) {
-        final buf = await ui.ImmutableBuffer.fromUint8List(cached);
-        return decode(buf);
+        final codec = await decodeTileOrNull(cached, decode);
+        if (codec != null) return codec;
       }
 
       // ── 2. PDF / sqlite-only basemap → skip network ───────────────────────
@@ -148,12 +161,14 @@ class _SqliteTileImage extends ImageProvider<_SqliteTileImage> {
           url: url, z: z, x: x, y: y, isVisible: true,
         );
         if (bytes != null) {
-          // Save to cache — non-blocking, errors silently ignored
-          cacheService
-              .saveTile(basemapId: basemapId, z: z, x: x, y: y, tileData: bytes)
-              .catchError((_) {});
-          final buf = await ui.ImmutableBuffer.fromUint8List(bytes);
-          return decode(buf);
+          final codec = await decodeTileOrNull(bytes, decode);
+          if (codec != null) {
+            // Simpan hanya tile yang valid — non-blocking, error diabaikan.
+            cacheService
+                .saveTile(basemapId: basemapId, z: z, x: x, y: y, tileData: bytes)
+                .catchError((_) {});
+            return codec;
+          }
         }
       }
 
