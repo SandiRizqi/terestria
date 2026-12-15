@@ -7,7 +7,6 @@ import 'package:flutter_compass/flutter_compass.dart';
 import '../../widgets/compass/compass_sheet.dart';
 import '../../widgets/map/compass_button.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:geoform_app/config/api_config.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
 import '../../models/basemap_model.dart';
@@ -37,6 +36,7 @@ import '../data_collection/widgets/user_location_marker.dart';
 import 'widgets/instruction_bar.dart';
 import 'widgets/step_list_sheet.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/map/osm_tile_layer.dart';
 
 class NavigationScreen extends StatefulWidget {
   const NavigationScreen({super.key});
@@ -629,10 +629,7 @@ class _NavigationScreenState extends State<NavigationScreen>
             fallback: _osmFallback,
           )
         else
-          TileLayer(
-            urlTemplate:          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: ApiConfig.bundleName,
-          ),
+          osmTileLayer(),
 
         // Basemap jaringan jalan (raster on-device, lazy; zoom>10; toggle) —
         // di atas basemap, di bawah data lain.
@@ -1324,10 +1321,7 @@ class _NavigationScreenState extends State<NavigationScreen>
   // LAYER BUILDERS
   // ─────────────────────────────────────────────────────────────────────────
 
-  TileLayer _osmFallback() => TileLayer(
-        urlTemplate:          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: ApiConfig.bundleName,
-      );
+  TileLayer _osmFallback() => osmTileLayer();
 
   List<Widget> _buildGeoJsonLayers() {
     final widgets = <Widget>[];

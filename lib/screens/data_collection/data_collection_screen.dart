@@ -71,6 +71,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 
 import '../../utils/app_logger.dart';
+import '../../widgets/map/osm_tile_layer.dart';
 enum CollectionMode { tracking, drawing }
 
 class DataCollectionScreen extends StatefulWidget {
@@ -3294,11 +3295,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   /// Layer OSM langsung dari jaringan: dasar di bawah overlay PDF & cadangan
   /// bila overlay tak bisa ditampilkan.
-  TileLayer _osmNetworkLayer() => TileLayer(
-        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: ApiConfig.bundleName,
-        tileProvider: NetworkTileProvider(),
-      );
+  TileLayer _osmNetworkLayer() => osmTileLayer();
 
   // P0: Satu layer per tipe geometri, bukan satu layer per record
   List<Widget> _buildExistingDataLayers() {

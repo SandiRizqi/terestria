@@ -7,7 +7,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:geoform_app/config/api_config.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -39,6 +38,7 @@ import '../../utils/map_center.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/map/osm_tile_layer.dart';
 /// Fullscreen map viewer for notification GeoJSON data.
 /// Supports basemap switching, user GeoJSON layers, click-to-inspect,
 /// notification overlay, and GraphHopper turn-by-turn routing.
@@ -717,10 +717,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
   // Basemap rendering
   // ═══════════════════════════════════════════════════════════
 
-  TileLayer _defaultTileLayer() => TileLayer(
-        urlTemplate:         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: ApiConfig.bundleName,
-      );
+  TileLayer _defaultTileLayer() => osmTileLayer();
 
   // ═══════════════════════════════════════════════════════════
   // User GeoJSON layers

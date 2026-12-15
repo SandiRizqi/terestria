@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../config/api_config.dart';
 import '../../models/basemap_model.dart';
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
@@ -19,6 +18,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/basemap_layers.dart';
+import '../../widgets/map/osm_tile_layer.dart';
 
 /// Koreksi geometri record dengan crosshair: pilih vertex (ketuk titiknya
 /// atau ◀ ▶), geser peta agar crosshair di posisi benar, lalu "Move here",
@@ -611,8 +611,5 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
     );
   }
 
-  TileLayer _osmLayer() => TileLayer(
-        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: ApiConfig.bundleName,
-      );
+  TileLayer _osmLayer() => osmTileLayer();
 }
