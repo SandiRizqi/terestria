@@ -7,6 +7,7 @@ import '../../models/project_model.dart';
 import '../../models/sync_conflict.dart';
 import '../../services/sync_service.dart';
 import '../../utils/field_values.dart';
+import '../../utils/ui_feedback.dart';
 
 /// Satu record berkonflik + versinya di HP (null bila sudah tak ada di HP).
 class ConflictEntry {
@@ -173,8 +174,10 @@ class _ConflictResolutionSheetState extends State<ConflictResolutionSheet> {
     SyncResult result;
     try {
       result = await action(id);
-    } catch (e) {
-      result = SyncResult(success: false, message: 'Something went wrong: $e');
+    } catch (e, st) {
+      result = SyncResult(
+          success: false,
+          message: loggedErrorMessage('Something went wrong', e, stack: st, tag: 'SYNC'));
     }
     if (!mounted) return;
     setState(() {

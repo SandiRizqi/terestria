@@ -1407,7 +1407,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       final file = File('${dir.path}/export_${DateTime.now().millisecondsSinceEpoch}.geojson');
       await file.writeAsString(widget.geoJsonData);
       await _shareFile(file, 'application/geo+json');
-    } catch (e) { _showExportError(e.toString()); }
+    } catch (e, st) { _showExportError(e, st); }
   }
 
   Future<void> _exportKML() async {
@@ -1483,14 +1483,17 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       final file = File('${dir.path}/export_${DateTime.now().millisecondsSinceEpoch}.kml');
       await file.writeAsString(buffer.toString());
       await _shareFile(file, 'application/vnd.google-earth.kml+xml');
-    } catch (e) { _showExportError(e.toString()); }
+    } catch (e, st) { _showExportError(e, st); }
   }
 
   Future<void> _exportShapefile() async {
     try {
       final geoJson  = jsonDecode(widget.geoJsonData) as Map<String, dynamic>;
       final features = geoJson['features'] as List<dynamic>? ?? [];
-      if (features.isEmpty) { _showExportError('No features to export'); return; }
+      if (features.isEmpty) {
+        showInfoFeedback(context, 'Export failed: no features to export', warning: true);
+        return;
+      }
 
       final allKeys  = <String>{};
       for (final f in features) {
@@ -1524,7 +1527,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       final file = File('${dir.path}/export_${DateTime.now().millisecondsSinceEpoch}.zip');
       await file.writeAsBytes(zipData);
       await _shareFile(file, 'application/zip');
-    } catch (e) { _showExportError(e.toString()); }
+    } catch (e, st) { _showExportError(e, st); }
   }
 
   String _geomToWKT(Map<String, dynamic> geom) {
@@ -1588,7 +1591,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       final file = File('${dir.path}/export_${DateTime.now().millisecondsSinceEpoch}.csv');
       await file.writeAsString(buffer.toString());
       await _shareFile(file, 'text/csv');
-    } catch (e) { _showExportError(e.toString()); }
+    } catch (e, st) { _showExportError(e, st); }
   }
 
   Future<void> _shareFile(File file, String mimeType) async {
@@ -1601,11 +1604,10 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     );
   }
 
-  void _showExportError(String message) {
+  void _showExportError(Object error, StackTrace stack) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $message'), backgroundColor: Colors.red),
-      );
+      showErrorFeedback(context, 'Export failed',
+          error: error, stack: stack, tag: 'NOTIF');
     }
   }
 

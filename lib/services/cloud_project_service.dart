@@ -5,6 +5,7 @@ import 'api_service.dart';
 import '../config/api_config.dart';
 
 import '../utils/app_logger.dart';
+import '../utils/ui_feedback.dart';
 class CloudProjectService {
   final ApiService _apiService = ApiService();
 
@@ -96,7 +97,9 @@ class CloudProjectService {
     } catch (e, stackTrace) {
       logError('❌ Error fetching cloud projects: $e', tag: 'CLOUD');
       logDebug('Stack trace: $stackTrace', tag: 'CLOUD');
-      return CloudProjectResponse.error(e.toString());
+      // Pesan ini tampil di dialog: tanpa teks error mentah (memuat URL backend).
+      return CloudProjectResponse.error(
+          'Could not load cloud projects. ${friendlyErrorMessage(e)}');
     }
   }
 }

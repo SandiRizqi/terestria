@@ -12,6 +12,7 @@ import 'force_full_gnss_card.dart';
 import 'ntrip_account_card.dart';
 import 'phone_rtk_guard.dart';
 import 'phone_rtk_steps.dart';
+import '../../utils/ui_feedback.dart';
 
 typedef NtripProbe = Future<NtripProbeResult> Function({
   required String host,
@@ -193,8 +194,9 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     });
     try {
       await action();
-    } catch (e) {
-      if (mounted) setState(() => _error = 'Could not check the account: $e');
+    } catch (e, st) {
+      final msg = loggedErrorMessage('Could not check the account', e, stack: st, tag: 'RTK');
+      if (mounted) setState(() => _error = msg);
     } finally {
       if (mounted) setState(() => _testing = false);
     }
@@ -315,8 +317,9 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     if (ok != true) return;
     try {
       await widget.store.signOut();
-    } catch (e) {
-      if (mounted) setState(() => _error = 'Could not sign out: $e');
+    } catch (e, st) {
+      final msg = loggedErrorMessage('Could not sign out', e, stack: st, tag: 'RTK');
+      if (mounted) setState(() => _error = msg);
       return;
     }
     if (mounted) {
@@ -354,8 +357,9 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     } on NtripException catch (e) {
       if (mounted) setState(() => _error = e.message);
       return e.code;
-    } catch (e) {
-      if (mounted) setState(() => _error = 'Could not read mountpoints: $e');
+    } catch (e, st) {
+      final msg = loggedErrorMessage('Could not read mountpoints', e, stack: st, tag: 'RTK');
+      if (mounted) setState(() => _error = msg);
     } finally {
       if (mounted) setState(() => _refreshing = false);
     }

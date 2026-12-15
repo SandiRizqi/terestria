@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
+import '../services/api_service.dart';
 import 'app_logger.dart';
 
 /// Umpan balik UI yang konsisten: pesan ramah untuk user, detail teknis ke
@@ -34,7 +35,9 @@ String friendlyErrorMessage(Object error) {
     return 'Storage is full. Free up space on this phone (e.g. delete old '
         'photos, videos or offline maps), then try again.';
   }
-  if (error is SocketException || error is http.ClientException) {
+  if (error is SocketException ||
+      error is http.ClientException ||
+      (error is ApiException && error.isConnectionError)) {
     return 'No connection. Check your mobile data or Wi-Fi and try again.';
   }
   if (error is TimeoutException) {

@@ -94,7 +94,9 @@ class ApiService {
         isConnectionError: true,
       );
     }
-    return ApiException('$method request failed: $e');
+    // Teks error mentah memuat URL backend (mis. `uri=https://...`): hanya ke
+    // Crashlytics/log oleh pemanggil, tidak ke pesan yang bisa tampil di layar.
+    return ApiException('$method request failed');
   }
 
   /// Server menolak token (401) → minta UI menampilkan login ulang. Tidak
@@ -297,7 +299,11 @@ class ApiService {
       final response = await request.send();
       return response;
     } catch (e) {
-      throw ApiException('File upload failed: $e');
+      // Tanpa `$e`: teksnya memuat URL backend (lihat _buildApiException).
+      crashlytics.recordError(e, null, reason: 'API: file upload failed');
+      throw _isConnectionError(e)
+          ? ApiException('No connection to the server', isConnectionError: true)
+          : ApiException('File upload failed');
     }
   }
 
@@ -386,7 +392,8 @@ class ApiService {
       return jsonDecode(response.body);
     } else {
       throw ApiException(
-        'Request failed with status ${response.statusCode}: ${response.body}',
+        // Body tidak disalin: bisa halaman HTML proxy yang memuat alamat server.
+        'Request failed with status ${response.statusCode}',
         statusCode: response.statusCode,
       );
     }
