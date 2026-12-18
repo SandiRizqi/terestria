@@ -95,6 +95,9 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
   /// User sudah menggeser peta: posisi yang datang belakangan tidak menarik kamera.
   bool _userMovedMap = false;
 
+  /// Peta mengikuti GPS sejak dibuka, sampai digeser atau dipusatkan ke geometri notifikasi/rute.
+  bool _isFollowingUser = true;
+
   // ─── Notification GeoJSON ──────────────────────────────────────────────────
   Map<String, dynamic>? _notificationGeoJson;
   bool   _isLoading   = true;
@@ -276,6 +279,27 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     );
   }
 
+  /// Pusatkan peta ke [point]; zoom tetap, kecuali peta masih di ikhtisar Indonesia.
+  void _centerOn(LatLng point) {
+    final zoom = cameraOrNull(_mapController)?.zoom;
+    if (zoom == null) return; // peta belum siap: fix berikutnya mencoba lagi
+    _mapController.move(point, zoom <= overviewZoom ? locationZoom : zoom);
+  }
+
+  void _toggleFollow() {
+    if (_isFollowingUser) {
+      setState(() => _isFollowingUser = false);
+      return;
+    }
+    final loc = _currentLocation;
+    if (loc == null) {
+      _showSnackBar('Location not available');
+      return;
+    }
+    _centerOn(LatLng(loc.latitude, loc.longitude));
+    setState(() => _isFollowingUser = true);
+  }
+
   void _initCompass() {
     _compassSub = FlutterCompass.events?.listen((event) {
       final now = DateTime.now();
@@ -295,6 +319,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
   void _onLocationUpdate(GeoPoint loc) {
     if (!mounted) return;
     final newLatLng = LatLng(loc.latitude, loc.longitude);
+    if (_isFollowingUser) _centerOn(newLatLng);
 
     // U-turn sliding window
     _uTurnWindow.add(TrackPoint(newLatLng, loc.speed));
@@ -442,7 +467,8 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
         );
       });
 
-      _fitRouteBounds(result.latLngs);
+      // Hitung ulang saat navigasi: peta tetap mengikuti posisi, tidak zoom out ke seluruh rute.
+      if (!_isNavigating) _fitRouteBounds(result.latLngs);
     } catch (e) {
       if (mounted) _showSnackBar(loggedErrorMessage('Could not calculate the route', e, tag: 'NAV'));
     } finally {
@@ -460,6 +486,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     if (_routeResult == null) return;
     setState(() {
       _isNavigating = true;
+      _isFollowingUser = true;
       _uTurnWindow.clear();
     });
     _showSnackBar('▶️ Navigation started');
@@ -531,6 +558,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
         ),
       );
       _cameraFitted = true;
+      setState(() => _isFollowingUser = false);
     } catch (_) {}
   }
 
@@ -995,6 +1023,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
         ),
       );
       _cameraFitted = true;
+      setState(() => _isFollowingUser = false);
     } catch (e) {
       logWarn('Error fitting bounds: $e', tag: 'NOTIF');
     }
@@ -1030,7 +1059,9 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           await _loadBasemap();
           final b = _selectedBasemap;
           if (mounted && b != null) {
-            fitCameraToPdfIfOffscreen(_mapController, b);
+            if (fitCameraToPdfIfOffscreen(_mapController, b)) {
+              setState(() => _isFollowingUser = false);
+            }
           }
         },
       ),
@@ -1689,7 +1720,10 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 _onMapTap(pos, latlng);
               },
               onPositionChanged: (position, hasGesture) {
-                if (hasGesture) _userMovedMap = true;
+                if (hasGesture) {
+                  _userMovedMap = true;
+                  if (_isFollowingUser) setState(() => _isFollowingUser = false);
+                }
                 final c = position.center;
                 if (_centerCoordinates.latitude  != c.latitude ||
                     _centerCoordinates.longitude != c.longitude) {
@@ -1845,19 +1879,18 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
             child: FloatingActionButton(
               heroTag:         'nmapUserLocation',
               mini:            true,
-              backgroundColor: AppTheme.cardBackground,
+              backgroundColor: _isFollowingUser ? AppTheme.primaryGreen : Colors.white,
               elevation:       6,
-              onPressed: () {
-                if (_currentLocation != null) {
-                  _mapController.move(
-                    LatLng(_currentLocation!.latitude, _currentLocation!.longitude),
-                    _mapController.camera.zoom, // preserve current zoom, never zoom out
-                  );
-                } else {
-                  _showSnackBar('Location not available');
-                }
-              },
-              child: Icon(Icons.my_location, color: AppTheme.primaryText),
+              tooltip: _isFollowingUser
+                  ? 'Following your location (tap to stop)'
+                  : 'My location',
+              onPressed: _toggleFollow,
+              child: Icon(
+                _isFollowingUser
+                    ? (_isNavigating ? Icons.navigation_rounded : Icons.gps_fixed_rounded)
+                    : Icons.my_location,
+                color: _isFollowingUser ? Colors.white : AppTheme.primaryColor,
+              ),
             ),
           ),
 
@@ -1868,10 +1901,10 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
             child: FloatingActionButton(
               heroTag:         'nmapExport',
               mini:            true,
-              backgroundColor: AppTheme.cardBackground,
+              backgroundColor: Colors.white,
               elevation:       6,
               onPressed:       _showExportDialog,
-              child: Icon(Icons.ios_share, color: AppTheme.primaryText),
+              child: const Icon(Icons.ios_share, color: AppTheme.primaryColor),
             ),
           ),
 
@@ -1892,7 +1925,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                   width:  44,
                   height: 44,
                   decoration: ShapeDecoration(
-                    color:  AppTheme.cardBackground,
+                    color:  Colors.white,
                     shape: RaisedBorder(14, strength: 0.14),
                     shadows: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
                   ),
@@ -1905,7 +1938,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
 
               // Layers panel (badge = jumlah layer aktif)
               MapToolButton(
-                tooltip: 'GeoJSON Layers',
+                tooltip: 'Layers',
                 icon: Icons.layers_outlined,
                 active: _layers.any((l) => l.isActive),
                 activeColor: AppTheme.primaryGreen,
@@ -2142,7 +2175,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('GeoJSON Layers', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                        const Text('Layers', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                         Text('${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
                             style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                       ],

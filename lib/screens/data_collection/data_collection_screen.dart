@@ -218,7 +218,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   // P2+P3: Zoom tracking & culling debounce
   double _currentZoom = 15.0;
-  bool _followMe = false;
+  /// Mode ikuti GPS, aktif sejak layar dibuka; mati saat peta digeser (lihat [_toggleFollowMe]).
+  bool _followMe = true;
 
   /// Heading-up: peta berputar agar arah hadap user menghadap ke atas
   /// (seperti di layar navigasi). Mati sendiri bila peta diputar manual.
@@ -1196,7 +1197,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         width: 44,
         height: 44,
         child: GestureDetector(
-          onTap: () => _mapController.move(clusterPoint, _currentZoom + 2),
+          onTap: () {
+            // Melihat record, bukan posisi sendiri: fix berikutnya tidak menarik peta kembali.
+            if (_followMe) setState(() => _followMe = false);
+            _mapController.move(clusterPoint, _currentZoom + 2);
+          },
           child: Container(
             width: 44,
             height: 44,
@@ -1377,6 +1382,14 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 LatLng(
                     basemap.pdfMaxLat!, basemap.pdfMaxLon!), // northeast corner
               );
+
+              // Posisi di dalam PDF: peta tetap mengikuti GPS. Di luar PDF: tampilkan PDF dan
+              // berhenti mengikuti supaya fix berikutnya tidak menarik peta keluar.
+              final loc = _currentLocation;
+              if (_followMe && loc != null) {
+                if (bounds.contains(LatLng(loc.latitude, loc.longitude))) return;
+                setState(() => _followMe = false);
+              }
 
               logDebug('🔍 Fitting map to PDF bounds...', tag: 'COLLECT');
               logDebug('   Southwest: ${bounds.southWest}', tag: 'COLLECT');
@@ -3000,7 +3013,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           setState(() => _selectedBasemap = basemap);
           _basemapService.setSelectedBasemap(basemap.id);
           _pdfOverlay.show(basemap);
-          fitCameraToPdfIfOffscreen(_mapController, basemap);
+          if (fitCameraToPdfIfOffscreen(_mapController, basemap)) {
+            setState(() => _followMe = false);
+          }
         },
       ),
     );
@@ -4051,7 +4066,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
           // Layers Panel (badge = jumlah layer aktif)
           MapToolButton(
-            tooltip: 'GeoJSON Layers',
+            tooltip: 'Layers',
             icon: Icons.layers_outlined,
             active: _layers.any((l) => l.isActive),
             activeColor: AppTheme.primaryGreen,
@@ -4528,7 +4543,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('GeoJSON Layers',
+                        const Text('Layers',
                             style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700)),
@@ -4562,7 +4577,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                               style: TextStyle(
                                   color: AppTheme.textSecondary, fontSize: 14)),
                           const SizedBox(height: 4),
-                          Text('Import GeoJSON layers from the Layers menu',
+                          Text('Import layers from the Layers menu',
                               style: TextStyle(
                                   color: AppTheme.textSecondary, fontSize: 12)),
                         ],

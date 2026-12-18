@@ -103,7 +103,7 @@ class _NavigationScreenState extends State<NavigationScreen>
   RouteInstruction?  _followingInstruction; // maneuver after the upcoming one
   double             _distToNext      = 0;
   bool               _isNavigating    = false;
-  bool               _isFollowingUser = false; // auto-center map on GPS updates
+  bool               _isFollowingUser = true; // peta mengikuti GPS sejak layar dibuka sampai digeser
   bool               _headingUp       = false; // peta berputar mengikuti arah jalan
   double             _lastAutoRotation = 0.0;  // rotasi terakhir yang diterapkan heading-up
   bool               _isOffRoute      = false;
@@ -277,6 +277,7 @@ class _NavigationScreenState extends State<NavigationScreen>
         _hasInitialZoom = true;
         final ll = LatLng(loc.latitude, loc.longitude);
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_isFollowingUser) return; // peta sudah digeser user
           try { _mapController.move(ll, 16.0); } catch (_) {}
         });
         setState(() => _currentGps = loc);
@@ -336,12 +337,11 @@ class _NavigationScreenState extends State<NavigationScreen>
     if (!_hasInitialZoom) {
       _hasInitialZoom = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_isFollowingUser) return; // peta sudah digeser user
         try { _mapController.move(newLatLng, 16.0); } catch (_) {}
       });
-    }
-
-    // Auto-center map while following user (navigation follow mode)
-    if (_isNavigating && _isFollowingUser) {
+    } else if (_isFollowingUser) {
+      // Auto-center map while following user
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _isFollowingUser) {
           try {
@@ -500,7 +500,6 @@ class _NavigationScreenState extends State<NavigationScreen>
     _recalcDebounce?.cancel();
     setState(() {
       _isNavigating       = false;
-      _isFollowingUser    = false; // disengage follow mode
       _isOffRoute         = false;
       _currentInstruction = null;
       _followingInstruction = null;
@@ -693,6 +692,8 @@ class _NavigationScreenState extends State<NavigationScreen>
 
   void _fitRouteBounds(List<LatLng> points) {
     if (points.isEmpty) return;
+    // Pratinjau rute: fix berikutnya tidak menarik peta kembali. Start menyalakannya lagi.
+    if (!_isNavigating) setState(() => _isFollowingUser = false);
     double minLat = points.first.latitude,  maxLat = points.first.latitude;
     double minLon = points.first.longitude, maxLon = points.first.longitude;
     for (final p in points) {
@@ -711,17 +712,18 @@ class _NavigationScreenState extends State<NavigationScreen>
     } catch (_) {}
   }
 
-  void _recenterOnGps() {
+  void _toggleFollow() {
+    if (_isFollowingUser) {
+      setState(() => _isFollowingUser = false);
+      return;
+    }
     final gps = _currentGps;
     if (gps == null) { _showSnackBar('Location not available'); return; }
     _mapController.move(
       LatLng(gps.latitude, gps.longitude),
       _mapController.camera.zoom, // preserve current zoom, never zoom out
     );
-    // Re-engage follow mode if navigation is active
-    if (_isNavigating && !_isFollowingUser) {
-      setState(() => _isFollowingUser = true);
-    }
+    setState(() => _isFollowingUser = true);
   }
 
   void _showLayersPanel() {
@@ -865,19 +867,19 @@ class _NavigationScreenState extends State<NavigationScreen>
             child: FloatingActionButton(
               heroTag:         'navMyLocation',
               mini:            true,
-              backgroundColor: _isNavigating && _isFollowingUser
+              backgroundColor: _isFollowingUser
                   ? AppTheme.primaryGreen   // follow mode ON → green
                   : Colors.white,
               elevation:       6,
-              tooltip: _isNavigating && _isFollowingUser
-                  ? 'Following (tap to unlock)'
-                  : 'My Location',
-              onPressed: _recenterOnGps,
+              tooltip: _isFollowingUser
+                  ? 'Following your location (tap to stop)'
+                  : 'My location',
+              onPressed: _toggleFollow,
               child: Icon(
-                _isNavigating && _isFollowingUser
-                    ? Icons.navigation_rounded  // active follow
+                _isFollowingUser
+                    ? (_isNavigating ? Icons.navigation_rounded : Icons.gps_fixed_rounded)
                     : Icons.my_location,
-                color: _isNavigating && _isFollowingUser
+                color: _isFollowingUser
                     ? Colors.white
                     : AppTheme.primaryColor,
               ),
@@ -944,7 +946,7 @@ class _NavigationScreenState extends State<NavigationScreen>
 
               // Layers with active-count badge
               MapToolButton(
-                tooltip: 'GeoJSON Layers',
+                tooltip: 'Layers',
                 icon: Icons.layers_outlined,
                 active: _layers.any((l) => l.isActive),
                 activeColor: AppTheme.primaryGreen,
@@ -2004,7 +2006,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('GeoJSON Layers',
+                        const Text('Layers',
                             style: TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w700)),
                         Text(

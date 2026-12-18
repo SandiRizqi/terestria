@@ -78,6 +78,12 @@ void main() {
     expect(map.options.onMapReady, isNotNull);
     expect(find.text('No location yet'), findsOneWidget);
 
+    // Mode ikuti GPS aktif sejak dibuka dan berhenti saat peta digeser.
+    expect(find.byTooltip('Following your location (tap to stop)'), findsOneWidget);
+    await tester.dragFrom(const Offset(150, 450), const Offset(-60, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byTooltip('My location'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
     ConnectivityService().stopMonitoring();
     await tester.pump(const Duration(seconds: 6));
