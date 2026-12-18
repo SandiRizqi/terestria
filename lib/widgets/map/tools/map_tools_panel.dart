@@ -157,7 +157,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
               child: Text(
                 '${i + 1}',
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.primaryText,
                 ),

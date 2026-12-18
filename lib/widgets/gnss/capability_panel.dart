@@ -91,7 +91,7 @@ class _CapabilityPanelState extends State<CapabilityPanel> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(_error!,
-                  style: const TextStyle(color: AppTheme.errorColor, fontSize: 13)),
+                  style: TextStyle(color: AppTheme.errorText, fontSize: 13)),
             ),
           FilledButton.icon(
             onPressed: _busy ? null : _run,
@@ -134,9 +134,9 @@ class _Verdict extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = e.eligible || e.inconclusive
         ? (e.eligible && e.notes.isEmpty
-            ? AppTheme.successColor
-            : AppTheme.warningColor)
-        : AppTheme.errorColor;
+            ? AppTheme.successText
+            : AppTheme.warningText)
+        : AppTheme.errorText;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

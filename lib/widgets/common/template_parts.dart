@@ -74,7 +74,14 @@ AppBar templateAppBar(
         ),
       ),
     ),
-    title: titleWidget ?? Text(title),
+    // Judul pendek mengecil sedikit di HP sempit alih-alih terpotong ("Cache Manag…").
+    title: titleWidget ??
+        (title.length <= 24
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(title))
+            : Text(title)),
     actions: actions,
   );
 }
@@ -92,7 +99,7 @@ class ContentWidth extends StatelessWidget {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: maxWidth),
-          child: child,
+          child: SizedBox.expand(child: child),
         ),
       );
 }
@@ -125,7 +132,7 @@ class StatusPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
-          color: filled ? Colors.white : Color.lerp(color, Colors.black, 0.35),
+          color: filled ? Colors.white : AppTheme.readable(color),
         ),
       ),
     );
@@ -197,7 +204,12 @@ class IconTile extends StatelessWidget {
         color: filled ? color : color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(_tileRadius),
       ),
-      child: Icon(icon, size: size * 0.46, color: filled ? Colors.white : color),
+      child: Icon(icon, size: size * 0.46, 
+          color: filled
+              ? Colors.white
+              : AppTheme.isDark
+                  ? AppTheme.readable(color)
+                  : color),
     );
   }
 }
@@ -242,7 +254,7 @@ class InitialsAvatar extends StatelessWidget {
         style: TextStyle(
           fontSize: size * 0.36,
           fontWeight: FontWeight.w800,
-          color: Color.lerp(color, Colors.black, 0.25),
+          color: AppTheme.readable(color),
         ),
       ),
     );

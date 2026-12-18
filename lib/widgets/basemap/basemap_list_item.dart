@@ -46,7 +46,7 @@ class BasemapListItem extends StatelessWidget {
   Widget _buildIcon() {
     if (isSelected) {
       return IconTile(
-          icon: Icons.map_rounded, color: AppTheme.primaryText, filled: true);
+          icon: Icons.map_rounded, color: AppTheme.primaryGreen, filled: true);
     }
     if (basemap.isPdfProcessing) {
       return const IconTile(
@@ -103,7 +103,7 @@ class BasemapListItem extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             basemap.processingMessage ?? 'Processing failed',
-            style: const TextStyle(fontSize: 12, color: AppTheme.errorColor),
+            style: TextStyle(fontSize: 12, color: AppTheme.errorText),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -189,13 +189,13 @@ class BasemapListItem extends StatelessWidget {
               ],
             ),
           ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete',
           child: Row(
             children: [
-              Icon(Icons.delete, size: 20, color: AppTheme.errorColor),
+              Icon(Icons.delete, size: 20, color: AppTheme.errorText),
               SizedBox(width: 12),
-              Text('Delete', style: TextStyle(color: AppTheme.errorColor)),
+              Text('Delete', style: TextStyle(color: AppTheme.errorText)),
             ],
           ),
         ),

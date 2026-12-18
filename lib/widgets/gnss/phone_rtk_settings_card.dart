@@ -438,7 +438,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(_error!,
-                    style: const TextStyle(color: AppTheme.errorColor, fontSize: 12)),
+                    style: TextStyle(color: AppTheme.errorText, fontSize: 12)),
               ],
               if (_test != null) _testResult(_test!.mountpoint, _test!.result),
               if (_unproven != null && _showForm) ...[
@@ -538,7 +538,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
         ? (retry ? AppTheme.warningText : AppTheme.textSecondary)
         : ok
             ? AppTheme.primaryGreen
-            : AppTheme.errorColor;
+            : AppTheme.errorText;
     return TemplateGroupCard(
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -650,11 +650,11 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
           style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
         ),
         if (auto != null && auto.tooFar && _locked == null)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
               'Nearest station is more than 20 km away. Expect Float more often.',
-              style: TextStyle(fontSize: 12, color: AppTheme.warningColor),
+              style: TextStyle(fontSize: 12, color: AppTheme.warningText),
             ),
           ),
       ],
@@ -663,10 +663,10 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
 
   Widget _testResult(String mountpoint, NtripProbeResult r) {
     final color = !r.ok
-        ? AppTheme.errorColor
+        ? AppTheme.errorText
         : r.hasEphemeris
             ? AppTheme.primaryGreen
-            : AppTheme.warningColor;
+            : AppTheme.warningText;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(

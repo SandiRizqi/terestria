@@ -409,7 +409,7 @@ class _ActiveTrackingPanelState extends State<ActiveTrackingPanel> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Discard'),
           ),
         ],
@@ -616,8 +616,8 @@ class _SessionCard extends StatelessWidget {
                   key: ValueKey('discard-$id'),
                   tooltip: 'Discard',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.delete_outline_rounded,
-                      size: 20, color: AppTheme.errorColor),
+                  icon: Icon(Icons.delete_outline_rounded,
+                      size: 20, color: AppTheme.errorText),
                   onPressed: onDiscard,
                 ),
                 FilledButton.icon(

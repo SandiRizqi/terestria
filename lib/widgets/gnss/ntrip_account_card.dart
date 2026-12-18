@@ -37,7 +37,7 @@ class NtripAccountCard extends StatelessWidget {
         ),
       NtripAccountState.rejected => (
           Icons.gpp_bad,
-          AppTheme.errorColor,
+          AppTheme.errorText,
           'Rejected by the caster',
           'Check again, or switch account and enter the password again.'
         ),
@@ -92,7 +92,7 @@ class NtripAccountCard extends StatelessWidget {
                 child: const Text('Switch account')),
             TextButton(
                 onPressed: busy ? null : onSignOut,
-                style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+                style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
                 child: const Text('Sign out')),
           ],
         ),

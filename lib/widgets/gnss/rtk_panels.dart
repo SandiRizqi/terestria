@@ -193,12 +193,12 @@ class RtkCorrectionsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = solution;
     if (noCorrections) {
-      return _card('Corrections', const [
+      return _card('Corrections', [
         Text(
             'Phone RTK has no corrections, so it cannot compute a position and '
             'phone GPS is used. Sign in to your InaCORS account in Location '
             'Provider.',
-            style: TextStyle(fontSize: 13, color: AppTheme.warningColor)),
+            style: TextStyle(fontSize: 13, color: AppTheme.warningText)),
       ]);
     }
     if (s == null) {
@@ -224,8 +224,8 @@ class RtkCorrectionsPanel extends StatelessWidget {
             child: TemplateGroupCard(
               padding: const EdgeInsets.all(12),
               child: Text(problem,
-                  style: const TextStyle(
-                      fontSize: 13, color: AppTheme.warningColor)),
+                  style: TextStyle(
+                      fontSize: 13, color: AppTheme.warningText)),
             ),
           ),
         ResponsiveCards(children: [

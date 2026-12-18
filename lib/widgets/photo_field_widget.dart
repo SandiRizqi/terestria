@@ -809,7 +809,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: hasError
-                      ? Theme.of(context).colorScheme.error
+                      ? AppTheme.errorText
                       : hasWarning
                           ? AppTheme.warningText
                           : AppTheme.infoText,
@@ -912,7 +912,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
               style: TextStyle(
                 fontSize: 12,
                 color: hasError
-                    ? Theme.of(context).colorScheme.error
+                    ? AppTheme.errorText
                     : hasWarning
                         ? AppTheme.warningText
                         : Colors.grey[600],

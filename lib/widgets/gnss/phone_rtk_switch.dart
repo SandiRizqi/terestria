@@ -76,7 +76,7 @@ class _PhoneRtkSwitchState extends State<PhoneRtkSwitch> {
               child: Row(children: [
                 Icon(Icons.settings_input_antenna,
                     size: 18,
-                    color: on ? AppTheme.primaryGreen : AppTheme.textSecondary),
+                    color: on ? AppTheme.primaryText : AppTheme.textSecondary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

@@ -135,7 +135,7 @@ class _AddBasemapTypeDialogState extends State<AddBasemapTypeDialog> {
                   Icon(icon,
                       size: 26,
                       color: selected
-                          ? AppTheme.primaryGreen
+                          ? AppTheme.primaryText
                           : AppTheme.textSecondary),
                   const SizedBox(height: 8),
                   FittedBox(
@@ -147,7 +147,7 @@ class _AddBasemapTypeDialogState extends State<AddBasemapTypeDialog> {
                         fontSize: 14,
                         fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                         color: selected
-                            ? AppTheme.primaryGreen
+                            ? AppTheme.primaryText
                             : AppTheme.textSecondary,
                       ),
                     ),

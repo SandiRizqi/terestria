@@ -91,6 +91,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Lanskap: logo kecil supaya form langsung terlihat.
+    final logoSize = MediaQuery.sizeOf(context).height < 500 ? 56.0 : 120.0;
     return Scaffold(
       body: Container(
         color: AppTheme.primaryGreen,
@@ -105,7 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppTheme.cardBackground,
+                      color: Colors.white, // light surface: logo berlatar putih
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
@@ -117,8 +119,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: Image.asset(
                       'assets/terestria_logo_square-removebg-preview.png',
-                      width: 120,
-                      height: 120,
+                      width: logoSize,
+                      height: logoSize,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
                           width: 120,
@@ -213,7 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               'Sign In',
                               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
-                                color: Theme.of(context).primaryColor,
+                                color: AppTheme.primaryText,
                               ),
                               textAlign: TextAlign.center,
                             ),

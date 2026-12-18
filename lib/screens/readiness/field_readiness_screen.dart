@@ -240,7 +240,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Color.lerp(color, Colors.black, 0.3))),
+                        color: AppTheme.readable(color))),
                 const SizedBox(height: 2),
                 Text(subtitle,
                     style: TextStyle(
@@ -352,7 +352,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
           const SizedBox(width: 16),
         ],
       ),
-      body: inputs == null
+      body: ContentWidth(child: inputs == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               color: AppTheme.primaryColor,
@@ -369,7 +369,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                   for (final item in items) _tile(item),
                 ],
               ),
-            ),
+            )),
     );
   }
 }

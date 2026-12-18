@@ -363,7 +363,7 @@ class RecordsHeaderRow extends StatelessWidget {
                 TextButton(
                   onPressed: onClearFilters,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.errorColor,
+                    foregroundColor: AppTheme.errorText,
                     visualDensity: VisualDensity.compact,
                   ),
                   child: const Text('Clear filters',

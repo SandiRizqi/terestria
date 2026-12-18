@@ -1782,7 +1782,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           // ── CENTER CROSSHAIR ───────────────────────────────────────────────
           Center(
             child: IgnorePointer(
-              child: Icon(Icons.location_searching, size: 40, color: AppTheme.textPrimary),
+              child: Icon(Icons.location_searching, size: 40, color: LightPalette.textPrimary),
             ),
           ),
 
@@ -1825,7 +1825,14 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                   )
                 : _isCalculating
                     ? Center(child: _buildCalculatingChip())
-                    : Center(child: _buildCoordinatesChip()),
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _buildCoordinatesChip()),
+                        ),
+                      ),
           ),
 
           // ── LEFT FABs (bottom-left column) ────────────────────────────────
@@ -1863,7 +1870,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
               backgroundColor: AppTheme.cardBackground,
               elevation:       6,
               onPressed:       _showExportDialog,
-              child: const Icon(Icons.ios_share, color: Colors.deepPurple),
+              child: Icon(Icons.ios_share, color: AppTheme.primaryText),
             ),
           ),
 
@@ -1900,18 +1907,18 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 tooltip: 'GeoJSON Layers',
                 icon: Icons.layers_outlined,
                 active: _layers.any((l) => l.isActive),
-                activeColor: Colors.teal,
-                iconColor: Colors.teal,
+                activeColor: AppTheme.primaryGreen,
+                iconColor: AppTheme.primaryGreen,
                 onPressed: _showLayersPanel,
                 badge: _layers.any((l) => l.isActive)
                     ? Container(
-                        width: 14,
-                        height: 14,
-                        decoration: const BoxDecoration(color: Colors.orange, shape: BoxShape.circle),
+                        width: 18,
+                        height: 18,
+                        decoration: const BoxDecoration(color: AppTheme.warningFill, shape: BoxShape.circle),
                         child: Center(
                           child: Text(
                             '${_layers.where((l) => l.isActive).length}',
-                            style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                           ),
                         ),
                       )
@@ -2126,8 +2133,8 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                    child: const Icon(Icons.layers_outlined, color: Colors.teal, size: 20),
+                    decoration: BoxDecoration(color: AppTheme.primaryGreen.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
+                    child: Icon(Icons.layers_outlined, color: AppTheme.primaryText, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2181,12 +2188,12 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
                                   color: layer.isActive ? AppTheme.textPrimary : AppTheme.textSecondary)),
                           subtitle: Text(layer.geometryType.toUpperCase(),
-                              style: TextStyle(fontSize: 10, color: AppTheme.textSecondary)),
+                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
                           trailing: isLoading
-                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.teal))
+                              ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryText))
                               : Switch(
                                   value:                 layer.isActive,
-                                  activeColor:           Colors.teal,
+                                  activeColor:           AppTheme.primaryGreen,
                                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                   onChanged:             (v) => _toggle(layer, v),
                                 ),

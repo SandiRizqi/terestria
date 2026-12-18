@@ -99,7 +99,7 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
               onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Discard'),
           ),
         ],
@@ -116,7 +116,7 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: 'Needs fixing'),
-      body: items == null
+      body: ContentWidth(child: items == null
           ? const Center(child: CircularProgressIndicator())
           : items.isEmpty
               ? const _Empty()
@@ -146,7 +146,7 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
                       );
                     },
                   ),
-                ),
+                )),
     );
   }
 }
@@ -214,7 +214,7 @@ class _FixCard extends StatelessWidget {
                 if (onDiscard != null)
                   OutlinedButton(
                     onPressed: onDiscard,
-                    style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorColor),
+                    style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorText),
                     child: const Text('Discard my copy'),
                   ),
                 if (onSendAgain != null)
@@ -249,7 +249,7 @@ class _Empty extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.task_alt_rounded, size: 48, color: AppTheme.successColor),
+              Icon(Icons.task_alt_rounded, size: 48, color: AppTheme.successText),
               const SizedBox(height: 12),
               Text('Nothing to fix',
                   style: TextStyle(

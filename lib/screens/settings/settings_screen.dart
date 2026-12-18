@@ -131,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(width: 16),
         ],
       ),
-      body: SafeArea(
+      body: ContentWidth(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
@@ -378,11 +378,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.brown.withOpacity(0.1),
+                      color: AppTheme.primaryGreen.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.archive_outlined,
-                        color: Colors.brown, size: 20),
+                    child: Icon(Icons.archive_outlined,
+                        color: AppTheme.primaryText, size: 20),
                   ),
                   title: const Text('Back up data to a file',
                       style: TextStyle(fontWeight: FontWeight.w600)),
@@ -410,7 +410,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildPreviewCard(),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -439,10 +439,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.indigo.withValues(alpha: 0.1),
+                color: AppTheme.primaryGreen.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.dark_mode_rounded, color: Colors.indigo, size: 20),
+              child: Icon(Icons.dark_mode_rounded, color: AppTheme.primaryText, size: 20),
             ),
             const SizedBox(width: 16),
             Expanded(
@@ -463,20 +463,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SizedBox(
             width: double.infinity,
             child: SegmentedButton<ThemeMode>(
+              style: SegmentedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
               showSelectedIcon: false,
               segments: const [
                 ButtonSegment(
                     value: ThemeMode.system,
                     icon: Icon(Icons.brightness_auto_rounded, size: 18),
-                    label: Text('System')),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('System', maxLines: 1, softWrap: false))),
                 ButtonSegment(
                     value: ThemeMode.light,
                     icon: Icon(Icons.light_mode_rounded, size: 18),
-                    label: Text('Light')),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('Light', maxLines: 1, softWrap: false))),
                 ButtonSegment(
                     value: ThemeMode.dark,
                     icon: Icon(Icons.dark_mode_rounded, size: 18),
-                    label: Text('Dark')),
+                    label: FittedBox(fit: BoxFit.scaleDown, child: Text('Dark', maxLines: 1, softWrap: false))),
               ],
               selected: {mode},
               onSelectionChanged: (selection) async {
@@ -524,11 +527,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       secondary: Container(
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
-          color: Colors.teal.withOpacity(0.1),
+          color: AppTheme.primaryGreen.withOpacity(0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Icon(Icons.branding_watermark_rounded,
-            color: Colors.teal, size: 20),
+        child: Icon(Icons.branding_watermark_rounded,
+            color: AppTheme.primaryText, size: 20),
       ),
       title: const Text('Photo watermark',
           style: TextStyle(fontWeight: FontWeight.w600)),

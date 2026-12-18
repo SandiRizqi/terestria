@@ -223,7 +223,7 @@ class _DefaultValueEditorState extends State<DefaultValueEditor> {
               style: TextStyle(
                 fontSize: 12,
                 color: state.hasError
-                    ? Theme.of(context).colorScheme.error
+                    ? AppTheme.errorText
                     : AppTheme.textSecondary,
               ),
             ),

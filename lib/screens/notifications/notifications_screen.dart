@@ -313,7 +313,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(width: 8),
         ],
       ),
-      body: _isLoading
+      body: ContentWidth(child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _notifications.isEmpty
               ? Center(
@@ -375,7 +375,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       },
                     ),
                   ),
-                ),
+                )),
     );
   }
 

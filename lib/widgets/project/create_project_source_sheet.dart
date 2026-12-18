@@ -137,7 +137,7 @@ class _SourceOption extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(icon,
-                    color: primary ? Colors.white : AppTheme.primaryGreen),
+                    color: primary ? Colors.white : AppTheme.primaryText),
               ),
               const SizedBox(width: 14),
               Expanded(

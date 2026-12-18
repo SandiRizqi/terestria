@@ -477,9 +477,9 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
+        title: Row(
           children:  [
-            Icon(Icons.error_outline, color: AppTheme.errorColor),
+            Icon(Icons.error_outline, color: AppTheme.errorText),
             SizedBox(width: 12),
             Text('Error'),
           ],
@@ -569,13 +569,13 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
           const SizedBox(width: 16),
         ],
       ),
-      body: _isLoading
+      body: ContentWidth(child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               top: false, // AppBar sudah aman
               bottom: false,
               child: _buildBasemapList(),
-            ),
+            )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addBasemap,
         backgroundColor: AppTheme.primaryColor,

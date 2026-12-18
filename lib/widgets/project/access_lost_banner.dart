@@ -39,7 +39,7 @@ class AccessLostBanner extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.lock_outline_rounded, color: AppTheme.warningColor, size: 20),
+            Icon(Icons.lock_outline_rounded, color: AppTheme.warningText, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(accessLostTitle(project),
@@ -62,7 +62,7 @@ class AccessLostBanner extends StatelessWidget {
             children: [
               OutlinedButton(
                 onPressed: onRemove,
-                style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorColor),
+                style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorText),
                 child: const Text('Remove from this phone'),
               ),
               FilledButton(
@@ -95,7 +95,7 @@ Future<AccessLostChoice?> showAccessLostDialog(BuildContext context, Project pro
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, AccessLostChoice.remove),
-          style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+          style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
           child: const Text('Remove from this phone'),
         ),
         if (hasUnsent)
@@ -122,7 +122,7 @@ Future<bool> confirmRemoveProject(BuildContext context, {required bool hasUnsent
             onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
-          style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+          style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
           child: const Text('Remove'),
         ),
       ],

@@ -63,7 +63,7 @@ class TargetCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
       decoration: BoxDecoration(color: AppTheme.warningSoft, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        Icon(Icons.flag_rounded, color: AppTheme.warningColor),
+        Icon(Icons.flag_rounded, color: AppTheme.warningText),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

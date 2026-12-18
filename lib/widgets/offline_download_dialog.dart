@@ -216,9 +216,9 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.error_outline, color: AppTheme.errorColor),
+            Icon(Icons.error_outline, color: AppTheme.errorText),
             SizedBox(width: 12),
             Text('Download Error'),
           ],

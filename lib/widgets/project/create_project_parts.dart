@@ -77,7 +77,7 @@ class GeometrySegmentedControl extends StatelessWidget {
             style: TextStyle(
               fontSize: 15,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? AppTheme.primaryGreen : AppTheme.textSecondary,
+              color: selected ? AppTheme.primaryText : AppTheme.textSecondary,
             ),
           ),
         ),
@@ -185,12 +185,12 @@ class FormFieldCard extends StatelessWidget {
                           ),
                           if (field.required) ...[
                             const SizedBox(width: 3),
-                            const Text(
+                            Text(
                               '*',
                               style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
-                                color: AppTheme.errorColor,
+                                color: AppTheme.errorText,
                               ),
                             ),
                           ],

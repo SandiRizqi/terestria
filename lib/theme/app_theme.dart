@@ -75,6 +75,20 @@ class AppTheme {
   static Color get successText => _pick(darkGreen, const Color(0xFF4ADE80));
   static Color get warningText => _pick(const Color(0xFFB45309), const Color(0xFFFBBF24));
   static Color get errorText => _pick(const Color(0xFFB91C1C), const Color(0xFFFCA5A5));
+  /// [color] digeser terangnya sampai terbaca sebagai teks/ikon di atas kartu. Untuk warna yang
+  /// datang dari pemanggil (lencana, ubin ikon, avatar).
+  static Color readable(Color color) {
+    final bg = cardBackground.computeLuminance();
+    final toward = isDark ? Colors.white : Colors.black;
+    for (var t = 0.0; t < 1; t += 0.05) {
+      final c = Color.lerp(color, toward, t)!;
+      final l = c.computeLuminance();
+      final contrast = isDark ? (l + 0.05) / (bg + 0.05) : (bg + 0.05) / (l + 0.05);
+      if (contrast >= 5.5) return c;
+    }
+    return toward;
+  }
+
   static Color get infoText => _pick(const Color(0xFF0B6396), const Color(0xFF7CC4EE));
 
   // Background Colors

@@ -233,7 +233,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: Color.lerp(color, Colors.black, 0.3),
+              color: AppTheme.readable(color),
             ),
           ),
         );

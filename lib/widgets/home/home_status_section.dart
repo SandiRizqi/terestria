@@ -174,7 +174,7 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: Color.lerp(color, Colors.black, 0.35),
+                        color: AppTheme.readable(color),
                       ),
                     ),
                   ),

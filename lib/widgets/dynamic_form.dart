@@ -571,7 +571,7 @@ class _DynamicFormState extends State<DynamicForm>
                 child: Text(state.errorText!,
                     style: TextStyle(
                         fontSize: 12,
-                        color: Theme.of(context).colorScheme.error)),
+                        color: AppTheme.errorText)),
               ),
           ],
         ),
@@ -1168,7 +1168,7 @@ class _DynamicFormState extends State<DynamicForm>
                 child: Text(
                   state.errorText!,
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.error,
+                    color: AppTheme.errorText,
                     fontSize: 12,
                   ),
                 ),

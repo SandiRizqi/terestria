@@ -111,13 +111,13 @@ class _ProjectCardState extends State<ProjectCard>
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(pending ? Icons.save_outlined : Icons.pause_rounded,
-              size: 11, color: color),
+              size: 11, color: AppTheme.readable(color)),
           const SizedBox(width: 2),
           Text(
             pending ? 'NOT SAVED' : 'PAUSED',
             style: TextStyle(
-              color: color,
-              fontSize: 10,
+              color: AppTheme.readable(color),
+              fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -139,14 +139,14 @@ class _ProjectCardState extends State<ProjectCard>
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.fiber_manual_record, size: 10, color: Color(0xFFEF4444)),
-            SizedBox(width: 3),
+          children: [
+            Icon(Icons.fiber_manual_record, size: 10, color: AppTheme.errorText),
+            const SizedBox(width: 3),
             Text(
               'REC',
               style: TextStyle(
-                color: Color(0xFFEF4444),
-                fontSize: 10,
+                color: AppTheme.errorText,
+                fontSize: 11,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -377,20 +377,20 @@ class _ProjectCardState extends State<ProjectCard>
             contentPadding: EdgeInsets.zero,
             leading: Icon(
               canEdit ? Icons.edit_rounded : Icons.lock_outline_rounded,
-              color: canEdit ? AppTheme.primaryColor : AppTheme.textSecondary,
+              color: canEdit ? AppTheme.primaryText : AppTheme.textSecondary,
             ),
             title: const Text('Edit project'),
             subtitle: canEdit ? null : const Text('Only the creator can edit'),
           ),
         ),
-        const PopupMenuItem(
+        PopupMenuItem(
           value: 'delete',
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: Icon(Icons.delete_outline_rounded,
-                color: AppTheme.errorColor),
+                color: AppTheme.errorText),
             title: Text('Delete project',
-                style: TextStyle(color: AppTheme.errorColor)),
+                style: TextStyle(color: AppTheme.errorText)),
           ),
         ),
       ],
@@ -435,7 +435,7 @@ class _ProjectCardState extends State<ProjectCard>
       child: Text(
         label,
         style:
-            TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: fg),
+            TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.readable(fg)),
       ),
     );
   }

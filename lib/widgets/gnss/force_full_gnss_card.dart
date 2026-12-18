@@ -103,7 +103,7 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
     if (read == null) return const SizedBox.shrink();
     final g = _guide;
     if (g == null || (!g.required && !_showSteps)) return _state(read, g);
-    final color = g.required ? AppTheme.errorColor : AppTheme.warningColor;
+    final color = g.required ? AppTheme.errorText : AppTheme.warningText;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -201,7 +201,7 @@ class _ForceFullGnssCardState extends State<ForceFullGnssCard>
         children: [
           Row(children: [
             Icon(on ? Icons.toggle_on : Icons.toggle_off_outlined,
-                color: on ? AppTheme.primaryGreen : AppTheme.textSecondary),
+                color: on ? AppTheme.primaryText : AppTheme.textSecondary),
             const SizedBox(width: 8),
             Expanded(
               child: Text(title,

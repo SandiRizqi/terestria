@@ -32,11 +32,11 @@ class CompassStatusBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(color: AppTheme.warningSoft, borderRadius: BorderRadius.circular(12)),
           child: Row(children: [
-            Icon(icon, color: AppTheme.warningColor, size: 22),
+            Icon(icon, color: AppTheme.warningText, size: 22),
             const SizedBox(width: 10),
             Expanded(
               child: Text(text,
-                  style: TextStyle(color: AppTheme.warningColor, fontWeight: FontWeight.w600, fontSize: 14)),
+                  style: TextStyle(color: AppTheme.warningText, fontWeight: FontWeight.w600, fontSize: 14)),
             ),
           ]),
         ),

@@ -438,7 +438,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
           ),
         ],
       ),
-      body: SafeArea(
+      body: ContentWidth(child: SafeArea(
         top: false,
         child: Form(
           key: _formKey,
@@ -553,7 +553,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 

@@ -273,7 +273,7 @@ class _LayersScreenState extends State<LayersScreen> {
           const SizedBox(width: 16),
         ],
       ),
-      body: SafeArea(
+      body: ContentWidth(child: SafeArea(
         bottom: false,
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -286,7 +286,7 @@ class _LayersScreenState extends State<LayersScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
                     itemBuilder: (_, i) => _buildLayerCard(_layers[i]),
                   ),
-      ),
+      )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _importLayer,
         backgroundColor: AppTheme.primaryColor,
@@ -611,8 +611,8 @@ class _TypeBadge extends StatelessWidget {
             borderRadius: BorderRadius.circular(8)),
         child: Text(type.toUpperCase(),
             style: TextStyle(
-                fontSize: 10,
-                color: color,
+                fontSize: 11,
+                color: AppTheme.readable(color),
                 fontWeight: FontWeight.w600)),
       );
 }

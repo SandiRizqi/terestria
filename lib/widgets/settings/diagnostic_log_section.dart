@@ -195,7 +195,7 @@ class _DiagnosticLogSectionState extends State<DiagnosticLogSection> {
               child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppTheme.errorColor),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete'),
           ),
         ],

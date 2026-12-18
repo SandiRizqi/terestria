@@ -159,18 +159,18 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           ),
           const SizedBox(width: 16),
         ]),
-        body: SafeArea(
+        body: ContentWidth(child: SafeArea(
           child: Column(
             children: [
               _header(),
               // Lima tab muat di 360 dp tanpa digulir.
-              const TabBar(
+              TabBar(
                 labelPadding: EdgeInsets.symmetric(horizontal: 2),
                 labelStyle:
                     TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 unselectedLabelStyle: TextStyle(fontSize: 12),
-                labelColor: AppTheme.primaryGreen,
-                indicatorColor: AppTheme.primaryGreen,
+                labelColor: AppTheme.primaryText,
+                indicatorColor: AppTheme.primaryText,
                 tabs: [
                   Tab(text: 'Solution'),
                   Tab(text: 'Sky'),
@@ -198,7 +198,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }
@@ -304,8 +304,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(children: [
-                const Icon(Icons.fiber_manual_record,
-                    size: 14, color: AppTheme.errorColor),
+                Icon(Icons.fiber_manual_record,
+                    size: 14, color: AppTheme.errorText),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -321,8 +321,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(_error!,
-                  style: const TextStyle(
-                      color: AppTheme.errorColor, fontSize: 13)),
+                  style: TextStyle(
+                      color: AppTheme.errorText, fontSize: 13)),
             ),
           if (compact)
             SingleChildScrollView(
@@ -382,7 +382,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           Text(
               ', elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',
               style:
-                  const TextStyle(fontSize: 11, color: AppTheme.warningColor)),
+                  TextStyle(fontSize: 11, color: AppTheme.warningText)),
         ],
       );
 }

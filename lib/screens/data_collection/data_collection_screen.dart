@@ -3941,7 +3941,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               ),
             const SizedBox(height: 4),
             // Koordinat Crosshair
-            Container(
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: Colors.black.withOpacity(0.6),
@@ -3974,6 +3976,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 ],
               ),
             ),
+            ),
           ],
         ),
       ),
@@ -3982,6 +3985,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       ValueListenableBuilder<double>(
         valueListenable: _bottomControlsHeight,
         builder: (context, panelHeight, _) => MapControlsColumn(
+        // Di bawah kartu status, supaya jumlah titik tidak tertutup.
+        topInset: 180,
         right: AppTheme.spacingMedium,
         bottom: panelHeight + AppTheme.spacingMedium,
         children: [
@@ -4050,15 +4055,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             tooltip: 'GeoJSON Layers',
             icon: Icons.layers_outlined,
             active: _layers.any((l) => l.isActive),
-            activeColor: Colors.teal,
-            iconColor: Colors.teal,
+            activeColor: AppTheme.primaryGreen,
+            iconColor: AppTheme.primaryGreen,
             onPressed: _showLayersPanel,
             badge: _layers.any((l) => l.isActive)
                 ? Container(
-                    width: 14,
-                    height: 14,
+                    width: 18,
+                    height: 18,
                     decoration: const BoxDecoration(
-                      color: Colors.orange,
+                      color: AppTheme.warningFill,
                       shape: BoxShape.circle,
                     ),
                     child: Center(
@@ -4066,7 +4071,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                         '${_layers.where((l) => l.isActive).length}',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 8,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -4513,11 +4518,11 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.teal.withOpacity(0.1),
+                      color: AppTheme.primaryGreen.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.layers_outlined,
-                        color: Colors.teal, size: 20),
+                    child: Icon(Icons.layers_outlined,
+                        color: AppTheme.primaryText, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -4622,7 +4627,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                                 child: Text(
                                   layer.geometryType.toUpperCase(),
                                   style: TextStyle(
-                                    fontSize: 9,
+                                    fontSize: 11,
                                     color: geomColor,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -4639,7 +4644,7 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                                     child: Text(
                                       layer.labelField!,
                                       style: TextStyle(
-                                          fontSize: 10,
+                                          fontSize: 11,
                                           color: AppTheme.textSecondary),
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -4648,17 +4653,17 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                             ],
                           ),
                           trailing: isLoading
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.teal,
+                                    color: AppTheme.primaryText,
                                   ),
                                 )
                               : Switch(
                                   value: layer.isActive,
-                                  activeColor: Colors.teal,
+                                  activeColor: AppTheme.primaryGreen,
                                   materialTapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   onChanged: (v) => _toggle(layer, v),

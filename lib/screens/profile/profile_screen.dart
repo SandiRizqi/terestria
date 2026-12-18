@@ -83,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: 'Profile'),
-      body: _isLoading
+      body: ContentWidth(child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : user == null
               ? Center(
@@ -188,7 +188,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
-                ),
+                )),
     );
   }
 

@@ -828,7 +828,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // Pilihan KML
               _buildExportOption(
                 icon: Icons.public_rounded,
-                iconColor: Colors.indigo.shade400,
+                iconColor: AppTheme.primaryText,
                 title: 'KML',
                 subtitle: 'Opens in Google Earth and most GIS apps',
                 onTap: () {
@@ -1343,6 +1343,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final headerScrolls = MediaQuery.sizeOf(context).height < 500;
+    final canAdd = !_selectionMode && !_currentProject.isViewOnly;
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
       child: Column(
@@ -1371,6 +1372,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
         ),
         actions: [
+          // Layar pendek: tombol mengambang menutupi filter, jadi pindah ke bar.
+          if (canAdd && headerScrolls)
+            FilledButton.icon(
+              onPressed: _navigateToDataCollection,
+              icon: const Icon(Icons.add_location_alt_rounded, size: 20),
+              label: const Text('Add Data'),
+            ),
           IconButton(
             tooltip: 'Export data',
             icon: const Icon(Icons.download_rounded),
@@ -1436,12 +1444,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.teal.withOpacity(0.1),
+                        color: AppTheme.primaryGreen.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.event_rounded,
-                        color: Colors.teal,
+                        color: AppTheme.primaryText,
                         size: 20,
                       ),
                     ),
@@ -1569,9 +1577,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         color: AppTheme.errorColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.cleaning_services_outlined,
-                        color: AppTheme.errorColor,
+                        color: AppTheme.errorText,
                         size: 20,
                       ),
                     ),
@@ -1580,12 +1588,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Clear Local Data',
                             style: TextStyle(
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
-                              color: AppTheme.errorColor,
+                              color: AppTheme.errorText,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -1649,7 +1657,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ],
         ),
       ),
-      floatingActionButton: _selectionMode || _currentProject.isViewOnly ? null : FloatingActionButton.extended(
+      floatingActionButton: !canAdd || headerScrolls ? null : FloatingActionButton.extended(
         onPressed: _navigateToDataCollection,
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
@@ -2439,7 +2447,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             Icon(
               Icons.calendar_today_rounded,
               size: 14,
-              color: date != null ? AppTheme.primaryGreen : AppTheme.textSecondary,
+              color: date != null ? AppTheme.primaryText : AppTheme.textSecondary,
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -2448,7 +2456,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: date != null ? FontWeight.w600 : FontWeight.w400,
-                  color: date != null ? AppTheme.primaryGreen : AppTheme.textSecondary,
+                  color: date != null ? AppTheme.primaryText : AppTheme.textSecondary,
                 ),
               ),
             ),
@@ -2588,20 +2596,20 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       if (_currentProject.createdBy != null) ...[
                         _buildInfoSection(
                           icon: Icons.person_outline,
-                          iconColor: Colors.purple,
+                          iconColor: AppTheme.primaryText,
                           title: 'Created By',
                           child: Row(
                             children: [
                               Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: Colors.purple.withOpacity(0.1),
+                                  color: AppTheme.primaryGreen.withOpacity(0.1),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
                                   Icons.person,
                                   size: 16,
-                                  color: Colors.purple[700],
+                                  color: AppTheme.primaryText,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -2707,14 +2715,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.inputBackground,
-                              AppTheme.inputBackground,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                          color: AppTheme.inputBackground,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppTheme.borderColor),
                         ),
@@ -2955,12 +2956,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Theme.of(context).primaryColor,
-                      Theme.of(context).primaryColor.withOpacity(0.9),
-                    ],
-                  ),
+                  color: AppTheme.primaryGreen,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(10),
                   ),

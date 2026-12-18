@@ -488,7 +488,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: ContentWidth(child: Column(
         children: [
           // Sync Indicator
           if (_isSyncing)
@@ -588,7 +588,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                       ),
           ),
         ],
-      ),
+      )),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _navigateToCreateProject,
         backgroundColor: AppTheme.primaryColor,

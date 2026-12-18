@@ -20,8 +20,8 @@ Future<bool> confirmDeleteSelected(
     context: context,
     builder: (context) => AlertDialog(
       scrollable: true,
-      icon: const Icon(Icons.delete_outline_rounded,
-          color: AppTheme.errorColor, size: 32),
+      icon: Icon(Icons.delete_outline_rounded,
+          color: AppTheme.errorText, size: 32),
       title: Text('Delete ${_recordsText(c.total)} from this phone?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -75,8 +75,8 @@ Future<List<String>?> confirmClearLocalData(
             clearLocalIds(records, includeNotUploaded: includeNotUploaded);
         return AlertDialog(
           scrollable: true,
-          icon: const Icon(Icons.cleaning_services_outlined,
-              color: AppTheme.errorColor, size: 32),
+          icon: Icon(Icons.cleaning_services_outlined,
+              color: AppTheme.errorText, size: 32),
           title: const Text('Clear local data?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -101,15 +101,15 @@ Future<List<String>?> confirmClearLocalData(
                       setState(() => includeNotUploaded = v ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
-                  activeColor: AppTheme.errorColor,
+                  activeColor: AppTheme.errorText,
                   title: Text(
                     'Also delete ${c.notUploaded} not uploaded yet',
                     style: const TextStyle(
                         fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'They will be lost permanently. Sync first to keep them.',
-                    style: TextStyle(fontSize: 12, color: AppTheme.errorColor),
+                    style: TextStyle(fontSize: 12, color: AppTheme.errorText),
                   ),
                 ),
             ],
@@ -141,7 +141,7 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? AppTheme.errorColor : AppTheme.textSecondary;
+    final color = danger ? AppTheme.errorText : AppTheme.textSecondary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -154,7 +154,7 @@ class _Line extends StatelessWidget {
               text,
               style: TextStyle(
                 fontSize: 13.5,
-                color: danger ? AppTheme.errorColor : AppTheme.textPrimary,
+                color: danger ? AppTheme.errorText : AppTheme.textPrimary,
                 fontWeight: danger ? FontWeight.w600 : FontWeight.normal,
               ),
             ),

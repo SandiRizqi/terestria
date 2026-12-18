@@ -87,7 +87,7 @@ class _TileDownloadStatsState extends State<TileDownloadStats> {
                 successRate,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.bold,
                 ),
               ),

@@ -138,7 +138,7 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
         ),
         const SizedBox(width: 16),
       ]),
-      body: SafeArea(
+      body: ContentWidth(child: SafeArea(
         child: sessions == null
             ? const Center(child: CircularProgressIndicator())
             : sessions.isEmpty
@@ -193,8 +193,8 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
                               IconButton(
                                 tooltip: 'Delete',
                                 visualDensity: VisualDensity.compact,
-                                icon: const Icon(Icons.delete_outline,
-                                    color: AppTheme.errorColor),
+                                icon: Icon(Icons.delete_outline,
+                                    color: AppTheme.errorText),
                                 onPressed: () => _delete(s),
                               ),
                             ]),
@@ -202,7 +202,7 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
                         ),
                     ],
                   ),
-      ),
+      )),
     );
   }
 }

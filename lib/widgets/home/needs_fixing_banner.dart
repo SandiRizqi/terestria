@@ -67,14 +67,14 @@ class NeedsFixingBannerState extends State<NeedsFixingBanner> {
             padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
             child: Row(
               children: [
-                const Icon(Icons.build_circle_outlined, color: AppTheme.errorColor),
+                Icon(Icons.build_circle_outlined, color: AppTheme.errorText),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(label,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, color: AppTheme.errorColor, fontSize: 14.5)),
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, color: AppTheme.errorText, fontSize: 14.5)),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: AppTheme.errorColor),
+                Icon(Icons.chevron_right_rounded, color: AppTheme.errorText),
               ],
             ),
           ),

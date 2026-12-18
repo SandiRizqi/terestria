@@ -308,7 +308,7 @@ class _Notice extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: AppTheme.warningSoft, borderRadius: BorderRadius.circular(12)),
-        child: Text(text, style: TextStyle(color: AppTheme.warningColor, fontWeight: FontWeight.w600)),
+        child: Text(text, style: TextStyle(color: AppTheme.warningText, fontWeight: FontWeight.w600)),
       );
 }
 

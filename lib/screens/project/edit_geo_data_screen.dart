@@ -229,7 +229,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
               ),
           ],
         ),
-        body: Form(
+        body: ContentWidth(child: Form(
           key: _formKey,
           child: Column(
             children: [
@@ -440,7 +440,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

@@ -102,7 +102,7 @@ class _AnalysisTypesScreenState extends State<AnalysisTypesScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: 'Analysis Report'),
-      body: Column(
+      body: ContentWidth(child: Column(
         children: [
           if (!_isLoading && _errorMessage == null && _types.isNotEmpty)
             _buildSearchBar(),
@@ -113,7 +113,7 @@ class _AnalysisTypesScreenState extends State<AnalysisTypesScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

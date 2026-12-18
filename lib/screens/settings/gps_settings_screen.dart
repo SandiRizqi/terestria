@@ -95,7 +95,7 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
           const SizedBox(width: 16),
         ],
       ),
-      body: SafeArea(
+      body: ContentWidth(child: SafeArea(
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
@@ -371,7 +371,7 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

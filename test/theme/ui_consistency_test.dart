@@ -75,6 +75,17 @@ void main() {
     }
   });
 
+  test('readable: warna apa pun terbaca di atas kartu pada kedua mode', () {
+    for (final isDark in [false, true]) {
+      AppTheme.darkMode.value = isDark;
+      for (final c in [Colors.teal, Colors.yellow, Colors.black, Colors.white,
+          AppTheme.primaryGreen, AppTheme.errorColor, AppTheme.warningColor]) {
+        expect(_contrast(AppTheme.readable(c), AppTheme.cardBackground),
+            greaterThanOrEqualTo(4.5), reason: 'gelap=$isDark $c');
+      }
+    }
+  });
+
   // Judul memakai templateAppBar; AppBar langsung hanya untuk layar di atas peta, foto, kamera,
   // dan mode pilih.
   test('halaman biasa memakai header bersama', () {

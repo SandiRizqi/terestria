@@ -463,7 +463,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                       size: 16,
                       color: isAlreadyAdded 
                           ? AppTheme.textSecondary
-                          : AppTheme.primaryColor,
+                          : AppTheme.primaryText,
                     ),
                   ),
                   
@@ -501,7 +501,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                                 child: Text(
                                   'Added',
                                   style: TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 11,
                                     color: AppTheme.successText,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -522,7 +522,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                           Text(
                             basemap.description,
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               color: AppTheme.textSecondary,
                             ),
                             maxLines: 1,
@@ -533,7 +533,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                         Text(
                           'Zoom: ${basemap.minZoom}-${basemap.maxZoom}',
                           style: TextStyle(
-                            fontSize: 10,
+                            fontSize: 11,
                             color: AppTheme.textSecondary,
                           ),
                         ),

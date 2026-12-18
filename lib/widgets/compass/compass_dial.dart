@@ -50,7 +50,12 @@ class _CompassDialState extends State<CompassDial> {
     return Semantics(
       label: azimuth == null ? 'Azimuth not available' : 'Azimuth $text, ${widget.label}',
       excludeSemantics: true,
-      child: AspectRatio(
+      // Dial utuh terlihat di tablet dan lanskap.
+      child: Center(
+        child: ConstrainedBox(
+        constraints: BoxConstraints(
+            maxWidth: math.min(420, MediaQuery.sizeOf(context).height * 0.6)),
+        child: AspectRatio(
         aspectRatio: 1,
         child: Stack(
           alignment: Alignment.center,
@@ -91,6 +96,8 @@ class _CompassDialState extends State<CompassDial> {
               ],
             ),
           ],
+        ),
+      ),
         ),
       ),
     );

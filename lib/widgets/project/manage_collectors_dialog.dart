@@ -325,7 +325,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
         children: [
           InitialsAvatar(
             name: username,
-            color: isCreator ? AppTheme.warningColor : AppTheme.primaryGreen,
+            color: isCreator ? AppTheme.warningText : AppTheme.primaryGreen,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -361,7 +361,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
           if (_canManage && !isCreator)
             IconButton(
               icon: const Icon(Icons.remove_circle_outline, size: 22),
-              color: AppTheme.errorColor,
+              color: AppTheme.errorText,
               tooltip: 'Remove collector',
               onPressed: () => _removeCollector(username),
             ),
@@ -430,7 +430,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
             padding: const EdgeInsets.only(top: 8, left: 4),
             child: Text(
               _searchError!,
-              style: const TextStyle(fontSize: 12, color: AppTheme.errorColor),
+              style: TextStyle(fontSize: 12, color: AppTheme.errorText),
             ),
           ),
 

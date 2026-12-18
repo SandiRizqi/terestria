@@ -123,9 +123,9 @@ class GeoDataListTile extends StatelessWidget {
                         syncError,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: AppTheme.errorColor,
+                          color: AppTheme.errorText,
                         ),
                       ),
                     ],
@@ -166,11 +166,11 @@ class GeoDataListTile extends StatelessWidget {
               ),
             ),
           if (onDelete != null)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: 'delete',
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.delete_rounded, color: AppTheme.errorColor),
+                leading: Icon(Icons.delete_rounded, color: AppTheme.errorText),
                 title: Text('Delete'),
               ),
             ),
@@ -199,10 +199,10 @@ class _SyncDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, label) = synced
-        ? (AppTheme.successColor, 'Synced')
+        ? (AppTheme.successText, 'Synced')
         : failed
-            ? (AppTheme.errorColor, 'Upload failed')
-            : (AppTheme.warningColor, 'Not uploaded yet');
+            ? (AppTheme.errorText, 'Upload failed')
+            : (AppTheme.warningText, 'Not uploaded yet');
     return Semantics(
       container: true,
       label: label,

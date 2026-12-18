@@ -124,7 +124,7 @@ class _ReprocessDialogState extends State<ReprocessDialog> {
               'Your records are not changed; the result is a separate file.'),
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(_error!, style: const TextStyle(color: AppTheme.errorColor)),
+            Text(_error!, style: TextStyle(color: AppTheme.errorText)),
           ],
           const SizedBox(height: 16),
           FilledButton(

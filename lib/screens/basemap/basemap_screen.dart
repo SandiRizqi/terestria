@@ -257,7 +257,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
           ),
           child: Icon(
             Icons.map_rounded,
-            color: isSelected ? AppTheme.primaryColor : AppTheme.textSecondary,
+            color: isSelected ? AppTheme.primaryText : AppTheme.textSecondary,
           ),
         ),
         title: Text(

@@ -25,8 +25,8 @@ class PdfProcessingDialog extends StatelessWidget {
             Icon(
               isFailed ? Icons.error_outline : 
               isComplete ? Icons.check_circle_outline : Icons.hourglass_empty,
-              color: isFailed ? AppTheme.errorColor :
-                     isComplete ? AppTheme.primaryGreen : AppTheme.warningText,
+              color: isFailed ? AppTheme.errorText :
+                     isComplete ? AppTheme.primaryText : AppTheme.warningText,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -87,9 +87,9 @@ class PdfProcessingDialog extends StatelessWidget {
             if (isFailed) ...[
               Text(
                 message,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppTheme.errorColor,
+                  color: AppTheme.errorText,
                 ),
               ),
             ],
@@ -109,8 +109,8 @@ class PdfProcessingDialog extends StatelessWidget {
                   Icon(
                     Icons.info_outline,
                     size: 16,
-                    color: isFailed ? AppTheme.errorColor :
-                           isComplete ? AppTheme.darkGreen : AppTheme.warningText,
+                    color: isFailed ? AppTheme.errorText :
+                           isComplete ? AppTheme.primaryText : AppTheme.warningText,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -122,8 +122,8 @@ class PdfProcessingDialog extends StatelessWidget {
                               : 'Please wait while tiles are being generated. This may take a few minutes.',
                       style: TextStyle(
                         fontSize: 11,
-                        color: isFailed ? AppTheme.errorColor :
-                               isComplete ? AppTheme.darkGreen : AppTheme.warningText,
+                        color: isFailed ? AppTheme.errorText :
+                               isComplete ? AppTheme.primaryText : AppTheme.warningText,
                       ),
                     ),
                   ),

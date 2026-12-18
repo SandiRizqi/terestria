@@ -148,6 +148,10 @@ void main() {
         findsOneWidget);
     expect(tester.getSize(find.byType(CustomScrollView)).height,
         greaterThan(250));
+    // Add Data tidak menutupi tombol filter.
+    expect(find.text('Add Data'), findsOneWidget);
+    expect(tester.getRect(find.text('Add Data'))
+        .overlaps(tester.getRect(find.byTooltip('Filters'))), isFalse);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     ConnectivityService().stopMonitoring();

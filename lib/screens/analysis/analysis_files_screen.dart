@@ -310,7 +310,7 @@ class _AnalysisFilesScreenState extends State<AnalysisFilesScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: widget.title),
-      body: Column(
+      body: ContentWidth(child: Column(
         children: [
           _buildSearchBar(),
           Expanded(
@@ -320,7 +320,7 @@ class _AnalysisFilesScreenState extends State<AnalysisFilesScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

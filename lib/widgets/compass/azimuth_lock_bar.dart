@@ -139,7 +139,7 @@ class AzimuthLockBar extends StatelessWidget {
             child: Text(l.text,
                 style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.textPrimary, fontSize: 15)),
           ),
-          if (l.warn) Icon(Icons.warning_amber_rounded, color: AppTheme.warningColor, size: 20),
+          if (l.warn) Icon(Icons.warning_amber_rounded, color: AppTheme.warningText, size: 20),
         ]),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [

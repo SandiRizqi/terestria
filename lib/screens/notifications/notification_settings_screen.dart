@@ -76,7 +76,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: 'Notification Settings'),
-      body: _isLoading
+      body: ContentWidth(child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -118,7 +118,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                             : Icon(
                                 topic.icon,
                                 color: isSubscribed
-                                    ? AppTheme.primaryGreen
+                                    ? AppTheme.primaryText
                                     : AppTheme.textSecondary,
                                 size: 24,
                               ),
@@ -167,7 +167,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                   ),
                 ),
               ],
-            ),
+            )),
     );
   }
 }

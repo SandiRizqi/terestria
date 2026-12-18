@@ -41,6 +41,7 @@ import '../services/auto_sync_service.dart';
 import '../services/push_dispatcher.dart';
 import 'project/project_detail_screen.dart';
 import 'readiness/field_readiness_screen.dart';
+import '../widgets/common/template_parts.dart';
 class MenuScreen extends StatefulWidget {
   const MenuScreen({Key? key}) : super(key: key);
 
@@ -323,7 +324,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
       value: AppTheme.statusBarStyle,
       child: Scaffold(
         backgroundColor: AppTheme.scaffoldBackground,
-        body: SafeArea(
+        body: ContentWidth(child: SafeArea(
           bottom: false,
           child: RefreshIndicator(
             color: AppTheme.primaryColor,
@@ -471,7 +472,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
-        ),
+        )),
       ),
     );
   }

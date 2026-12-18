@@ -156,7 +156,7 @@ class _AnalysisCompaniesScreenState extends State<AnalysisCompaniesScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: widget.typeName),
-      body: Column(
+      body: ContentWidth(child: Column(
         children: [
           _buildSearchBar(),
           Expanded(
@@ -166,7 +166,7 @@ class _AnalysisCompaniesScreenState extends State<AnalysisCompaniesScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

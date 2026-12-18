@@ -798,7 +798,7 @@ class _NavigationScreenState extends State<NavigationScreen>
           // ── CENTER CROSSHAIR ─────────────────────────────────────────────
           Center(
             child: IgnorePointer(
-              child: Icon(Icons.location_searching, size: 40, color: AppTheme.textPrimary),
+              child: Icon(Icons.location_searching, size: 40, color: LightPalette.textPrimary),
             ),
           ),
 
@@ -846,7 +846,14 @@ class _NavigationScreenState extends State<NavigationScreen>
                   )
                 : _isCalculating
                     ? Center(child: _buildCalculatingChip())
-                    : Center(child: _buildCoordinatesChip()),
+                    : Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _buildCoordinatesChip()),
+                        ),
+                      ),
           ),
 
           // ── LEFT FABs ─────────────────────────────────────────────────────
@@ -940,21 +947,21 @@ class _NavigationScreenState extends State<NavigationScreen>
                 tooltip: 'GeoJSON Layers',
                 icon: Icons.layers_outlined,
                 active: _layers.any((l) => l.isActive),
-                activeColor: Colors.teal,
-                iconColor: Colors.teal,
+                activeColor: AppTheme.primaryGreen,
+                iconColor: AppTheme.primaryGreen,
                 onPressed: _showLayersPanel,
                 badge: _layers.any((l) => l.isActive)
                     ? Container(
-                        width: 14,
-                        height: 14,
+                        width: 18,
+                        height: 18,
                         decoration: const BoxDecoration(
-                            color: Colors.orange, shape: BoxShape.circle),
+                            color: AppTheme.warningFill, shape: BoxShape.circle),
                         child: Center(
                           child: Text(
                             '${_layers.where((l) => l.isActive).length}',
                             style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 8,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold),
                           ),
                         ),
@@ -1758,7 +1765,7 @@ class _RouteBtn extends StatelessWidget {
           Text(
             sublabel!,
             style: TextStyle(
-                fontSize: 10, color: Colors.white.withValues(alpha: 0.85)),
+                fontSize: 11, color: Colors.white.withValues(alpha: 0.85)),
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1986,11 +1993,11 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color:        Colors.teal.withValues(alpha: 0.1),
+                      color:        AppTheme.primaryGreen.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.layers_outlined,
-                        color: Colors.teal, size: 20),
+                    child: Icon(Icons.layers_outlined,
+                        color: AppTheme.primaryText, size: 20),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -2071,17 +2078,17 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
                           subtitle: Text(
                             layer.geometryType.toUpperCase(),
                             style: TextStyle(
-                                fontSize: 10, color: AppTheme.textSecondary),
+                                fontSize: 11, color: AppTheme.textSecondary),
                           ),
                           trailing: isLoading
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width:  20, height: 20,
                                   child:  CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.teal),
+                                      strokeWidth: 2, color: AppTheme.primaryText),
                                 )
                               : Switch(
                                   value:                 layer.isActive,
-                                  activeColor:           Colors.teal,
+                                  activeColor:           AppTheme.primaryGreen,
                                   materialTapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   onChanged:             (v) => _toggle(layer, v),

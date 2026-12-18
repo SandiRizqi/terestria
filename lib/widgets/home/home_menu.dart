@@ -108,7 +108,11 @@ class HomeMenuCard extends StatelessWidget {
                       children: [
                         Icon(icon,
                             size: 28,
-                            color: highlighted ? Colors.white : color),
+                            color: highlighted
+                                ? Colors.white
+                                : AppTheme.isDark
+                                    ? AppTheme.readable(color)
+                                    : color),
                         if (badge != null && badge! > 0)
                           Positioned(
                             top: -8,
@@ -134,7 +138,10 @@ class HomeMenuCard extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(
+                    // Label panjang ("Notifications") mengecil, tidak terpotong.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
                       title,
                       style: TextStyle(
                         fontSize: 13,
@@ -144,7 +151,7 @@ class HomeMenuCard extends StatelessWidget {
                       ),
                       textAlign: TextAlign.center,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    ),
                     ),
                   ],
                 ),

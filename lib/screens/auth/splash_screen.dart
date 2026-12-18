@@ -149,7 +149,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                           Container(
                             padding: const EdgeInsets.all(28),
                             decoration: BoxDecoration(
-                              color: AppTheme.cardBackground,
+                              color: Colors.white, // light surface: logo berlatar putih
                               borderRadius: BorderRadius.circular(32),
                               boxShadow: [
                                 BoxShadow(

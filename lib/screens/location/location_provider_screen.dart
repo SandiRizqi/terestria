@@ -781,7 +781,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
             const SizedBox(width: 16),
           ],
         ),
-        body: SafeArea(
+        body: ContentWidth(child: SafeArea(
           top: true,
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -870,8 +870,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.lightbulb_outline,
-                            size: 18, color: AppTheme.warningColor),
+                        Icon(Icons.lightbulb_outline,
+                            size: 18, color: AppTheme.warningText),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -1392,7 +1392,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
               ],
             ),
           ),
-        ));
+        )));
   }
 
   /// Judul bagian kapital abu (gaya template); [icon] tidak lagi ditampilkan.
