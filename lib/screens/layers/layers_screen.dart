@@ -318,7 +318,7 @@ class _LayersScreenState extends State<LayersScreen> {
                       color: AppTheme.textPrimary)),
               const SizedBox(height: 8),
               Text(
-                  'Import a GeoJSON, zipped Shapefile, GPX, or KML file\n'
+                  'Import a zipped Shapefile, KML, KMZ, GPX, or GeoJSON file\n'
                   'to add a layer',
                   textAlign: TextAlign.center,
                   style:
