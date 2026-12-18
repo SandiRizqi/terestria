@@ -24,7 +24,7 @@ class AccuracySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = accuracySummary(geometryType, points, limit);
     if (info == null) return const SizedBox.shrink();
-    final color = info.over ? Colors.red.shade700 : Colors.green.shade700;
+    final color = info.over ? AppTheme.errorText : AppTheme.successText;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(10),

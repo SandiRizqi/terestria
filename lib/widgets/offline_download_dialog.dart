@@ -189,7 +189,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            Icon(Icons.warning_amber_rounded, color: AppTheme.warningText),
             const SizedBox(width: 12),
             Text(title),
           ],
@@ -238,9 +238,9 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.check_circle_outline, color: Colors.green),
+            Icon(Icons.check_circle_outline, color: AppTheme.successText),
             SizedBox(width: 12),
             Text('Download Complete'),
           ],
@@ -256,7 +256,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
               Navigator.pop(context); // Close download dialog
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
             ),
             child: const Text('Done'),
           ),
@@ -432,7 +432,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                         icon: Icons.grid_on,
                         title: 'Total Tiles',
                         value: _estimatedTileCount.toStringAsFixed(0),
-                        color: Colors.blue,
+                        color: AppTheme.infoText,
                       ),
                       const SizedBox(height: 12),
 
@@ -444,7 +444,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                             : _estimatedSizeMB != null
                                 ? '~${_estimatedSizeMB!.toStringAsFixed(1)} MB'
                                 : 'Unable to estimate',
-                        color: Colors.orange,
+                        color: AppTheme.warningText,
                       ),
 
                       const SizedBox(height: 20),
@@ -453,13 +453,13 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.orange[50],
+                          color: AppTheme.warningColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.orange[200]!),
+                          border: Border.all(color: AppTheme.warningColor.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.info_outline, color: Colors.orange[700], size: 20),
+                            Icon(Icons.info_outline, color: AppTheme.warningText, size: 20),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(

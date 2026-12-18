@@ -345,22 +345,22 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.05),
+                    color: AppTheme.primaryBlue.withOpacity(0.05),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                    border: Border.all(color: AppTheme.primaryBlue.withOpacity(0.2)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.photo_library, size: 18, color: Colors.blue),
+                          Icon(Icons.photo_library, size: 18, color: AppTheme.infoText),
                           const SizedBox(width: 8),
                           Text(
                             'Photo Requirements',
                             style: Theme.of(context).textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: Colors.blue[800],
+                              color: AppTheme.infoText,
                             ),
                           ),
                         ],
@@ -406,12 +406,12 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.blue.withOpacity(0.1),
+                          color: AppTheme.primaryBlue.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.info_outline, size: 16, color: Colors.blue[700]),
+                            Icon(Icons.info_outline, size: 16, color: AppTheme.infoText),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -422,7 +422,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                                         : 'Required: $_minPhotos-$_maxPhotos photos',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.blue[700],
+                                  color: AppTheme.infoText,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

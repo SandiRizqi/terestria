@@ -324,7 +324,7 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 44),
                         backgroundColor: AppTheme.cardBackground,
-                        foregroundColor: AppTheme.primaryGreen,
+                        foregroundColor: AppTheme.primaryText,
                         disabledBackgroundColor:
                             Colors.white.withValues(alpha: 0.2),
                         disabledForegroundColor:

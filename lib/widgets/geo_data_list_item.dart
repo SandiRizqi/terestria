@@ -467,7 +467,7 @@ class _SyncErrorStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.red.shade800.withOpacity(0.88),
+      color: AppTheme.errorColor.withOpacity(0.88),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       child: Row(
         children: [

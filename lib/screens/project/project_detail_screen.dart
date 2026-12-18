@@ -575,7 +575,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       case PullPreflightStatus.error:
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(pre.message ?? 'Could not check the server.'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.errorFill,
         ));
         return;
       case PullPreflightStatus.empty:
@@ -687,7 +687,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   Expanded(child: Text(message)),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
               duration: const Duration(seconds: 2),
             ),
           );
@@ -702,7 +702,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 Expanded(child: Text('Sync error: ${result.message}')),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -718,7 +718,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 Expanded(child: Text(loggedErrorMessage('Download from the server failed', e, tag: 'SYNC'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -800,7 +800,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // Pilihan GeoJSON
               _buildExportOption(
                 icon: Icons.location_on_rounded,
-                iconColor: Colors.blue.shade700,
+                iconColor: AppTheme.infoText,
                 title: 'GeoJSON',
                 subtitle: 'Standard GIS format — opens in QGIS, ArcGIS, etc.',
                 onTap: () {
@@ -814,7 +814,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // Pilihan CSV
               _buildExportOption(
                 icon: Icons.table_chart_rounded,
-                iconColor: Colors.green.shade700,
+                iconColor: AppTheme.successText,
                 title: 'CSV',
                 subtitle: 'Table — opens in Excel, Google Sheets, etc.',
                 onTap: () {
@@ -842,7 +842,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // Pilihan Shapefile
               _buildExportOption(
                 icon: Icons.folder_zip_rounded,
-                iconColor: Colors.orange.shade700,
+                iconColor: AppTheme.warningText,
                 title: 'Shapefile (ZIP)',
                 subtitle: 'ESRI Shapefile in WGS84 — for ArcGIS, QGIS, etc.',
                 onTap: () {
@@ -1185,8 +1185,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.cloud_off_rounded,
-            color: Colors.orange, size: 32),
+        icon: Icon(Icons.cloud_off_rounded,
+            color: AppTheme.warningText, size: 32),
         title: Text(r.projectFailed
             ? 'Project could not be uploaded'
             : r.successCount > 0
@@ -1252,7 +1252,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
             ],
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.errorFill,
         ),
       );
       return;
@@ -1276,7 +1276,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete'),
           ),
         ],
@@ -1318,7 +1318,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
             ],
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.errorFill,
         ),
       );
       return;
@@ -1394,12 +1394,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.1),
+                        color: AppTheme.successColor.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.cloud_download_rounded,
-                        color: Colors.green,
+                        color: AppTheme.successText,
                         size: 20,
                       ),
                     ),
@@ -1483,7 +1483,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       ),
                       child: Icon(
                         Icons.cloud_upload_rounded,
-                        color: Theme.of(context).primaryColor,
+                        color: AppTheme.primaryText,
                         size: 20,
                       ),
                     ),
@@ -1522,12 +1522,12 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.blue.withOpacity(0.1),
+                        color: AppTheme.primaryBlue.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.info_outline_rounded,
-                        color: Colors.blue,
+                        color: AppTheme.infoText,
                         size: 20,
                       ),
                     ),
@@ -1753,7 +1753,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.blue[50],
+        color: AppTheme.primaryBlue.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -1763,7 +1763,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             height: 16,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.blue[700]!),
+              valueColor: AlwaysStoppedAnimation<Color>(AppTheme.infoText),
             ),
           ),
           const SizedBox(width: 12),
@@ -1772,7 +1772,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               _syncProgress.isEmpty ? 'Syncing with server...' : _syncProgress,
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.blue[800],
+                color: AppTheme.infoText,
                 fontWeight: FontWeight.w500,
               ),
               maxLines: 1,
@@ -2040,11 +2040,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               }
                             });
                           },
-                          child: const Text(
+                          child: Text(
                             'Clear all',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.red,
+                              color: AppTheme.errorText,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -2119,7 +2119,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               if (localDateFilter != null) ...[
                                 const SizedBox(width: 8),
                                 IconButton(
-                                  icon: const Icon(Icons.close_rounded, size: 18, color: Colors.red),
+                                  icon: Icon(Icons.close_rounded, size: 18, color: AppTheme.errorText),
                                   onPressed: () => setSheetState(() => localDateFilter = null),
                                   tooltip: 'Clear date filter',
                                   visualDensity: VisualDensity.compact,
@@ -2539,7 +2539,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       // Description Section
                       _buildInfoSection(
                         icon: Icons.description_outlined,
-                        iconColor: Colors.blue,
+                        iconColor: AppTheme.infoText,
                         title: 'Description',
                         child: Text(
                           _currentProject.description.isNotEmpty 
@@ -2622,7 +2622,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       // Form Fields Section
                       _buildInfoSection(
                         icon: Icons.view_list_outlined,
-                        iconColor: Colors.orange,
+                        iconColor: AppTheme.warningText,
                         title: 'Form Fields',
                         subtitle: '${_currentProject.formFields.length} field${_currentProject.formFields.length > 1 ? "s" : ""}',
                         child: _currentProject.formFields.isEmpty
@@ -2649,7 +2649,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                         Icon(
                                           _getFieldIcon(field),
                                           size: 18,
-                                          color: Colors.orange[700],
+                                          color: AppTheme.warningText,
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(
@@ -2682,7 +2682,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                               vertical: 4,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: Colors.red[50],
+                                              color: AppTheme.errorColor.withValues(alpha: 0.12),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
                                             child: Text(
@@ -2690,7 +2690,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w600,
-                                                color: Colors.red[700],
+                                                color: AppTheme.errorText,
                                               ),
                                             ),
                                           ),
@@ -2724,7 +2724,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               icon: Icons.calendar_today_outlined,
                               label: 'Created',
                               value: _formatDate(_currentProject.createdAt),
-                              iconColor: Colors.green,
+                              iconColor: AppTheme.successText,
                             ),
                             if (_currentProject.updatedAt != _currentProject.createdAt) ...[
                               const SizedBox(height: 12),
@@ -2732,7 +2732,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 icon: Icons.update_outlined,
                                 label: 'Updated',
                                 value: _formatDate(_currentProject.updatedAt),
-                                iconColor: Colors.blue,
+                                iconColor: AppTheme.infoText,
                               ),
                             ],
                             const SizedBox(height: 12),
@@ -2747,7 +2747,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.copy_rounded, size: 20, color: Colors.blue),
+                                  icon: Icon(Icons.copy_rounded, size: 20, color: AppTheme.infoText),
                                   onPressed: () {
                                     Clipboard.setData(ClipboardData(text: _currentProject.id));
                                     ScaffoldMessenger.of(context).showSnackBar(
@@ -3063,7 +3063,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                     child: Icon(
                                       Icons.photo_camera,
                                       size: 20,
-                                      color: Theme.of(context).primaryColor,
+                                      color: AppTheme.primaryText,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -3199,7 +3199,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             Icon(
                               Icons.description_outlined,
                               size: 20,
-                              color: Theme.of(context).primaryColor,
+                              color: AppTheme.primaryText,
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -3261,7 +3261,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           Icon(
                             Icons.my_location,
                             size: 20,
-                            color: Theme.of(context).primaryColor,
+                            color: AppTheme.primaryText,
                           ),
                           const SizedBox(width: 8),
                           Text(
@@ -3288,7 +3288,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                           children: [
                             Icon(
                               Icons.location_on,
-                              color: Theme.of(context).primaryColor,
+                              color: AppTheme.primaryText,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
@@ -3297,7 +3297,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: Theme.of(context).primaryColor,
+                                color: AppTheme.primaryText,
                               ),
                             ),
                           ],
@@ -3382,7 +3382,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Widget _buildImageNotFoundWidget(String path) {
     return Container(
       height: 250,
-      color: Colors.orange[50],
+      color: AppTheme.warningColor.withValues(alpha: 0.12),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -3392,7 +3392,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               Icon(
                 Icons.image_not_supported_rounded,
                 size: 64,
-                color: Colors.orange[400],
+                color: AppTheme.warningText,
               ),
               const SizedBox(height: 12),
               Text(
@@ -3471,7 +3471,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           builder: (context) => AlertDialog(
             title: Row(
               children: [
-                Icon(Icons.file_download, color: Theme.of(context).primaryColor),
+                Icon(Icons.file_download, color: AppTheme.primaryText),
                 const SizedBox(width: 6),
                 const Text('Export Template'),
               ],
@@ -3543,7 +3543,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   Text('Template copied to clipboard'),
                                 ],
                               ),
-                              backgroundColor: Colors.green,
+                              backgroundColor: AppTheme.successFill,
                               duration: Duration(seconds: 2),
                             ),
                           );
@@ -3590,7 +3590,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not export the template', e, tag: 'EXPORT'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -3672,7 +3672,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 ),
               ],
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.successFill,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
               label: 'OK',
@@ -3693,7 +3693,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not save the file', e, tag: 'EXPORT'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
             duration: const Duration(seconds: 4),
           ),
         );

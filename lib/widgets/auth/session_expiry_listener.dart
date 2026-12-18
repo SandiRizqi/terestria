@@ -161,8 +161,8 @@ class _SessionExpiredDialogState extends State<SessionExpiredDialog> {
     return PopScope(
       canPop: false,
       child: AlertDialog(
-        icon: const Icon(Icons.lock_clock_rounded,
-            color: Colors.orange, size: 32),
+        icon: Icon(Icons.lock_clock_rounded,
+            color: AppTheme.warningText, size: 32),
         title: const Text('Session expired'),
         content: SingleChildScrollView(
           child: Column(

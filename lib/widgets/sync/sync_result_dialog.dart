@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/sync_service.dart';
 import '../../utils/ui_feedback.dart';
+import '../../theme/app_theme.dart';
 
 /// Tampilkan hasil "sync semua" (Beranda, sebelum logout, Readiness):
 /// - semua terkirim → snackbar sukses;
@@ -56,7 +57,7 @@ Future<void> showSyncProblemsDialog(
   return showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: const Icon(Icons.cloud_off_rounded, color: Colors.orange, size: 32),
+      icon: Icon(Icons.cloud_off_rounded, color: AppTheme.warningText, size: 32),
       title: Text(title),
       content: SingleChildScrollView(
         child: Column(

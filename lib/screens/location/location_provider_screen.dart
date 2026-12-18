@@ -494,7 +494,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check_circle_outline, size: 16, color: Colors.blue),
+          Icon(Icons.check_circle_outline, size: 16, color: AppTheme.infoText),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text, style: const TextStyle(fontSize: 13)),
@@ -510,9 +510,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.location_on, color: Colors.blue, size: 28),
+            Icon(Icons.location_on, color: AppTheme.infoText, size: 28),
             SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -530,9 +530,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.blue[50],
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.blue[200]!),
+                  border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.3)),
                 ),
                 child: const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,7 +593,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
             icon: const Icon(Icons.check, size: 18),
             label: const Text('Allow'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: AppTheme.infoFill,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(context, true),
@@ -608,7 +608,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red,
+        backgroundColor: AppTheme.errorFill,
         duration: const Duration(seconds: 3),
       ),
     );
@@ -618,7 +618,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.green,
+        backgroundColor: AppTheme.successFill,
         duration: const Duration(seconds: 2),
       ),
     );
@@ -641,11 +641,11 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
             _buildIPOption('192.168.42.1', 'Emlid Hotspot (default)'),
             _buildIPOption('192.168.1.1', 'Router default'),
             const Divider(height: 24),
-            const Text(
+            Text(
               'Tip: Check your WiFi settings to find the router/gateway IP',
               style: TextStyle(
                   fontSize: 11,
-                  color: Colors.orange,
+                  color: AppTheme.warningText,
                   fontStyle: FontStyle.italic),
             ),
           ],
@@ -675,7 +675,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              const Icon(Icons.router, size: 20, color: Colors.blue),
+              Icon(Icons.router, size: 20, color: AppTheme.infoText),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -718,11 +718,11 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
 
     switch (_currentLocation!.fixQuality?.toLowerCase()) {
       case 'fix':
-        return Colors.green;
+        return AppTheme.successText;
       case 'float':
-        return Colors.orange;
+        return AppTheme.warningText;
       case 'autonomous':
-        return Colors.blue;
+        return AppTheme.infoText;
       default:
         return Colors.grey;
     }
@@ -1022,13 +1022,13 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: _isReceivingData
-                                    ? Colors.green.withOpacity(0.1)
-                                    : Colors.orange.withOpacity(0.1),
+                                    ? AppTheme.successColor.withOpacity(0.1)
+                                    : AppTheme.warningColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: _isReceivingData
-                                      ? Colors.green
-                                      : Colors.orange,
+                                      ? AppTheme.successText
+                                      : AppTheme.warningText,
                                   width: 2,
                                 ),
                               ),
@@ -1039,8 +1039,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                         ? Icons.check_circle
                                         : Icons.warning,
                                     color: _isReceivingData
-                                        ? Colors.green
-                                        : Colors.orange,
+                                        ? AppTheme.successText
+                                        : AppTheme.warningText,
                                     size: 20,
                                   ),
                                   const SizedBox(width: 8),
@@ -1057,8 +1057,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
                                             color: _isReceivingData
-                                                ? Colors.green[800]
-                                                : Colors.orange[800],
+                                                ? AppTheme.successText
+                                                : AppTheme.warningText,
                                           ),
                                         ),
                                         if (_lastDataReceived != null) ...[
@@ -1091,7 +1091,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           if (!_isConnected && _emlidState.reconnecting) ...[
                             const SizedBox(height: 12),
                             _buildEmlidNotice(
-                              color: Colors.orange,
+                              color: AppTheme.warningText,
                               icon: Icons.sync,
                               title: 'Connection lost — reconnecting'
                                   '${_emlidState.reconnectAttempt > 0 ? ' (attempt ${_emlidState.reconnectAttempt})' : ''}…',
@@ -1102,7 +1102,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           if (_isConnected && _emlidState.belowRequirement) ...[
                             const SizedBox(height: 12),
                             _buildEmlidNotice(
-                              color: Colors.red,
+                              color: AppTheme.errorText,
                               icon: Icons.gps_not_fixed,
                               title: 'RTK ${(_emlidState.lastQuality ?? 'unknown').toUpperCase()} '
                                   '— below the required '
@@ -1118,21 +1118,21 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                             Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.blue.withOpacity(0.1),
+                                color: AppTheme.primaryBlue.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                    color: Colors.blue.withOpacity(0.3)),
+                                    color: AppTheme.primaryBlue.withOpacity(0.3)),
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.info_outline,
-                                      size: 16, color: Colors.blue),
+                                  Icon(Icons.info_outline,
+                                      size: 16, color: AppTheme.infoText),
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
                                       'Will connect to ${_hostController.text.trim()}:${_portController.text.trim()}',
-                                      style: const TextStyle(
-                                          fontSize: 12, color: Colors.blue),
+                                      style: TextStyle(
+                                          fontSize: 12, color: AppTheme.infoText),
                                     ),
                                   ),
                                 ],
@@ -1225,13 +1225,13 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.1),
+                            color: AppTheme.primaryBlue.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(Icons.info_outline,
-                                  size: 18, color: Colors.blue),
+                                  size: 18, color: AppTheme.infoText),
                               SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -1343,13 +1343,13 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: _checkFixQuality()
-                                  ? Colors.green.withOpacity(0.1)
-                                  : Colors.orange.withOpacity(0.1),
+                                  ? AppTheme.successColor.withOpacity(0.1)
+                                  : AppTheme.warningColor.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
                                 color: _checkFixQuality()
-                                    ? Colors.green
-                                    : Colors.orange,
+                                    ? AppTheme.successText
+                                    : AppTheme.warningText,
                                 width: 1,
                               ),
                             ),
@@ -1360,8 +1360,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                       ? Icons.check_circle
                                       : Icons.warning,
                                   color: _checkFixQuality()
-                                      ? Colors.green
-                                      : Colors.orange,
+                                      ? AppTheme.successText
+                                      : AppTheme.warningText,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -1374,8 +1374,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
                                       color: _checkFixQuality()
-                                          ? Colors.green[800]
-                                          : Colors.orange[800],
+                                          ? AppTheme.successText
+                                          : AppTheme.warningText,
                                     ),
                                   ),
                                 ),

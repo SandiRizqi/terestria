@@ -358,7 +358,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+              Icon(Icons.error_outline, size: 64, color: AppTheme.errorText),
               const SizedBox(height: 16),
               Text(
                 _errorMessage!,
@@ -495,7 +495,7 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.green[100],
+                                  color: AppTheme.successColor.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(3),
                                 ),
                                 child: Text(

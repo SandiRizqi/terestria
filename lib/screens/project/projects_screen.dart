@@ -137,7 +137,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               Text('No internet connection. Please connect to sync.'),
             ],
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppTheme.warningFill,
         ),
       );
       return;
@@ -156,7 +156,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               Text('All projects are already on the server.'),
             ],
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.successFill,
         ),
       );
       return;
@@ -246,9 +246,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.wifi_off, color: Colors.orange),
+                  Icon(Icons.wifi_off, color: AppTheme.warningText),
                   SizedBox(width: 8),
                   Text('Sync postponed'),
                 ],
@@ -281,7 +281,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   ),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
             ),
           );
         } else if (successCount > 0) {
@@ -289,9 +289,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.warning, color: Colors.orange),
+                  Icon(Icons.warning, color: AppTheme.warningText),
                   SizedBox(width: 8),
                   Text('Partial Sync'),
                 ],
@@ -333,9 +333,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.error, color: Colors.red),
+                  Icon(Icons.error, color: AppTheme.errorText),
                   SizedBox(width: 8),
                   Text('Sync Failed'),
                 ],
@@ -388,7 +388,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not upload the projects', e, tag: 'SYNC'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -408,7 +408,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete'),
           ),
         ],
@@ -494,7 +494,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           if (_isSyncing)
             Container(
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-              color: Colors.blue[50],
+              color: AppTheme.primaryBlue.withValues(alpha: 0.12),
               child: Row(
                 children: [
                   SizedBox(
@@ -502,7 +502,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.blue[700]!),
+                      valueColor: AlwaysStoppedAnimation<Color>(AppTheme.infoText),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -510,7 +510,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     'Syncing with server...',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.blue[800],
+                      color: AppTheme.infoText,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -714,7 +714,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 ),
               ],
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.successFill,
           ),
         );
       }
@@ -768,7 +768,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not open the template picker', e, tag: 'PROJECT'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -824,7 +824,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not select the file', e, tag: 'PROJECT'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -894,7 +894,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not import the template', e, tag: 'PROJECT'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }

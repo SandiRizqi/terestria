@@ -82,7 +82,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loggedErrorMessage('Could not load the notifications', e, tag: 'NOTIF')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -105,7 +105,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loggedErrorMessage('Could not mark the notification as read', e, tag: 'NOTIF')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -135,7 +135,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loggedErrorMessage('Could not mark all notifications as read', e, tag: 'NOTIF')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }
@@ -155,7 +155,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete'),
           ),
         ],
@@ -183,7 +183,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(loggedErrorMessage('Could not delete the notification', e, tag: 'NOTIF')),
-              backgroundColor: Colors.red,
+              backgroundColor: AppTheme.errorFill,
             ),
           );
         }
@@ -206,7 +206,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete All'),
           ),
         ],
@@ -234,7 +234,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(loggedErrorMessage('Could not delete the notifications', e, tag: 'NOTIF')),
-              backgroundColor: Colors.red,
+              backgroundColor: AppTheme.errorFill,
             ),
           );
         }
@@ -293,7 +293,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   children: [
                     Icon(
                       Icons.delete_sweep,
-                      color: _notifications.isNotEmpty ? Colors.red : AppTheme.textSecondary,
+                      color: _notifications.isNotEmpty ? AppTheme.errorText : AppTheme.textSecondary,
                       size: 20,
                     ),
                     const SizedBox(width: 12),
@@ -301,7 +301,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       child: Text(
                       'Delete All',
                       style: TextStyle(
-                        color: _notifications.isNotEmpty ? Colors.red : AppTheme.textSecondary,
+                        color: _notifications.isNotEmpty ? AppTheme.errorText : AppTheme.textSecondary,
                       ),
                     ),
                     ),
@@ -386,7 +386,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       key: Key(notification.id),
       direction: DismissDirection.endToStart,
       background: Container(
-        color: Colors.red,
+        color: AppTheme.errorFill,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         child: const Icon(
@@ -408,7 +408,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, true),
-                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
                 child: const Text('Delete'),
               ),
             ],
@@ -641,17 +641,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         return Container(
                           height: 120,
                           decoration: BoxDecoration(
-                            color: Colors.red[50],
+                            color: AppTheme.errorColor.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(AppTheme.borderRadiusMedium),
                           ),
                           child: Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.broken_image, color: Colors.red[300], size: 32),
+                                Icon(Icons.broken_image, color: AppTheme.errorText, size: 32),
                                 const SizedBox(height: 8),
                                 Text('Could not load the image',
-                                    style: TextStyle(color: Colors.red[400], fontSize: 12)),
+                                    style: TextStyle(color: AppTheme.errorText, fontSize: 12)),
                               ],
                             ),
                           ),
@@ -681,7 +681,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(loggedErrorMessage('Could not open the link', e, tag: 'NOTIF')),
-                                  backgroundColor: Colors.red,
+                                  backgroundColor: AppTheme.errorFill,
                                 ),
                               );
                             }
@@ -691,7 +691,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('The link is not valid'),
-                                backgroundColor: Colors.red,
+                                backgroundColor: AppTheme.errorFill,
                               ),
                             );
                           }
@@ -700,8 +700,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       icon: const Icon(Icons.open_in_new),
                       label: const Text('Open link'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.blue,
-                        side: const BorderSide(color: Colors.blue),
+                        foregroundColor: AppTheme.infoText,
+                        side: const BorderSide(color: AppTheme.primaryBlue),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
@@ -771,8 +771,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       icon: const Icon(Icons.delete_outline),
                       label: const Text('Delete'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
-                        side: const BorderSide(color: Colors.red),
+                        foregroundColor: AppTheme.errorText,
+                        side: const BorderSide(color: AppTheme.errorColor),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),

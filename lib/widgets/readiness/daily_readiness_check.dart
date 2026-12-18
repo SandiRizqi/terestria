@@ -5,6 +5,7 @@ import '../../screens/readiness/field_readiness_screen.dart';
 import '../../services/readiness/field_readiness.dart';
 import '../../services/readiness/field_readiness_service.dart';
 import '../../utils/app_logger.dart';
+import '../../theme/app_theme.dart';
 
 const _promptDayKey = 'readiness_prompt_day';
 
@@ -62,8 +63,8 @@ Future<bool> maybeShowDailyReadinessCheck(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(children: [
-                Icon(Icons.fact_check_rounded, color: Colors.orange, size: 28),
+              Row(children: [
+                Icon(Icons.fact_check_rounded, color: AppTheme.warningText, size: 28),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text('Before you start',
@@ -86,8 +87,8 @@ Future<bool> maybeShowDailyReadinessCheck(
                             ? Icons.error_rounded
                             : Icons.warning_amber_rounded,
                         color: item.level == ReadinessLevel.problem
-                            ? Colors.red.shade700
-                            : Colors.orange.shade800,
+                            ? AppTheme.errorText
+                            : AppTheme.warningText,
                         size: 20,
                       ),
                       const SizedBox(width: 8),

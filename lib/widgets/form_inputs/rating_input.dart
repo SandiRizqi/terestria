@@ -25,7 +25,7 @@ class RatingInput extends StatelessWidget {
                 : () => onChanged!(value == i ? null : i),
             icon: Icon(
               i <= current ? Icons.star_rounded : Icons.star_border_rounded,
-              color: i <= current ? Colors.amber.shade700 : AppTheme.textSecondary,
+              color: i <= current ? AppTheme.warningText : AppTheme.textSecondary,
               size: 30,
             ),
           ),

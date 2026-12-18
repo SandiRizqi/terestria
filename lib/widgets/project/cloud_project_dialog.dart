@@ -369,7 +369,7 @@ class _CloudProjectDialogState extends State<CloudProjectDialog> {
 
     if (_errorMessage != null) {
       return _centered([
-        Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+        Icon(Icons.error_outline, size: 64, color: AppTheme.errorText),
         const SizedBox(height: 16),
         Text(
           _errorMessage!,

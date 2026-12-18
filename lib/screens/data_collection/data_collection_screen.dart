@@ -332,7 +332,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: Colors.orange,
+      backgroundColor: AppTheme.warningFill,
       duration: const Duration(seconds: 4),
     ));
   }
@@ -689,7 +689,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             icon: const Icon(Icons.check, size: 18),
             label: const Text('Allow'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: AppTheme.infoFill,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(context, true),
@@ -2402,7 +2402,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           scaffoldMessenger.showSnackBar(
             SnackBar(
               content: const Text('Record saved'),
-              backgroundColor: Colors.green.shade700,
+              backgroundColor: AppTheme.successFill,
               duration: const Duration(seconds: 2),
             ),
           );

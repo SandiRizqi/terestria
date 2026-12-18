@@ -137,7 +137,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('$addedCount basemap(s) added successfully'),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.successFill,
           ),
         );
       }

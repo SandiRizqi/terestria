@@ -170,7 +170,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            Icon(Icons.cloud_upload, color: Theme.of(context).primaryColor),
+            Icon(Icons.cloud_upload, color: AppTheme.primaryText),
             const SizedBox(width: 12),
             const Text('Sync Project'),
           ],
@@ -193,12 +193,12 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
+                color: AppTheme.primaryBlue.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, size: 20, color: Colors.blue[700]),
+                  Icon(Icons.info_outline, size: 20, color: AppTheme.infoText),
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
@@ -271,7 +271,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                   ),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
             ),
           );
         } else {
@@ -279,9 +279,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
           final retry = await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.error, color: Colors.orange),
+                  Icon(Icons.error, color: AppTheme.warningText),
                   SizedBox(width: 12),
                   Text('Sync Failed'),
                 ],
@@ -295,7 +295,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
+                      color: AppTheme.errorColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -343,7 +343,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                 Expanded(child: Text(loggedErrorMessage('Could not upload the project', e, tag: 'SYNC'))),
               ],
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
         
@@ -610,14 +610,14 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.orange.withValues(alpha: 0.1),
+        color: AppTheme.warningColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+        border: Border.all(color: AppTheme.warningColor.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.lock, size: 14, color: Colors.orange[700]),
+          Icon(Icons.lock, size: 14, color: AppTheme.warningText),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -626,7 +626,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11,
-                color: Colors.orange[700],
+                color: AppTheme.warningText,
                 fontWeight: FontWeight.w500,
               ),
             ),

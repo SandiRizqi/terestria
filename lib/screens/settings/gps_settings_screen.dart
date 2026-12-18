@@ -66,7 +66,7 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg),
-      backgroundColor: error ? Colors.red : AppTheme.primaryGreen,
+      backgroundColor: error ? AppTheme.errorFill : AppTheme.primaryGreen,
       duration: const Duration(seconds: 2),
     ));
   }

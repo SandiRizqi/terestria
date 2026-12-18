@@ -32,7 +32,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(loggedErrorMessage('Could not load the notification settings', e, tag: 'NOTIF')),
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.errorFill,
           ),
         );
       }

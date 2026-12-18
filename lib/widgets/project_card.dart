@@ -214,7 +214,7 @@ class _ProjectCardState extends State<ProjectCard>
               ),
             ],
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.errorFill,
         ),
       );
     }
@@ -235,7 +235,7 @@ class _ProjectCardState extends State<ProjectCard>
               ),
             ],
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.errorFill,
         ),
       );
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/connectivity_service.dart';
+import '../../theme/app_theme.dart';
 
 class ConnectivityIndicator extends StatefulWidget {
   final bool showLabel;
@@ -51,10 +52,10 @@ class _ConnectivityIndicatorState extends State<ConnectivityIndicator> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: _isOnline ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+          color: _isOnline ? AppTheme.successColor.withOpacity(0.1) : AppTheme.errorColor.withOpacity(0.1),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: _isOnline ? Colors.green : Colors.red,
+            color: _isOnline ? AppTheme.successColor : AppTheme.errorText,
             width: 1,
           ),
         ),
@@ -63,14 +64,14 @@ class _ConnectivityIndicatorState extends State<ConnectivityIndicator> {
           children: [
             Icon(
               _isOnline ? Icons.wifi : Icons.wifi_off,
-              color: _isOnline ? Colors.green : Colors.red,
+              color: _isOnline ? AppTheme.successText : AppTheme.errorText,
               size: widget.iconSize,
             ),
             const SizedBox(width: 6),
             Text(
               _isOnline ? 'Online' : 'Offline',
               style: TextStyle(
-                color: _isOnline ? Colors.green : Colors.red,
+                color: _isOnline ? AppTheme.successText : AppTheme.errorText,
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
               ),
@@ -81,7 +82,7 @@ class _ConnectivityIndicatorState extends State<ConnectivityIndicator> {
     } else {
       return Icon(
         _isOnline ? Icons.wifi : Icons.wifi_off,
-        color: _isOnline ? Colors.green : Colors.red,
+        color: _isOnline ? AppTheme.successText : AppTheme.errorText,
         size: widget.iconSize,
       );
     }

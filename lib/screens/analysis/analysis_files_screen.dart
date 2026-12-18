@@ -300,7 +300,7 @@ class _AnalysisFilesScreenState extends State<AnalysisFilesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? AppTheme.errorColor : Colors.green,
+        backgroundColor: isError ? AppTheme.errorFill : AppTheme.successFill,
       ),
     );
   }

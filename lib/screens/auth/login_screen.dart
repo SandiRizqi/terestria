@@ -52,7 +52,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Expanded(child: Text(result.message)),
                 ],
               ),
-              backgroundColor: Colors.green[700],
+              backgroundColor: AppTheme.successFill,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -78,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Expanded(child: Text(result.message)),
               ],
             ),
-            backgroundColor: Colors.red[700],
+            backgroundColor: AppTheme.errorFill,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
@@ -175,7 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.9),
+                        color: AppTheme.warningColor.withOpacity(0.9),
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(

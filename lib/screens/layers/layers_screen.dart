@@ -118,7 +118,7 @@ class _LayersScreenState extends State<LayersScreen> {
             const SizedBox(width: 8),
             Text('Layer "${saved.name}" added'),
           ]),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.successFill,
         ));
       }
     } catch (e) {
@@ -181,7 +181,7 @@ class _LayersScreenState extends State<LayersScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: const Text('Cancel')),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -249,7 +249,7 @@ class _LayersScreenState extends State<LayersScreen> {
         const SizedBox(width: 8),
         Expanded(child: Text(msg)),
       ]),
-      backgroundColor: Colors.red,
+      backgroundColor: AppTheme.errorFill,
     ));
   }
 
@@ -404,12 +404,12 @@ class _LayersScreenState extends State<LayersScreen> {
                     SizedBox(width: 8),
                     Text('Edit Style'),
                   ])),
-              const PopupMenuItem(
+              PopupMenuItem(
                   value: 'delete',
                   child: Row(children: [
-                    Icon(Icons.delete_outline, size: 18, color: Colors.red),
+                    Icon(Icons.delete_outline, size: 18, color: AppTheme.errorText),
                     SizedBox(width: 8),
-                    Text('Delete', style: TextStyle(color: Colors.red)),
+                    Text('Delete', style: TextStyle(color: AppTheme.errorText)),
                   ])),
             ],
           ),

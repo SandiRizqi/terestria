@@ -233,20 +233,20 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.1),
+                color: AppTheme.warningColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.orange),
+                border: Border.all(color: AppTheme.warningColor),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.warning_amber_rounded, size: 18, color: Colors.orange),
+                  Icon(Icons.warning_amber_rounded, size: 18, color: AppTheme.warningText),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'High zoom levels (>18) require significant processing time and storage. Consider your device capacity.',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.orange,
+                        color: AppTheme.warningText,
                       ),
                     ),
                   ),

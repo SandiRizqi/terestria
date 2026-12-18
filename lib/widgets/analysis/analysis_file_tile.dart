@@ -97,7 +97,7 @@ class AnalysisFileTile extends StatelessWidget {
                           size: 18),
                       label: const Text('Add as Basemap'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.primaryGreen,
+                        foregroundColor: AppTheme.primaryText,
                         side: const BorderSide(color: AppTheme.primaryGreen),
                         minimumSize: const Size(0, 44),
                         shape: buttonShape,

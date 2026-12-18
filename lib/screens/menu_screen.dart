@@ -233,12 +233,12 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.1),
+                  color: AppTheme.primaryBlue.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.info_outline_rounded,
-                  color: Colors.blue,
+                  color: AppTheme.infoText,
                   size: 20,
                 ),
               ),
@@ -276,12 +276,12 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.red.withOpacity(0.1),
+                  color: AppTheme.errorColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.logout_rounded,
-                  color: Colors.red,
+                  color: AppTheme.errorText,
                   size: 20,
                 ),
               ),
@@ -290,12 +290,12 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Logout',
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
-                        color: Colors.red,
+                        color: AppTheme.errorText,
                       ),
                     ),
                     Text(
@@ -427,7 +427,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                     icon: Icons.fact_check_rounded,
                     title: 'Readiness',
                     description: 'Pre-field check',
-                    color: Colors.orange.shade800,
+                    color: AppTheme.warningText,
                     onTap: () => _open(const FieldReadinessScreen()),
                   ),
                 ]),
@@ -481,9 +481,9 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.eco, size: 32, color: Colors.green),
+              Icon(Icons.eco, size: 32, color: AppTheme.successText),
               SizedBox(width: 12),
               Text('Terestria'),
             ],

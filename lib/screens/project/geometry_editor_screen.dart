@@ -270,7 +270,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
               leading: CircleAvatar(
                 radius: 16,
                 backgroundColor:
-                    selected ? Colors.orange.shade800 : AppTheme.primaryColor,
+                    selected ? AppTheme.warningFill : AppTheme.primaryColor,
                 child: Text('${i + 1}',
                     style: const TextStyle(color: Colors.white, fontSize: 12)),
               ),

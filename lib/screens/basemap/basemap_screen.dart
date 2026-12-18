@@ -200,20 +200,20 @@ class _BasemapScreenState extends State<BasemapScreen> {
                 // Info card
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.blue.withOpacity(0.08),
+                    color: AppTheme.primaryBlue.withOpacity(0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.blue.withOpacity(0.2)),
+                    border: Border.all(color: AppTheme.primaryBlue.withOpacity(0.2)),
                   ),
                   padding: const EdgeInsets.all(AppTheme.spacingMedium),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline_rounded, color: Colors.blue[700]),
+                      Icon(Icons.info_outline_rounded, color: AppTheme.infoText),
                       const SizedBox(width: AppTheme.spacingMedium),
                       Expanded(
                         child: Text(
                           'Tiles are cached offline automatically when you zoom in. Clear cache from Settings if needed.',
                           style: TextStyle(
-                            color: Colors.blue[900],
+                            color: AppTheme.infoText,
                             fontSize: 13,
                           ),
                         ),
@@ -307,7 +307,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
               IconButton(
                 icon: const Icon(Icons.edit_rounded, size: 20),
                 onPressed: () => _editBasemap(basemap),
-                color: Colors.blue,
+                color: AppTheme.infoText,
               ),
               IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
@@ -495,19 +495,19 @@ class _AddBasemapDialogState extends State<AddBasemapDialog> {
               Container(
                 padding: const EdgeInsets.all(AppTheme.spacingMedium),
                 decoration: BoxDecoration(
-                  color: Colors.blue[50],
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppTheme.borderRadiusSmall),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline, size: 20, color: Colors.blue[700]),
+                    Icon(Icons.info_outline, size: 20, color: AppTheme.infoText),
                     const SizedBox(width: AppTheme.spacingSmall),
                     Expanded(
                       child: Text(
                         'Use TMS format with {z}/{x}/{y} placeholders. Tiles will be cached offline automatically.',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.blue[900],
+                          color: AppTheme.infoText,
                         ),
                       ),
                     ),

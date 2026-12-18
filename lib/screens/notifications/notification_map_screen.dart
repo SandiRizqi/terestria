@@ -159,7 +159,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: Colors.orange,
+      backgroundColor: AppTheme.warningFill,
       duration: const Duration(seconds: 4),
     ));
   }

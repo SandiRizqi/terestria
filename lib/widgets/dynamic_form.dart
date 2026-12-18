@@ -388,7 +388,7 @@ class _DynamicFormState extends State<DynamicForm>
             border: pinned
                 ? OutlineInputBorder(
                     borderSide: BorderSide(
-                        color: Colors.amber.shade300,
+                        color: AppTheme.warningColor,
                         width: 1.5,
                         style: BorderStyle.solid),
                   )
@@ -396,11 +396,11 @@ class _DynamicFormState extends State<DynamicForm>
             enabledBorder: pinned
                 ? OutlineInputBorder(
                     borderSide: BorderSide(
-                        color: Colors.amber.shade300, width: 1.5),
+                        color: AppTheme.warningColor, width: 1.5),
                   )
                 : null,
             filled: pinned,
-            fillColor: pinned ? Colors.amber.shade50 : null,
+            fillColor: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
             suffixIcon: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -416,7 +416,7 @@ class _DynamicFormState extends State<DynamicForm>
                           pinned ? Icons.push_pin : Icons.push_pin_outlined,
                           size: 20,
                           color: pinned
-                              ? Colors.amber.shade700
+                              ? AppTheme.warningText
                               : AppTheme.textSecondary,
                         ),
                       ),
@@ -506,7 +506,7 @@ class _DynamicFormState extends State<DynamicForm>
       icon: Icon(
         pinned ? Icons.push_pin : Icons.push_pin_outlined,
         size: 20,
-        color: pinned ? Colors.amber.shade700 : AppTheme.textSecondary,
+        color: pinned ? AppTheme.warningText : AppTheme.textSecondary,
       ),
     );
   }
@@ -532,11 +532,11 @@ class _DynamicFormState extends State<DynamicForm>
       builder: (state) => Container(
         padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
         decoration: BoxDecoration(
-          color: pinned ? Colors.amber.shade50 : null,
+          color: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
           border: Border.all(
             color: state.hasError
                 ? Theme.of(context).colorScheme.error
-                : (pinned ? Colors.amber.shade300 : AppTheme.textSecondary),
+                : (pinned ? AppTheme.warningColor.withValues(alpha: 0.3) : AppTheme.textSecondary),
             width: pinned ? 1.5 : 1,
           ),
           borderRadius: BorderRadius.circular(4),
@@ -686,17 +686,17 @@ class _DynamicFormState extends State<DynamicForm>
         border: pinned
             ? OutlineInputBorder(
                 borderSide:
-                    BorderSide(color: Colors.amber.shade300, width: 1.5),
+                    BorderSide(color: AppTheme.warningColor, width: 1.5),
               )
             : const OutlineInputBorder(),
         enabledBorder: pinned
             ? OutlineInputBorder(
                 borderSide:
-                    BorderSide(color: Colors.amber.shade300, width: 1.5),
+                    BorderSide(color: AppTheme.warningColor, width: 1.5),
               )
             : null,
         filled: pinned,
-        fillColor: pinned ? Colors.amber.shade50 : null,
+        fillColor: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
         suffixIcon: widget.projectId != null
             ? GestureDetector(
                 onTap: () => _togglePin(field.label),
@@ -708,7 +708,7 @@ class _DynamicFormState extends State<DynamicForm>
                       pinned ? Icons.push_pin : Icons.push_pin_outlined,
                       size: 20,
                       color: pinned
-                          ? Colors.amber.shade700
+                          ? AppTheme.warningText
                           : AppTheme.textSecondary,
                     ),
                   ),
@@ -768,16 +768,16 @@ class _DynamicFormState extends State<DynamicForm>
             _unitOf(field) == null ? null : FloatingLabelBehavior.always,
         border: pinned
             ? OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.amber.shade300, width: 1.5),
+                borderSide: BorderSide(color: AppTheme.warningColor, width: 1.5),
               )
             : const OutlineInputBorder(),
         enabledBorder: pinned
             ? OutlineInputBorder(
-                borderSide: BorderSide(color: Colors.amber.shade300, width: 1.5),
+                borderSide: BorderSide(color: AppTheme.warningColor, width: 1.5),
               )
             : null,
         filled: pinned,
-        fillColor: pinned ? Colors.amber.shade50 : null,
+        fillColor: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
         suffixIcon: widget.projectId != null
             ? GestureDetector(
                 onTap: () => _togglePin(field.label),
@@ -788,7 +788,7 @@ class _DynamicFormState extends State<DynamicForm>
                     child: Icon(
                       pinned ? Icons.push_pin : Icons.push_pin_outlined,
                       size: 20,
-                      color: pinned ? Colors.amber.shade700 : AppTheme.textSecondary,
+                      color: pinned ? AppTheme.warningText : AppTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -875,17 +875,17 @@ class _DynamicFormState extends State<DynamicForm>
                   border: pinned
                       ? OutlineInputBorder(
                           borderSide: BorderSide(
-                              color: Colors.amber.shade300, width: 1.5),
+                              color: AppTheme.warningColor, width: 1.5),
                         )
                       : const OutlineInputBorder(),
                   enabledBorder: pinned
                       ? OutlineInputBorder(
                           borderSide: BorderSide(
-                              color: Colors.amber.shade300, width: 1.5),
+                              color: AppTheme.warningColor, width: 1.5),
                         )
                       : null,
                   filled: pinned,
-                  fillColor: pinned ? Colors.amber.shade50 : null,
+                  fillColor: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -903,7 +903,7 @@ class _DynamicFormState extends State<DynamicForm>
                                     : Icons.push_pin_outlined,
                                 size: 20,
                                 color: pinned
-                                    ? Colors.amber.shade700
+                                    ? AppTheme.warningText
                                     : AppTheme.textSecondary,
                               ),
                             ),
@@ -975,17 +975,17 @@ class _DynamicFormState extends State<DynamicForm>
         border: pinned
             ? OutlineInputBorder(
                 borderSide:
-                    BorderSide(color: Colors.amber.shade300, width: 1.5),
+                    BorderSide(color: AppTheme.warningColor, width: 1.5),
               )
             : const OutlineInputBorder(),
         enabledBorder: pinned
             ? OutlineInputBorder(
                 borderSide:
-                    BorderSide(color: Colors.amber.shade300, width: 1.5),
+                    BorderSide(color: AppTheme.warningColor, width: 1.5),
               )
             : null,
         filled: pinned,
-        fillColor: pinned ? Colors.amber.shade50 : null,
+        fillColor: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         suffixIcon: widget.projectId != null
@@ -999,7 +999,7 @@ class _DynamicFormState extends State<DynamicForm>
                       pinned ? Icons.push_pin : Icons.push_pin_outlined,
                       size: 20,
                       color: pinned
-                          ? Colors.amber.shade700
+                          ? AppTheme.warningText
                           : AppTheme.textSecondary,
                     ),
                   ),
@@ -1092,9 +1092,9 @@ class _DynamicFormState extends State<DynamicForm>
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 decoration: pinned
                     ? BoxDecoration(
-                        color: Colors.amber.shade50,
+                        color: AppTheme.warningColor.withValues(alpha: 0.12),
                         border: Border.all(
-                            color: Colors.amber.shade300, width: 1.5),
+                            color: AppTheme.warningColor, width: 1.5),
                         borderRadius: BorderRadius.circular(4),
                       )
                     : null,
@@ -1128,11 +1128,11 @@ class _DynamicFormState extends State<DynamicForm>
                     : (value) => setValue(state, value ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                tileColor: pinned ? Colors.amber.shade50 : null,
+                tileColor: pinned ? AppTheme.warningColor.withValues(alpha: 0.12) : null,
                 shape: pinned
                     ? RoundedRectangleBorder(
                         side: BorderSide(
-                            color: Colors.amber.shade300, width: 1.5),
+                            color: AppTheme.warningColor, width: 1.5),
                         borderRadius: BorderRadius.circular(4),
                       )
                     : null,
@@ -1154,7 +1154,7 @@ class _DynamicFormState extends State<DynamicForm>
                           pinned ? Icons.push_pin : Icons.push_pin_outlined,
                           size: 20,
                           color: pinned
-                              ? Colors.amber.shade700
+                              ? AppTheme.warningText
                               : AppTheme.textSecondary,
                         ),
                       ),
@@ -1502,7 +1502,7 @@ class RequiredFieldsProgress extends StatelessWidget {
     final pending = formFieldIssues(required.toList(), data).length;
     final done = total - pending;
     final complete = pending == 0;
-    final color = complete ? Colors.green.shade700 : Colors.orange.shade800;
+    final color = complete ? AppTheme.successText : AppTheme.warningText;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(

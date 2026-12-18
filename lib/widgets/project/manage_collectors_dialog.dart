@@ -139,7 +139,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('$username is already a collector'),
-          backgroundColor: Colors.orange,
+          backgroundColor: AppTheme.warningFill,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -218,7 +218,7 @@ class _ManageCollectorsDialogState extends State<ManageCollectorsDialog> {
             Expanded(child: Text(message)),
           ],
         ),
-        backgroundColor: Colors.red,
+        backgroundColor: AppTheme.errorFill,
         duration: const Duration(seconds: 4),
       ),
     );

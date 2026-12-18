@@ -88,7 +88,7 @@ class ConflictBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.orange.shade50,
+      color: AppTheme.warningColor.withValues(alpha: 0.12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
         child: Row(
@@ -284,7 +284,7 @@ class _ConflictResolutionSheetState extends State<ConflictResolutionSheet> {
             if (error != null) ...[
               const SizedBox(height: 8),
               Text(error,
-                  style: TextStyle(fontSize: 12.5, color: Colors.red[800])),
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.errorText)),
             ],
             const SizedBox(height: 10),
             Wrap(

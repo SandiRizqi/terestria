@@ -282,7 +282,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('📸 Photo recovered'),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
               duration: Duration(seconds: 2),
             ),
           );
@@ -774,7 +774,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                       color: hasError || hasWarning
                           ? (hasError
                               ? Theme.of(context).colorScheme.error
-                              : Colors.orange[800])
+                              : AppTheme.warningText)
                           : null,
                     ),
               ),
@@ -789,8 +789,8 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                         .error
                         .withOpacity(0.1)
                     : hasWarning
-                        ? Colors.orange.withOpacity(0.1)
-                        : Colors.blue.withOpacity(0.1),
+                        ? AppTheme.warningColor.withOpacity(0.1)
+                        : AppTheme.primaryBlue.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: hasError
@@ -799,8 +799,8 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                           .error
                           .withOpacity(0.3)
                       : hasWarning
-                          ? Colors.orange.withOpacity(0.4)
-                          : Colors.blue.withOpacity(0.3),
+                          ? AppTheme.warningColor.withOpacity(0.4)
+                          : AppTheme.primaryBlue.withOpacity(0.3),
                 ),
               ),
               child: Text(
@@ -811,8 +811,8 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                   color: hasError
                       ? Theme.of(context).colorScheme.error
                       : hasWarning
-                          ? Colors.orange[800]
-                          : Colors.blue[700],
+                          ? AppTheme.warningText
+                          : AppTheme.infoText,
                 ),
               ),
             ),
@@ -860,7 +860,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                       child: Container(
                         padding: const EdgeInsets.all(4),
                         decoration: const BoxDecoration(
-                          color: Colors.red,
+                          color: AppTheme.errorFill,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(
@@ -914,7 +914,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                 color: hasError
                     ? Theme.of(context).colorScheme.error
                     : hasWarning
-                        ? Colors.orange[800]
+                        ? AppTheme.warningText
                         : Colors.grey[600],
                 fontWeight: hasError || hasWarning
                     ? FontWeight.w600
@@ -928,7 +928,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
                   Icon(
                     Icons.warning_amber,
                     size: 14,
-                    color: Colors.orange[700],
+                    color: AppTheme.warningText,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -950,10 +950,10 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.green.withOpacity(0.1),
+              color: AppTheme.successColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: Colors.green.withOpacity(0.3),
+                color: AppTheme.successColor.withOpacity(0.3),
               ),
             ),
             child: Row(
@@ -980,10 +980,10 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: Colors.orange.withOpacity(0.1),
+              color: AppTheme.warningColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(6),
               border: Border.all(
-                color: Colors.orange.withOpacity(0.3),
+                color: AppTheme.warningColor.withOpacity(0.3),
               ),
             ),
             child: Row(

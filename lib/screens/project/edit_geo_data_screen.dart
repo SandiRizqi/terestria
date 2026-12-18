@@ -166,7 +166,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Discard'),
           ),
         ],
@@ -246,7 +246,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                             color: _geometryChanged
-                                ? Colors.orange.shade300
+                                ? AppTheme.warningColor
                                 : AppTheme.borderColor),
                       ),
                       child: Column(
@@ -270,7 +270,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: Colors.orange.shade50,
+                                    color: AppTheme.warningColor.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text('Edited — not saved yet',
@@ -317,7 +317,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                               onPressed: _isSaving ? null : _editGeometry,
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(0, 48),
-                                foregroundColor: AppTheme.primaryColor,
+                                foregroundColor: AppTheme.primaryText,
                               ),
                               icon: const Icon(Icons.edit_location_alt_rounded),
                               label: Text(type == GeometryType.point

@@ -108,8 +108,8 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
-        title: const Row(children: [
-          Icon(Icons.directions_off_rounded, color: Colors.orange),
+        title: Row(children: [
+          Icon(Icons.directions_off_rounded, color: AppTheme.warningText),
           SizedBox(width: 8),
           Expanded(child: Text('Navigation not available yet')),
         ]),
@@ -181,7 +181,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete'),
           ),
         ],
@@ -201,8 +201,8 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Row(children: [
-          Icon(Icons.warning_rounded, color: Colors.orange),
+        title: Row(children: [
+          Icon(Icons.warning_rounded, color: AppTheme.warningText),
           SizedBox(width: 8),
           Text('Routing Data Missing'),
         ]),
@@ -335,12 +335,12 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: Colors.orange.shade50,
+          color: AppTheme.warningColor.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.orange.shade200),
+          border: Border.all(color: AppTheme.warningColor.withValues(alpha: 0.3)),
         ),
         child: Row(children: [
-          Icon(Icons.warning_rounded, color: Colors.orange.shade700, size: 20),
+          Icon(Icons.warning_rounded, color: AppTheme.warningText, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -378,7 +378,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           icon: const Icon(Icons.folder_open_rounded, size: 16),
           label: const Text('Saved Roads (Offline)'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.primaryGreen,
+            foregroundColor: AppTheme.primaryText,
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
         ),
@@ -439,7 +439,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
             icon: const Icon(Icons.swap_horiz_rounded, size: 16),
             label: const Text('Replace'),
             style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primaryGreen),
+                foregroundColor: AppTheme.primaryText),
           ),
         ),
         const SizedBox(width: 10),
@@ -451,7 +451,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
             },
             icon: const Icon(Icons.delete_outline_rounded, size: 16),
             label: const Text('Delete'),
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+            style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorText),
           ),
         ),
       ]),
@@ -494,7 +494,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
             icon: const Icon(Icons.file_open_rounded, size: 16),
             label: const Text('Replace File'),
             style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primaryGreen),
+                foregroundColor: AppTheme.primaryText),
           ),
         ),
         const SizedBox(width: 10),
@@ -506,7 +506,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
             },
             icon: const Icon(Icons.delete_outline_rounded, size: 16),
             label: const Text('Delete'),
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+            style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorText),
           ),
         ),
       ]),
@@ -637,7 +637,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.errorText),
             child: const Text('Delete'),
           ),
         ],
@@ -716,8 +716,8 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Row(children: [
-          Icon(Icons.info_outline_rounded, color: Colors.orange),
+        title: Row(children: [
+          Icon(Icons.info_outline_rounded, color: AppTheme.warningText),
           SizedBox(width: 8),
           Text('Not Available'),
         ]),
@@ -782,8 +782,8 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
                         title: Text(d.name),
                         subtitle: isActive ? const Text('Currently active') : null,
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded,
-                              color: Colors.red),
+                          icon: Icon(Icons.delete_outline_rounded,
+                              color: AppTheme.errorText),
                           tooltip: 'Delete',
                           onPressed: () async {
                             await routingService.deleteDownloadedRoads(d.id);

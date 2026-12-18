@@ -312,7 +312,7 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                   onPressed: busy ? null : () => _runFix(item),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 44),
-                    foregroundColor: AppTheme.primaryGreen,
+                    foregroundColor: AppTheme.primaryText,
                     backgroundColor:
                         AppTheme.primaryGreen.withValues(alpha: 0.12),
                     shape: RoundedRectangleBorder(

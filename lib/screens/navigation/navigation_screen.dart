@@ -160,7 +160,7 @@ class _NavigationScreenState extends State<NavigationScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
-      backgroundColor: Colors.orange,
+      backgroundColor: AppTheme.warningFill,
       duration: const Duration(seconds: 4),
     ));
   }

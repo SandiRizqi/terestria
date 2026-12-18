@@ -179,7 +179,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Divider(height: 1, indent: 56),
                   _buildToggleTile(
                     icon: Icons.light_mode_rounded,
-                    color: Colors.amber.shade800,
+                    color: AppTheme.warningText,
                     title: 'Keep screen on while tracking',
                     subtitle: _settings.keepScreenOnWhileTracking
                         ? 'Screen stays on while Terestria is open (uses more battery)'
@@ -195,7 +195,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Divider(height: 1, indent: 56),
                   _buildToggleTile(
                     icon: Icons.cloud_sync_rounded,
-                    color: Colors.blue,
+                    color: AppTheme.infoText,
                     title: 'Auto-sync when online',
                     subtitle: _settings.autoSyncWhenOnline
                         ? 'Pending records upload automatically when a connection is available'
@@ -743,18 +743,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.all(12),
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: Colors.orange[50],
+                  color: AppTheme.warningColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange[300]!),
+                  border: Border.all(color: AppTheme.warningColor),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline, color: Colors.orange, size: 20),
+                    Icon(Icons.info_outline, color: AppTheme.warningText, size: 20),
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'iOS: Higher DPI may cause memory issues',
-                        style: TextStyle(fontSize: 12, color: Colors.orange),
+                        style: TextStyle(fontSize: 12, color: AppTheme.warningText),
                       ),
                     ),
                   ],

@@ -117,7 +117,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
               Text('Cache data refreshed'),
             ],
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.successFill,
         ),
       );
     }
@@ -188,7 +188,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   ),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
               duration: const Duration(seconds: 2),
             ),
           );
@@ -223,9 +223,9 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            Icon(Icons.warning_amber_rounded, color: AppTheme.warningText),
             SizedBox(width: 12),
             Text('Clear All TMS Cache'),
           ],
@@ -279,7 +279,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                   ),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppTheme.successFill,
               duration: Duration(seconds: 2),
             ),
           );
@@ -514,7 +514,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
                         style: TextStyle(fontWeight: FontWeight.w700)),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppTheme.cardBackground,
-                      foregroundColor: AppTheme.primaryGreen,
+                      foregroundColor: AppTheme.primaryText,
                       minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

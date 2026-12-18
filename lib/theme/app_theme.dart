@@ -42,6 +42,12 @@ class AppTheme {
   static const Color successColor = Color(0xFF10B981);
   static const Color warningColor = Color(0xFFF59E0B);
   
+  /// Latar status penuh untuk teks putih (snackbar, label); kontras minimal 4.5 di kedua mode.
+  static const Color successFill = primaryGreen;
+  static const Color warningFill = Color(0xFFB45309);
+  static const Color errorFill = Color(0xFFB91C1C);
+  static const Color infoFill = Color(0xFF0B6396);
+
   // ── Mode gelap (tasks/spec-locimap-port.md P3) ──
   /// Mode gelap yang tampil, diatur [SettingsService] dari Settings → Theme. Token layar di bawah
   /// membaca nilai ini, jadi layar yang memakai `AppTheme.textPrimary`, `AppTheme.cardBackground`,
