@@ -18,6 +18,7 @@ import '../../widgets/collection/accuracy_summary.dart';
 import '../../widgets/map/tools/measure_math.dart';
 import '../../widgets/style/feature_style_section.dart';
 import 'geometry_editor_screen.dart';
+import '../../widgets/common/template_parts.dart';
 
 /// Edit atribut DAN geometri record (koreksi vertex lewat crosshair) — dulu
 /// hanya atribut, sehingga titik yang salah harus dihapus & diambil ulang di
@@ -200,13 +201,9 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
       },
       child: Scaffold(
         backgroundColor: AppTheme.scaffoldBackground,
-        appBar: AppBar(
-          backgroundColor: AppTheme.primaryGreen,
-          elevation: 0,
-          title: const Text(
-            'Edit record',
-            style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-          ),
+        appBar: templateAppBar(
+          context,
+          title: 'Edit record',
           actions: [
             if (_isSaving)
               const Center(
@@ -217,16 +214,18 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
                     ),
                   ),
                 ),
               )
             else
-              IconButton(
-                icon: const Icon(Icons.check_rounded, size: 28),
-                onPressed: _saveChanges,
-                tooltip: 'Save changes',
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: TileIconButton(
+                  icon: Icons.check_rounded,
+                  onPressed: _saveChanges,
+                  tooltip: 'Save changes',
+                ),
               ),
           ],
         ),

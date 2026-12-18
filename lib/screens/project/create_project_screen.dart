@@ -13,8 +13,8 @@ import '../../widgets/connectivity/connectivity_indicator.dart';
 import 'dart:async';
 import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/light_app_bar.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/template_parts.dart';
 
 class CreateProjectScreen extends StatefulWidget {
   final Project? project; // for editing
@@ -400,16 +400,10 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       // Bar terang seperti template: tutup, judul, tombol Save.
-      appBar: lightAppBar(
-        leading: IconButton(
-          tooltip: 'Close',
-          icon: const Icon(Icons.close_rounded),
-          onPressed: () => Navigator.maybePop(context),
-        ),
-        title: Text(
-          isEditing ? 'Edit project' : 'New project',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-        ),
+      appBar: templateAppBar(
+        context,
+        title: isEditing ? 'Edit project' : 'New project',
+        close: true,
         actions: [
           const ConnectivityIndicator(
             showLabel: false,

@@ -19,10 +19,10 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:async';
 import '../../widgets/project/cloud_project_dialog.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/light_app_bar.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/template_parts.dart';
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({Key? key}) : super(key: key);
 
@@ -455,15 +455,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
       // Bar terang seperti template: judul besar + Push all.
-      appBar: lightAppBar(
-        title: Text(
-          'Projects',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.textPrimary,
-          ),
-        ),
+      appBar: templateAppBar(
+        context,
+        title: 'Projects',
         actions: [
           const ConnectivityIndicator(
             showLabel: false,

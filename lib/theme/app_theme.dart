@@ -68,6 +68,8 @@ class AppTheme {
 
   static Color get successText => _pick(darkGreen, const Color(0xFF4ADE80));
   static Color get warningText => _pick(const Color(0xFFB45309), const Color(0xFFFBBF24));
+  static Color get errorText => _pick(const Color(0xFFB91C1C), const Color(0xFFFCA5A5));
+  static Color get infoText => _pick(const Color(0xFF0B6396), const Color(0xFF7CC4EE));
 
   // Background Colors
   static Color get cardBackground => _pick(LightPalette.cardBackground, _darkCard);
@@ -103,10 +105,35 @@ class AppTheme {
   static const double elevationMedium = 2.0;
   static const double elevationHigh = 8.0;
 
+  /// Gaya teks komponen. Tanpa nama font, judul AppBar dan label tombol memakai font bawaan HP
+  /// sementara isi halaman memakai Inter.
+  static TextStyle _inter(double? size, FontWeight weight, [Color? color]) =>
+      GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color);
+
+  static final FilledButtonThemeData _filledButtonTheme = FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      minimumSize: const Size(64, 48),
+      textStyle: _inter(15, FontWeight.w600),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(borderRadiusMedium),
+      ),
+    ),
+  );
+
+  static SnackBarThemeData _snackBarTheme(Color background) => SnackBarThemeData(
+        backgroundColor: background,
+        contentTextStyle: _inter(14, FontWeight.w400, textLight),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(borderRadiusMedium),
+        ),
+        behavior: SnackBarBehavior.floating,
+      );
+
   static ThemeData lightTheme = ThemeData(
     colorScheme: ColorScheme.fromSeed(
       seedColor: primaryGreen,
       primary: primaryGreen,
+      onPrimary: textLight,
       secondary: lightGreen,
       surface: Colors.white,
       brightness: Brightness.light,
@@ -132,17 +159,13 @@ class AppTheme {
     ),
     
     // AppBar Theme - Modern gradient style
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       elevation: 0,
       centerTitle: false,
       backgroundColor: primaryGreen,
       foregroundColor: textLight,
-      iconTheme: IconThemeData(color: textLight),
-      titleTextStyle: TextStyle(
-        color: textLight,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
+      iconTheme: const IconThemeData(color: textLight),
+      titleTextStyle: _inter(18, FontWeight.w700, textLight),
     ),
     
     // Card Theme - Elevated modern cards
@@ -190,18 +213,17 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadiusMedium),
         ),
-        textStyle: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+        textStyle: _inter(16, FontWeight.w600),
       ),
     ),
     
+    filledButtonTheme: _filledButtonTheme,
+
     // Outlined Button Theme
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: primaryGreen,
-        side: const BorderSide(color: primaryGreen, width: 2),
+        side: const BorderSide(color: primaryGreen, width: 1.5),
         padding: const EdgeInsets.symmetric(
           horizontal: spacingLarge,
           vertical: spacingMedium,
@@ -262,7 +284,7 @@ class AppTheme {
     // Chip Theme
     chipTheme: ChipThemeData(
       backgroundColor: lightGreen.withOpacity(0.2),
-      labelStyle: const TextStyle(color: darkGreen),
+      labelStyle: _inter(13, FontWeight.w500, darkGreen),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadiusSmall),
@@ -304,6 +326,8 @@ class AppTheme {
         return Colors.grey.shade300;
       }),
     ),
+
+    snackBarTheme: _snackBarTheme(LightPalette.textPrimary),
   );
 
   // Dark theme surface colors
@@ -318,6 +342,7 @@ class AppTheme {
     colorScheme: ColorScheme.fromSeed(
       seedColor: primaryGreen,
       primary: primaryGreen,
+      onPrimary: textLight,
       secondary: lightGreen,
       brightness: Brightness.dark,
       surface: _darkSurface,
@@ -339,17 +364,13 @@ class AppTheme {
       labelLarge: GoogleFonts.inter(fontWeight: FontWeight.w600),
     ),
 
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       elevation: 0,
       centerTitle: false,
       backgroundColor: _darkSurface,
       foregroundColor: textLight,
-      iconTheme: IconThemeData(color: textLight),
-      titleTextStyle: TextStyle(
-        color: textLight,
-        fontSize: 18,
-        fontWeight: FontWeight.w700,
-      ),
+      iconTheme: const IconThemeData(color: textLight),
+      titleTextStyle: _inter(18, FontWeight.w700, textLight),
     ),
 
     cardTheme: CardThemeData(
@@ -396,12 +417,11 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(borderRadiusMedium),
         ),
-        textStyle: const TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+        textStyle: _inter(16, FontWeight.w600),
       ),
     ),
+
+    filledButtonTheme: _filledButtonTheme,
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
@@ -461,7 +481,7 @@ class AppTheme {
 
     chipTheme: ChipThemeData(
       backgroundColor: primaryGreen.withOpacity(0.15),
-      labelStyle: const TextStyle(color: lightGreen),
+      labelStyle: _inter(13, FontWeight.w500, lightGreen),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadiusSmall),
@@ -505,14 +525,7 @@ class AppTheme {
       ),
     ),
 
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: _darkCard,
-      contentTextStyle: const TextStyle(color: textLight),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(borderRadiusSmall),
-      ),
-      behavior: SnackBarBehavior.floating,
-    ),
+    snackBarTheme: _snackBarTheme(_darkInput),
   );
   
   // Helper method for gradient backgrounds

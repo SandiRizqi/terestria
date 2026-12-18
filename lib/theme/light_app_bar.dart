@@ -26,14 +26,19 @@ AppBar lightAppBar({
     scrolledUnderElevation: 0,
     iconTheme: iconTheme,
     actionsIconTheme: iconTheme,
-    titleTextStyle: TextStyle(
-      color: AppTheme.textPrimary,
-      fontSize: 22,
-      fontWeight: FontWeight.w800,
-    ),
     leading: leading,
     leadingWidth: leadingWidth,
-    title: title,
+    // Digabung dengan gaya AppBar tema, supaya font judul sama dengan isi halaman.
+    title: title == null
+        ? null
+        : DefaultTextStyle.merge(
+            style: TextStyle(
+              color: AppTheme.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+            child: title,
+          ),
     actions: actions,
     titleSpacing: titleSpacing,
   );

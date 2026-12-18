@@ -19,6 +19,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/osm_tile_layer.dart';
+import '../../widgets/common/template_parts.dart';
 
 /// Koreksi geometri record dengan crosshair: pilih vertex (ketuk titiknya
 /// atau ◀ ▶), geser peta agar crosshair di posisi benar, lalu "Move here",
@@ -525,8 +526,9 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
         if (await _confirmDiscard() && mounted) Navigator.pop(context);
       },
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.title ?? 'Edit geometry'),
+        appBar: templateAppBar(
+          context,
+          title: widget.title ?? 'Edit geometry',
           actions: [
             IconButton(
               tooltip: 'Undo',
@@ -551,7 +553,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
             ),
             TextButton(
               onPressed: _finish,
-              style: TextButton.styleFrom(foregroundColor: Colors.white),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.primaryText),
               child: const Text('Done',
                   style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             ),

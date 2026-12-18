@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:geoform_app/theme/app_theme.dart';
-import '../../theme/light_app_bar.dart';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
@@ -49,6 +48,7 @@ import '../../services/app_reset/local_backup_service.dart';
 import '../../widgets/backup/backup_actions.dart';
 import '../../widgets/project/access_lost_banner.dart';
 import '../../widgets/sync/record_history_section.dart';
+import '../../widgets/common/template_parts.dart';
 class ProjectDetailScreen extends StatefulWidget {
   final Project project;
 
@@ -1351,9 +1351,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       backgroundColor: AppTheme.scaffoldBackground,
       // Bar terang seperti template; judul project & pencarian ada di badan
       // halaman (_buildHeader).
-      appBar: _selectionMode ? _buildSelectionAppBar() : lightAppBar(
-        titleSpacing: 0,
-        title: const Align(
+      appBar: _selectionMode ? _buildSelectionAppBar() : templateAppBar(
+        context,
+        title: _currentProject.name,
+        titleWidget: const Align(
           alignment: Alignment.centerLeft,
           child: ConnectivityIndicator(
             showLabel: true,

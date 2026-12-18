@@ -10,7 +10,8 @@ const _tileRadius = 14.0;
 const _cardRadius = 18.0;
 
 /// Latar ubin tombol (kembali, tutup, aksi AppBar): hijau app sangat tipis.
-final Color templateTileColor = AppTheme.primaryGreen.withValues(alpha: 0.08);
+Color get templateTileColor =>
+    AppTheme.primaryText.withValues(alpha: AppTheme.isDark ? 0.14 : 0.08);
 
 /// Tombol ubin 44×44 untuk kembali, tutup, atau aksi di AppBar terang.
 class TileIconButton extends StatelessWidget {
@@ -47,10 +48,12 @@ class TileIconButton extends StatelessWidget {
 }
 
 /// AppBar terang template: tombol ubin kembali (atau tutup, untuk layar penuh
-/// dari dialog) + judul tebal. [onLeading] null = tutup layar ini.
+/// dari dialog) + judul tebal. [onLeading] null = tutup layar ini. [titleWidget] menggantikan
+/// teks judul bila nama halamannya sudah ada di badan halaman.
 AppBar templateAppBar(
   BuildContext context, {
   required String title,
+  Widget? titleWidget,
   bool close = false,
   VoidCallback? onLeading,
   List<Widget>? actions,
@@ -71,7 +74,7 @@ AppBar templateAppBar(
         ),
       ),
     ),
-    title: Text(title),
+    title: titleWidget ?? Text(title),
     actions: actions,
   );
 }

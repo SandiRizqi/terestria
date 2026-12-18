@@ -4,6 +4,7 @@ import '../../models/basemap_model.dart';
 import '../../services/basemap_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/template_parts.dart';
 
 class BasemapScreen extends StatefulWidget {
   const BasemapScreen({Key? key}) : super(key: key);
@@ -122,14 +123,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.scaffoldBackground,
-      appBar: AppBar(
-        backgroundColor: AppTheme.primaryGreen,
-        elevation: 0,
-        title: const Text(
-          'Basemaps',
-          style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.5),
-        ),
-      ),
+      appBar: templateAppBar(context, title: 'Basemaps'),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
