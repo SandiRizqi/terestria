@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/services/gps/phone_rtk_controller.dart';
+import 'package:geoform_app/services/gps/rtk_solution.dart';
 import 'package:geoform_app/widgets/gnss/phone_rtk_label.dart';
 
 void main() {
@@ -26,6 +27,15 @@ void main() {
     ]) {
       expect(text(st, quality: 'autonomous'), isNot(contains('AUTONOMOUS')));
     }
+  });
+
+  test('RTK tanpa posisi tetap disebut menunggu walau GPS HP yang dipilih', () {
+    final st = PhoneRtkStatus(
+        state: PhoneRtkState.running,
+        phoneBetter: true,
+        last: RtkSolution(
+            time: DateTime(2026), q: 0, lat: 0, lon: 0, h: 0, sdn: 0, sde: 0));
+    expect(text(st), 'RTK waiting…');
   });
 
   test('sebab tiap keadaan dapat dibedakan dan pendek', () {

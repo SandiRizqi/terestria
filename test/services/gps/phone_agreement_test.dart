@@ -83,6 +83,14 @@ void main() {
       expect(feed(12, sd: 6, phone: false), isFalse);
     });
 
+    test('RTK tanpa posisi: pilihan terakhir bertahan, tidak kembali ke RTK', () {
+      expect(feed(12, sd: 6, acc: 4), isTrue);
+      expect(feed(30, acc: 4, q: 0), isTrue);
+      expect(feed(1, sd: 2.7, acc: 4), isTrue, reason: 'RTK 3,8 m, belum jelas lebih baik');
+      expect(feed(12, sd: 2.2, acc: 4), isFalse);
+      expect(feed(30, acc: 4, q: 0), isFalse);
+    });
+
     test('Fix selalu menang', () {
       feed(12, sd: 6, acc: 4);
       expect(feed(1, sd: 0.01, acc: 4, q: 1), isFalse);

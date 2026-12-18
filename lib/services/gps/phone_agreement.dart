@@ -101,7 +101,9 @@ class PhonePreference {
       _ratios.add((at: s.time, rtkToPhone: s.horizontalAccuracy / p.accuracy));
     }
     if (_ratios.isEmpty) {
-      _phoneBetter = false;
+      // GPS HP tidak ada: RTK satu-satunya sumber. RTK sendiri tanpa posisi:
+      // belum ada bukti ia membaik, jadi pilihan terakhir dipertahankan.
+      if (s.hasPosition) _phoneBetter = false;
       return;
     }
     final sorted = [for (final x in _ratios) x.rtkToPhone]..sort();

@@ -41,7 +41,10 @@ import '../../services/gps/phone_rtk_controller.dart';
         text: 'RTK unreliable',
         color: Colors.red.shade700
       ),
-    PhoneRtkState.running when st.phoneBetter => (
+    // Pilihan GPS HP bertahan selama RTK tanpa posisi; itu tetap "waiting".
+    PhoneRtkState.running
+        when st.phoneBetter && (st.last?.hasPosition ?? true) =>
+      (
         text: 'Using phone GPS',
         color: Colors.blue
       ),
