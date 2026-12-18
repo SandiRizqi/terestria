@@ -93,6 +93,7 @@ flutter:
   
   assets:
     - assets/
+    - assets/google_fonts/ # Inter (SIL OFL), dipakai google_fonts tanpa unduhan
     - assets/terestria_logo_square.png
     - assets/terestria_logo_square-removebg-preview.png
     - assets/terestria_logo_padd.png
