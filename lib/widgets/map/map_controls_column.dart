@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 /// hitung-hitungan yang bisa saling menumpuk di layar/ukuran berbeda.
 ///
 /// [children] diberi urutan atas→bawah (item terakhir menempel paling bawah).
-/// Bila total tinggi melebihi ruang, kolom bisa di-scroll (dari bawah) sehingga
-/// tetap tak menumpuk pada device pendek.
+/// Bila total tinggi melebihi ruang, sisanya pindah ke kolom di sebelah kiri.
 class MapControlsColumn extends StatelessWidget {
   final List<Widget> children;
   final double bottom;
@@ -27,12 +26,6 @@ class MapControlsColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spaced = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      if (i > 0) spaced.add(SizedBox(height: spacing));
-      spaced.add(children[i]);
-    }
-
     final maxHeight =
         MediaQuery.of(context).size.height - bottom - topInset;
 
@@ -42,23 +35,32 @@ class MapControlsColumn extends StatelessWidget {
     // belakang kolom ini tak sampai — terasa "terhalang komponen lain",
     // terutama saat toolbar measure melebarkan kolom.
     //
-    // Column biasa TIDAK hit-test ruang kosong (hanya tombol asli yang
-    // memblokir), jadi tap di sela-sela tembus ke peta. Batasi tinggi dengan
-    // ConstrainedBox + FittedBox(scaleDown) supaya di layar sangat pendek kolom
-    // mengecil proporsional alih-alih overflow — tanpa perlu scroll.
+    // Wrap tidak hit-test ruang kosong (hanya tombol asli yang memblokir), jadi
+    // tap di sela-sela tembus ke peta. Di layar pendek (lanskap) tombol pindah ke
+    // kolom di kirinya; ukurannya tetap supaya mudah ditekan.
+    final height = maxHeight > 0 ? maxHeight : 0.0;
     return Positioned(
       right: right,
       bottom: bottom,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight > 0 ? maxHeight : 0),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.bottomRight,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: spaced,
-          ),
+        constraints: BoxConstraints(maxHeight: height),
+        child: Wrap(
+          direction: Axis.vertical,
+          // Mulai dari kanan bawah: ke atas, lalu kolom berikutnya ke kiri.
+          verticalDirection: VerticalDirection.up,
+          textDirection: TextDirection.rtl,
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children.reversed)
+              Directionality(
+                textDirection: Directionality.of(context),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: height),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: child),
+                ),
+              ),
+          ],
         ),
       ),
     );

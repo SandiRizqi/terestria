@@ -6,8 +6,8 @@ import '../../theme/app_theme.dart';
 /// kotak membulat putih dengan ikon hijau; saat [active] latar jadi berwarna.
 ///
 /// Dipakai di dalam [MapControlsColumn] yang sudah menangani penempatan
-/// (anchor kanan-bawah, spacing seragam) & responsif (mengecil proporsional di
-/// layar pendek), sehingga tombol tak lagi campur FAB.small/mini/Container.
+/// (anchor kanan-bawah, spacing seragam) & responsif (pindah kolom di layar
+/// pendek), sehingga tombol tak lagi campur FAB.small/mini/Container.
 class MapToolButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;

@@ -33,6 +33,17 @@ class GeoDataListItem extends StatelessWidget {
     this.selected = false,
   }) : super(key: key);
 
+  /// Tinggi ubin grid selebar [width] yang memuat isi terbanyak (foto atau alasan gagal,
+  /// lencana yang turun baris) pada ukuran huruf sistem [scaler].
+  static double tileHeight(double width, TextScaler scaler,
+      {bool withActions = false}) {
+    final text = scaler.scale(1);
+    final withError = 5 + 197 * text;
+    final withPhoto = width * 9 / 16 + 40 + 118 * text;
+    return (withError > withPhoto ? withError : withPhoto) +
+        (withActions ? 45 : 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Debug log untuk melihat status button
@@ -67,14 +78,13 @@ class GeoDataListItem extends StatelessWidget {
     final syncError = geoData.isSynced ? null : geoData.lastSyncError;
 
     final card = Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      elevation: 2,
-      shadowColor: Colors.black.withOpacity(0.08),
+      margin: EdgeInsets.zero,
+      elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: selectionMode && selected
             ? const BorderSide(color: AppTheme.primaryGreen, width: 2)
-            : BorderSide.none,
+            : BorderSide(color: AppTheme.borderColor),
       ),
       child: InkWell(
         onTap: onTap,
@@ -155,22 +165,6 @@ class GeoDataListItem extends StatelessWidget {
                             ],
                           ),
                         ),
-                        // Actions (Edit/Delete icons styled like buttons)
-                        if (onEdit != null && !selectionMode)
-                          _buildActionButton(
-                            icon: Icons.edit_rounded,
-                            color: AppTheme.primaryColor,
-                            onTap: onEdit!,
-                          ),
-                        if (onDelete != null && !selectionMode)
-                          Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: _buildActionButton(
-                              icon: Icons.delete_rounded,
-                              color: Colors.red[700]!,
-                              onTap: onDelete!,
-                            ),
-                          ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -188,7 +182,7 @@ class GeoDataListItem extends StatelessWidget {
                           _buildInfoChip(
                             Icons.description_outlined,
                             '${geoData.formData.length}',
-                            const Color(0xFF10B981),
+                            AppTheme.successText,
                           ),
                         _buildSyncStatusChip(),
                         if (geoData.collectedBy != null)
@@ -202,7 +196,7 @@ class GeoDataListItem extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(Icons.error_outline_rounded,
-                              size: 12, color: Colors.red[700]),
+                              size: 12, color: AppTheme.errorText),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
@@ -210,9 +204,9 @@ class GeoDataListItem extends StatelessWidget {
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10.5,
+                                fontSize: 11,
                                 height: 1.25,
-                                color: Colors.red[800],
+                                color: AppTheme.errorText,
                               ),
                             ),
                           ),
@@ -227,31 +221,22 @@ class GeoDataListItem extends StatelessWidget {
                       const SizedBox(height: 8),
                       // Just show the first field for compactness
                       ...geoData.formData.entries.where((entry) => !_isPhotoField(entry.key)).take(1).map((entry) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${entry.key}: ',
+                        return Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                              text: '${entry.key}: ',
                               style: TextStyle(
                                 color: AppTheme.textSecondary,
-                                fontSize: 11,
                                 fontWeight: FontWeight.w500,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            Expanded(
-                              child: Text(
-                                _formatFormValue(entry.key, entry.value),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.textPrimary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+                            TextSpan(
+                                text: _formatFormValue(entry.key, entry.value)),
+                          ]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 11, color: AppTheme.textPrimary),
                         );
                       }),
                       if (_getNonPhotoFieldsCount() > 1)
@@ -261,8 +246,7 @@ class GeoDataListItem extends StatelessWidget {
                             '+ ${_getNonPhotoFieldsCount() - 1} more',
                             style: TextStyle(
                               color: AppTheme.textSecondary,
-                              fontSize: 10,
-                              fontStyle: FontStyle.italic,
+                              fontSize: 11,
                             ),
                           ),
                         ),
@@ -271,6 +255,29 @@ class GeoDataListItem extends StatelessWidget {
                 ),
               ),
             ),
+            if (!selectionMode && (onEdit != null || onDelete != null)) ...[
+              Divider(height: 1, color: AppTheme.borderColor),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (onEdit != null)
+                    _buildActionButton(
+                      icon: Icons.edit_rounded,
+                      tooltip: 'Edit',
+                      color: AppTheme.primaryText,
+                      onTap: onEdit!,
+                    ),
+                  if (onDelete != null)
+                    _buildActionButton(
+                      icon: Icons.delete_outline_rounded,
+                      tooltip: 'Delete',
+                      color: AppTheme.errorText,
+                      onTap: onDelete!,
+                    ),
+                  const SizedBox(width: 4),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -313,12 +320,16 @@ class GeoDataListItem extends StatelessWidget {
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-              color: color.withOpacity(0.9),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -328,52 +339,28 @@ class GeoDataListItem extends StatelessWidget {
 
   Widget _buildActionButton({
     required IconData icon,
+    required String tooltip,
     required Color color,
     required VoidCallback onTap,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.15),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: const CircleBorder(),
-          child: Padding(
-            padding: const EdgeInsets.all(6.0),
-            child: Icon(
-              icon,
-              size: 16,
-              color: color,
-            ),
-          ),
+  }) =>
+      IconButton(
+        tooltip: tooltip,
+        onPressed: onTap,
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        style: IconButton.styleFrom(
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-      ),
-    );
-  }
+        icon: Icon(icon, size: 20, color: color),
+      );
 
   Widget _buildSyncStatusChip() {
     final isSynced = geoData.isSynced;
     final failed = !isSynced && geoData.lastSyncError != null;
     final color = isSynced
-        ? const Color(0xFF10B981)
+        ? AppTheme.successText
         : failed
-            ? const Color(0xFFDC2626)
-            : const Color(0xFFF59E0B);
+            ? AppTheme.errorText
+            : AppTheme.warningText;
     final icon = isSynced
         ? Icons.cloud_done
         : failed
@@ -381,57 +368,11 @@ class GeoDataListItem extends StatelessWidget {
             : Icons.cloud_upload;
     final label = isSynced ? 'Synced' : (failed ? 'Failed' : 'Local');
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.3), width: 1.5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
+    return _buildInfoChip(icon, label, color);
   }
 
-  Widget _buildCollectorChip() {
-    const color = Color(0xFF6366F1);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.person_outline, size: 12, color: color),
-          const SizedBox(width: 3),
-          Text(
-            geoData.collectedBy!,
-            style: const TextStyle(
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildCollectorChip() => _buildInfoChip(
+      Icons.person_outline, geoData.collectedBy!, AppTheme.textSecondary);
 
   String _getTitle() => recordTitle(geoData, project);
 
@@ -538,7 +479,7 @@ class _SyncErrorStrip extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                  fontSize: 10, height: 1.2, color: Colors.white),
+                  fontSize: 11, height: 1.2, color: Colors.white),
             ),
           ),
         ],

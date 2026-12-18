@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -31,15 +33,21 @@ class HomeMenuGrid extends StatelessWidget {
   const HomeMenuGrid({super.key, required this.children});
 
   @override
-  Widget build(BuildContext context) => GridView.count(
-        crossAxisCount: 4,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.92,
-        children: children,
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => GridView(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            // Hampir persegi di HP; di layar lebar tingginya berhenti supaya ikon dan label
+            // tidak mengambang di ubin kosong.
+            mainAxisExtent: math.min((constraints.maxWidth - 30) / 4 / 0.92, 108),
+          ),
+          children: children,
+        ),
       );
 }
 
@@ -108,7 +116,7 @@ class HomeMenuCard extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: Colors.red.shade600,
+                                color: AppTheme.errorColor,
                                 shape: BoxShape.circle,
                                 border:
                                     Border.all(color: Colors.white, width: 2),
@@ -117,7 +125,7 @@ class HomeMenuCard extends StatelessWidget {
                                 badge! > 99 ? '99+' : badge.toString(),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),

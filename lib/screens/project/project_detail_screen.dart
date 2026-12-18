@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:geoform_app/theme/app_theme.dart';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart';
@@ -1341,6 +1342,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final headerScrolls = MediaQuery.sizeOf(context).height < 500;
+    final header = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _buildHeader(),
+      ),
+    );
     // Back di mode pilih = keluar dari mode pilih, bukan meninggalkan layar.
     return PopScope(
       canPop: !_selectionMode,
@@ -1610,7 +1619,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           ),
         ],
       ),
-      // Header (judul, statistik, banner, cari/filter) tetap di atas; hanya
+      // Header (judul, statistik, banner, cari/filter) tetap di atas, kecuali di layar pendek
+      // (lanskap) tempat header saja sudah memenuhi layar; hanya
       // daftar data yang bergulir. Bawah tidak dipotong SafeArea: daftar
       // bergulir sampai tepi layar, padding bawahnya memberi ruang FAB +
       // bilah navigasi HP (tanpa pita kosong di bawah).
@@ -1620,13 +1630,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: _buildHeader(),
-              ),
-            ),
+            if (!headerScrolls) header,
             Expanded(
               child: RefreshIndicator(
                 // Pull-to-refresh = muat ulang data LOKAL saja. Pull dari
@@ -1635,7 +1639,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 child: CustomScrollView(
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: _buildDataSlivers(),
+                  slivers: [
+                    if (headerScrolls) SliverToBoxAdapter(child: header),
+                    ..._buildDataSlivers(),
+                  ],
                 ),
               ),
             ),
@@ -1807,12 +1814,22 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Widget _buildDataGrid() {
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(16, 8, 16, _listBottomPadding),
-      sliver: SliverGrid.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.70, // Memberikan ruang vertikal lebih lega
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
+      sliver: SliverLayoutBuilder(builder: (context, constraints) {
+        const gap = 12.0;
+        final width = constraints.crossAxisExtent;
+        final columns = math.max(2, ((width + gap) / (200 + gap)).floor());
+        final tileWidth = (width - gap * (columns - 1)) / columns;
+        return SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisExtent: GeoDataListItem.tileHeight(
+            tileWidth,
+            MediaQuery.textScalerOf(context),
+            withActions:
+                !_selectionMode && _filteredGeoDataList.any(_canEditGeoData),
+          ),
+          crossAxisSpacing: gap,
+          mainAxisSpacing: gap,
         ),
         itemCount: _filteredGeoDataList.length,
         itemBuilder: (context, index) {
@@ -1830,7 +1847,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             selected: _selection.contains(data.id),
           );
         },
-      ),
+      );
+      }),
     );
   }
 

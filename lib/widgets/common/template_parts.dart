@@ -79,6 +79,24 @@ AppBar templateAppBar(
   );
 }
 
+/// Membatasi lebar isi halaman di tablet/lanskap dan menengahkannya, supaya baris dan form
+/// tidak melar selebar layar. Di HP tidak berpengaruh.
+class ContentWidth extends StatelessWidget {
+  static const maxWidth = 840.0;
+
+  final Widget child;
+  const ContentWidth({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: maxWidth),
+          child: child,
+        ),
+      );
+}
+
 /// Lencana pil. [filled]: latar warna penuh + teks putih (mis. "Active");
 /// selain itu latar pudar + teks warna yang digelapkan.
 class StatusPill extends StatelessWidget {
