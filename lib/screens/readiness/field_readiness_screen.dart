@@ -313,8 +313,10 @@ class _FieldReadinessScreenState extends State<FieldReadinessScreen>
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 44),
                     foregroundColor: AppTheme.primaryText,
-                    backgroundColor:
+                    // Padat: latar tembus pandang memperlihatkan bayangan tombol di dalamnya.
+                    backgroundColor: Color.alphaBlend(
                         AppTheme.primaryGreen.withValues(alpha: 0.12),
+                        AppTheme.cardBackground),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),

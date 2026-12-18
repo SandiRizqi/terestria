@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/raised_surface.dart';
 
 /// Tombol tool peta yang SERAGAM untuk semua halaman ber-peta: ukuran, bentuk,
 /// elevasi, dan ukuran ikon konsisten. Tema tetap seperti yang sudah ada —
@@ -48,8 +49,8 @@ class MapToolButton extends StatelessWidget {
     Widget btn = Material(
       color: bg,
       elevation: 4,
-      borderRadius: radius,
-      shadowColor: Colors.black.withValues(alpha: 0.25),
+      shape: RaisedBorder(14, strength: active ? 0.22 : 0.14),
+      shadowColor: Colors.black.withValues(alpha: 0.45),
       child: InkWell(
         borderRadius: radius,
         onTap: onPressed,

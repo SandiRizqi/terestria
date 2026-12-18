@@ -19,6 +19,7 @@ import 'package:file_picker/file_picker.dart';
 import 'dart:async';
 import '../../widgets/project/cloud_project_dialog.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/raised_surface.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
@@ -594,9 +595,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RaisedBorder(16),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Create Project', style: TextStyle(fontWeight: FontWeight.bold)),
       ),

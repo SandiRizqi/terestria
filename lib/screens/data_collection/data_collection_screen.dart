@@ -3291,7 +3291,6 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
-                                    elevation: 0,
                                   ),
                                 ),
                               ),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/raised_surface.dart';
 import 'package:flutter_map/flutter_map.dart';
 
 /// Normalisasi sudut derajat ke rentang (-180, 180].
@@ -117,10 +118,10 @@ class _CompassButtonState extends State<CompassButton>
       child: Container(
         width: widget.size,
         height: widget.size,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: [
+          shape: RaisedBorder(widget.size / 2, strength: 0.14),
+          shadows: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.18),
               blurRadius: 8,

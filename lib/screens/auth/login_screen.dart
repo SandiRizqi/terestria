@@ -306,7 +306,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  elevation: 2,
                                 ),
                                 child: _isLoading
                                     ? const SizedBox(

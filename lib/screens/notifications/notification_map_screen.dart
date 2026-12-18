@@ -29,6 +29,7 @@ import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/layer_label_marker.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/raised_surface.dart';
 import '../basemap/basemap_selector_sheet.dart';
 import '../data_collection/widgets/user_location_marker.dart';
 import '../navigation/widgets/instruction_bar.dart';
@@ -1890,10 +1891,10 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 child: Container(
                   width:  44,
                   height: 44,
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color:  AppTheme.cardBackground,
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
+                    shape: RaisedBorder(14, strength: 0.14),
+                    shadows: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
                   ),
                   child: Transform.rotate(
                     angle: -_currentBearing * (math.pi / 180),

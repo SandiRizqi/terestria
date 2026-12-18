@@ -8,6 +8,7 @@ import '../../services/layer_import/layer_importer.dart';
 import '../../services/layer_import/zipped_shapefile.dart';
 import '../../services/layer_service.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/raised_surface.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
@@ -292,9 +293,7 @@ class _LayersScreenState extends State<LayersScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RaisedBorder(16),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Import', style: TextStyle(fontWeight: FontWeight.bold)),
       ),

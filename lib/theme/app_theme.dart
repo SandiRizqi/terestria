@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'raised_surface.dart';
+
 /// Warna layar mode terang, tetap `const` untuk [AppTheme.lightTheme] dan nilai bawaan.
 abstract final class LightPalette {
   static const Color textPrimary = Color(0xFF1F2937);
@@ -131,13 +133,13 @@ class AppTheme {
       GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color);
 
   static final FilledButtonThemeData _filledButtonTheme = FilledButtonThemeData(
-    style: FilledButton.styleFrom(
+    style: raisedButtonStyle(FilledButton.styleFrom(
       minimumSize: const Size(64, 48),
       textStyle: _inter(15, FontWeight.w600),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadiusMedium),
       ),
-    ),
+    )),
   );
 
   static SnackBarThemeData _snackBarTheme(Color background) => SnackBarThemeData(
@@ -222,8 +224,7 @@ class AppTheme {
     
     // Elevated Button Theme - Modern rounded buttons
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        elevation: elevationMedium,
+      style: raisedButtonStyle(ElevatedButton.styleFrom(
         backgroundColor: primaryGreen,
         foregroundColor: textLight,
         padding: const EdgeInsets.symmetric(
@@ -234,7 +235,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(borderRadiusMedium),
         ),
         textStyle: _inter(16, FontWeight.w600),
-      ),
+      )),
     ),
     
     filledButtonTheme: _filledButtonTheme,
@@ -274,11 +275,11 @@ class AppTheme {
     ),
     
     // FAB Theme - Circular modern FAB
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      elevation: elevationMedium,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      elevation: 4,
       backgroundColor: primaryGreen,
       foregroundColor: textLight,
-      shape: CircleBorder(),
+      shape: RaisedBorder(28, strength: 0.14),
     ),
     
     // Dialog Theme
@@ -426,8 +427,7 @@ class AppTheme {
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        elevation: elevationLow,
+      style: raisedButtonStyle(ElevatedButton.styleFrom(
         backgroundColor: primaryGreen,
         foregroundColor: textLight,
         padding: const EdgeInsets.symmetric(
@@ -438,7 +438,7 @@ class AppTheme {
           borderRadius: BorderRadius.circular(borderRadiusMedium),
         ),
         textStyle: _inter(16, FontWeight.w600),
-      ),
+      )),
     ),
 
     filledButtonTheme: _filledButtonTheme,
@@ -474,11 +474,11 @@ class AppTheme {
       ),
     ),
 
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      elevation: elevationMedium,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      elevation: 4,
       backgroundColor: primaryGreen,
       foregroundColor: textLight,
-      shape: CircleBorder(),
+      shape: RaisedBorder(28, strength: 0.14),
     ),
 
     dialogTheme: const DialogThemeData(

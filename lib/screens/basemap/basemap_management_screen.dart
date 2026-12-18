@@ -7,6 +7,7 @@ import '../../services/basemap_service.dart';
 import '../../services/pdf/pdf_basemap_service.dart';
 import '../../services/pdf/pdf_basemap_importer.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/raised_surface.dart';
 import '../../widgets/connectivity/connectivity_indicator.dart';
 import '../../widgets/basemap/basemap_list_item.dart';
 import '../../widgets/basemap/add_basemap_type_dialog.dart';
@@ -581,9 +582,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: RaisedBorder(16),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add', style: TextStyle(fontWeight: FontWeight.bold)),
       ),

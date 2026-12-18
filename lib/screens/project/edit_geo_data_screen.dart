@@ -397,7 +397,6 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      elevation: 0,
                     ),
                     child: _isSaving
                         ? const Row(

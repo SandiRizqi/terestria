@@ -103,7 +103,6 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
         foregroundColor: Colors.white,
         disabledBackgroundColor: AppTheme.borderColor,
         disabledForegroundColor: AppTheme.textSecondary,
-        elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       );
 

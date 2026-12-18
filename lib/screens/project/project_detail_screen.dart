@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:geoform_app/theme/app_theme.dart';
+import 'package:geoform_app/theme/raised_surface.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -1662,9 +1663,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         backgroundColor: AppTheme.primaryColor,
         foregroundColor: Colors.white,
         elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RaisedBorder(16),
         icon: const Icon(Icons.add_location_alt_rounded),
         label: const Text('Add Data', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
