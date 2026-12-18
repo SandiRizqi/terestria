@@ -184,18 +184,18 @@ String? correctionProblem(RtkSolution s,
   if (n.state == 'streaming') {
     final waited = streamingFor != null && streamingFor > ephemerisPatience;
     if (waited && !s.hasRtcmEphemeris && !s.hasPosition) {
-      return '$mp sends no satellite orbit data (ephemeris) — choose another '
+      return '$mp sends no satellite orbit data (ephemeris). Choose another '
           'mountpoint';
     }
     return null;
   }
   if (n.rejected) {
-    return 'The caster rejected the user name or password — check your NTRIP '
+    return 'The caster rejected the user name or password. Check your NTRIP '
         'account';
   }
   if (n.mountpointMissing) return 'Mountpoint $mp does not exist on this caster';
   if (n.message.startsWith('timeout')) {
-    return '$mp sends no corrections here — trying again';
+    return '$mp sends no corrections here. Trying again';
   }
-  return 'Connecting to $mp — waiting for corrections';
+  return 'Connecting to $mp. Waiting for corrections';
 }

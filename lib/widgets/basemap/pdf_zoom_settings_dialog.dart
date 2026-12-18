@@ -255,7 +255,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
             ),
             const SizedBox(height: 8),
             Text(
-              '💡 Recommended: Zoom 13-16 (balanced), 13-18 (detailed), 13-22 (maximum detail).',
+              'Recommended: Zoom 13-16 (balanced), 13-18 (detailed), 13-22 (maximum detail).',
               style: TextStyle(
                 fontSize: 11,
                 color: AppTheme.textSecondary,

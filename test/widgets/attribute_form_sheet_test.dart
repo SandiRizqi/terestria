@@ -137,7 +137,7 @@ void main() {
       GeoPoint(latitude: -6.200, longitude: 106.801, accuracy: 7.8, timestamp: DateTime.utc(2026)),
       GeoPoint(latitude: -6.201, longitude: 106.801, accuracy: 0, timestamp: DateTime.utc(2026)),
     ]);
-    expect(find.text('Average GPS accuracy 8.4 m — project limit 5 m'), findsOneWidget);
+    expect(find.text('Average GPS accuracy 8.4 m, project limit 5 m'), findsOneWidget);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(storage.saved, hasLength(1));

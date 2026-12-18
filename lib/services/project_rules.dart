@@ -74,7 +74,7 @@ String accuracyViolationText(AccuracyViolation v) {
 String projectLimitText(double limit, double? currentAccuracy) {
   final text = 'Project limit ${formatNumber(limit)} m';
   if (currentAccuracy == null || currentAccuracy <= limit) return text;
-  return '$text — current GPS ±${formatAccuracy(currentAccuracy, limit: limit)} m '
+  return '$text, current GPS ±${formatAccuracy(currentAccuracy, limit: limit)} m '
       'is not enough';
 }
 
@@ -120,14 +120,14 @@ PointCapture decidePointCapture({
     return fresh ? GpsPointCapture(fix) : const ManualPointCapture();
   }
   final needs = 'this project needs ${formatNumber(limit)} m or better.';
-  if (!fresh) return RejectedPointCapture('No GPS fix yet — $needs');
+  if (!fresh) return RejectedPointCapture('No GPS fix yet, $needs');
   final accuracy = gpsAccuracy(fix);
   if (accuracy == null) {
-    return RejectedPointCapture('GPS accuracy unknown — $needs');
+    return RejectedPointCapture('GPS accuracy unknown, $needs');
   }
   if (accuracy > limit) {
     return RejectedPointCapture(
-        'Accuracy ${formatAccuracy(accuracy, limit: limit)} m — $needs');
+        'Accuracy ${formatAccuracy(accuracy, limit: limit)} m, $needs');
   }
   return GpsPointCapture(fix);
 }
@@ -151,7 +151,7 @@ AccuracySummaryInfo? accuracySummary(
   final over = value > limit;
   final label = isPoint ? 'GPS accuracy' : 'Average GPS accuracy';
   return AccuracySummaryInfo(
-    '$label ${formatAccuracy(value, limit: over ? limit : null)} m — '
+    '$label ${formatAccuracy(value, limit: over ? limit : null)} m, '
     'project limit ${formatNumber(limit)} m',
     over,
   );

@@ -1033,7 +1033,7 @@ Future<bool> initialize({bool requestBackground = true}) async {
     _belowRequirement = below;
     if (below) {
       _addConsoleLog('⚠ Quality ${_lastReceivedQuality ?? '?'} below '
-          'requirement "${_requiredFixQuality.name}" — positions not recorded');
+          'requirement "${_requiredFixQuality.name}". Positions not recorded');
       logWarn('RTK quality ${_lastReceivedQuality ?? '?'} below requirement '
           '"${_requiredFixQuality.name}" — points not recorded', tag: 'EMLID');
     } else {

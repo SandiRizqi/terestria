@@ -380,7 +380,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           Text('● used   ○ not used',
               style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
           Text(
-              '— elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',
+              ', elevation mask ${defaultElevationMaskDeg.toStringAsFixed(0)}°',
               style:
                   const TextStyle(fontSize: 11, color: AppTheme.warningColor)),
         ],

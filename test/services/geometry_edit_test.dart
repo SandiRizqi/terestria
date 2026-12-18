@@ -181,7 +181,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Average GPS accuracy 7.3 m — project limit 5 m'), findsOneWidget);
+    expect(find.text('Average GPS accuracy 7.3 m, project limit 5 m'), findsOneWidget);
 
     // Pilih titik 4 (±20 m) lalu hapus.
     for (var i = 0; i < 3; i++) {
@@ -191,7 +191,7 @@ void main() {
     expect(find.textContaining('Point 4 of 5'), findsOneWidget);
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    expect(find.text('Average GPS accuracy 3 m — project limit 5 m'), findsOneWidget);
+    expect(find.text('Average GPS accuracy 3 m, project limit 5 m'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

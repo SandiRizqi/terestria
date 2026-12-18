@@ -164,7 +164,7 @@ class _AttributeFormSheetState extends State<AttributeFormSheet> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Attributes — ${widget.project.name}',
+                        'Attributes: ${widget.project.name}',
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700),
                       ),

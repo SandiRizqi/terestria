@@ -802,7 +802,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 icon: Icons.location_on_rounded,
                 iconColor: AppTheme.infoText,
                 title: 'GeoJSON',
-                subtitle: 'Standard GIS format — opens in QGIS, ArcGIS, etc.',
+                subtitle: 'Standard GIS format. Opens in QGIS, ArcGIS, etc.',
                 onTap: () {
                   Navigator.pop(ctx);
                   _doExportGeoJSON();
@@ -816,7 +816,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 icon: Icons.table_chart_rounded,
                 iconColor: AppTheme.successText,
                 title: 'CSV',
-                subtitle: 'Table — opens in Excel, Google Sheets, etc.',
+                subtitle: 'Table. Opens in Excel, Google Sheets, etc.',
                 onTap: () {
                   Navigator.pop(ctx);
                   _doExportCSV();
@@ -844,7 +844,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 icon: Icons.folder_zip_rounded,
                 iconColor: AppTheme.warningText,
                 title: 'Shapefile (ZIP)',
-                subtitle: 'ESRI Shapefile in WGS84 — for ArcGIS, QGIS, etc.',
+                subtitle: 'ESRI Shapefile in WGS84. For ArcGIS, QGIS, etc.',
                 onTap: () {
                   Navigator.pop(ctx);
                   _doExportGisFile(_GisFormat.shapefile);
@@ -985,8 +985,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       showInfoFeedback(
         context,
         skipped.isEmpty
-            ? '$name saved — ${export.featureCount} features'
-            : '$name saved — ${export.featureCount} features. '
+            ? '$name saved, ${export.featureCount} features'
+            : '$name saved, ${export.featureCount} features. '
                 '${skipped.length} record(s) without a valid geometry were '
                 'skipped.',
         success: skipped.isEmpty,
@@ -1034,8 +1034,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       showInfoFeedback(
         context,
         skipped.isEmpty
-            ? 'GeoJSON saved — $features features'
-            : 'GeoJSON saved — $features features. ${skipped.length} '
+            ? 'GeoJSON saved, $features features'
+            : 'GeoJSON saved, $features features. ${skipped.length} '
                 'record(s) without a valid geometry were skipped.',
         success: skipped.isEmpty,
         warning: skipped.isNotEmpty,
@@ -1065,7 +1065,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       logInfo('Exported CSV "${project.name}": ${records.length} rows',
           tag: 'EXPORT');
       if (!mounted) return;
-      showInfoFeedback(context, 'CSV saved — ${records.length} rows',
+      showInfoFeedback(context, 'CSV saved, ${records.length} rows',
           success: true);
     } catch (e, st) {
       if (mounted) {
@@ -1083,7 +1083,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     if (!_isOnline) {
       showInfoFeedback(
           context,
-          'No internet connection. Your data is safe on this phone — sync '
+          'No internet connection. Your data is safe on this phone. Sync '
           'when you are online.',
           warning: true);
       return;
@@ -1146,7 +1146,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     if (r.abortedDueToAuth) {
       showInfoFeedback(
         context,
-        'Your session expired — sign in again, then tap Sync.',
+        'Your session expired. Sign in again, then tap Sync.',
         warning: true,
         duration: const Duration(seconds: 6),
         action: SnackBarAction(
@@ -1160,7 +1160,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       showInfoFeedback(
         context,
         '${r.successCount} uploaded, ${r.failedIds.length} still waiting. The '
-        'server could not be reached — your data is safe on this phone.',
+        'server could not be reached. Your data is safe on this phone.',
         warning: true,
         duration: const Duration(seconds: 6),
         action: SnackBarAction(
@@ -1264,7 +1264,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         title: const Text('Delete record?'),
         content: Text(data.isSynced
             ? 'This record is already on the server. Deleting it here only '
-                'removes it from this device — it stays on the server and can '
+                'removes it from this device. It stays on the server and can '
                 'come back after a full download. Ask an administrator to '
                 'delete it on the server.'
             : 'This record has not been uploaded yet. Deleting it removes it '

@@ -146,7 +146,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
 
     final ext = path.split('.').last.toLowerCase();
     if (ext != 'pbf' && ext != 'osm') {
-      showRoutingSnack('⚠️ Invalid file. Please select a .pbf or .osm file');
+      showRoutingSnack('Invalid file. Please select a .pbf or .osm file');
       return;
     }
 
@@ -159,11 +159,11 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     });
 
     if (imported != null) {
-      showRoutingSnack('✅ Routing data imported. Building routing engine...');
+      showRoutingSnack('Routing data imported. Building routing engine...');
       initRoutingEngine(reinit: true);
       await refreshRoadLayer(); // data jalan berganti → bangun ulang basemap
     } else {
-      showRoutingSnack('❌ Failed to import routing file');
+      showRoutingSnack('Failed to import routing file');
     }
   }
 
@@ -191,7 +191,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     await routingService.deleteOsmFile();
     if (mounted) setState(() => osmFilePath = null);
     await refreshRoadLayer(); // data dihapus → matikan basemap jalan
-    showRoutingSnack('🗑️ Routing data deleted');
+    showRoutingSnack('Routing data deleted');
   }
 
   // ─── Dialog / bottom sheet ─────────────────────────────────────────────────
@@ -545,7 +545,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     Navigator.pop(context);
 
     if (companies.isEmpty) {
-      showRoutingSnack('⚠️ No company available for this account');
+      showRoutingSnack('No company available for this account');
       return;
     }
 
@@ -602,13 +602,13 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
         final path = await routingService.getOsmFilePath();
         if (mounted) setState(() => osmFilePath = path);
         await refreshRoadLayer(); // data jalan baru → bangun ulang basemap
-        showRoutingSnack('✅ ${result.message} ($name)');
+        showRoutingSnack('${result.message} ($name)');
         break;
       case RoadPrepareStatus.empty:
         _showRoadsUnavailableDialog();
         break;
       case RoadPrepareStatus.error:
-        showRoutingSnack('❌ ${result.message}');
+        showRoutingSnack('${result.message}');
         break;
     }
   }
@@ -649,7 +649,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
       setState(() => osmFilePath = null);
       await refreshRoadLayer(); // data aktif dihapus → matikan basemap jalan
     }
-    showRoutingSnack('🗑️ Road data deleted');
+    showRoutingSnack('Road data deleted');
   }
 
   Future<DownloadableCompany?> _showCompanyPicker(
@@ -691,7 +691,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
                         ? '${c.roadCount} roads${isSaved ? ' • saved' : ''}'
                         : 'Not available'),
                     trailing: !c.hasData
-                        ? Text('—', style: TextStyle(color: AppTheme.textSecondary))
+                        ? Text('-', style: TextStyle(color: AppTheme.textSecondary))
                         : isSaved
                             ? const Chip(
                                 label: Text('Update',
@@ -841,9 +841,9 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
       final path = await routingService.getOsmFilePath();
       if (mounted) setState(() => osmFilePath = path);
       await refreshRoadLayer(); // aktifkan basemap jalan untuk data terpilih
-      showRoutingSnack('✅ ${result.message} (${chosen.name})');
+      showRoutingSnack('${result.message} (${chosen.name})');
     } else {
-      showRoutingSnack('❌ ${result.message}');
+      showRoutingSnack('${result.message}');
     }
   }
 }

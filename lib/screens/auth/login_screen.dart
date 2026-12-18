@@ -93,16 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Theme.of(context).primaryColor,
-              Theme.of(context).primaryColor.withOpacity(0.7),
-            ],
-          ),
-        ),
+        color: AppTheme.primaryGreen,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -203,7 +194,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
 
                   // Login Form Card
-                  Card(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Card(
                     elevation: 8,
                     shadowColor: Colors.black.withOpacity(0.2),
                     shape: RoundedRectangleBorder(
@@ -336,6 +329,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
+                  ),
                   ),
                   const SizedBox(height: 24),
 

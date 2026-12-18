@@ -13,7 +13,7 @@ import 'zip_helpers.dart';
 class MultipleShapefilesException extends LayerImportException {
   final List<String> names;
   const MultipleShapefilesException(this.names)
-      : super('The zip contains several shapefiles — choose one');
+      : super('The zip contains several shapefiles. Choose one');
 }
 
 /// Nama (path tanpa `.shp`) semua shapefile dalam zip, urut abjad. Berkas
@@ -104,7 +104,7 @@ void _checkLonLat(Map<String, dynamic> fc) {
       final lon = (c[0] as num).toDouble(), lat = (c[1] as num).toDouble();
       if (!lon.isFinite || !lat.isFinite || lon.abs() > 180 || lat.abs() > 90) {
         throw const LayerImportException(
-            'Shapefile coordinates are outside the lon/lat range — check the .prj file');
+            'Shapefile coordinates are outside the lon/lat range. Check the .prj file');
       }
       return;
     }

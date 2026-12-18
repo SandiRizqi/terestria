@@ -53,7 +53,7 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
   }
 
   Future<void> _restartTracking() async {
-    _snack('Applying settings — restarting tracking…');
+    _snack('Applying settings. Restarting tracking…');
     try {
       await _location.restartTracking();
       _snack('Settings applied to tracking');

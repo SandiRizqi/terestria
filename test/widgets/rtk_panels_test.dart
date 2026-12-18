@@ -151,7 +151,7 @@ void main() {
                   NtripMountpoint(name: 'CPKU', lat: 0, lon: 0), 75, false, true)),
           required: FixQuality.any,
           now: now);
-      expect(b.map((x) => x.text).join('|'), contains('waiting for corrections'));
+      expect(b.map((x) => x.text).join('|'), contains('Waiting for corrections'));
       expect(b.map((x) => x.text).join('|'), contains('75 km'));
     });
     test('base nyata jauh (Nearest InaCORS) → peringatan jarak', () {
@@ -185,8 +185,8 @@ void main() {
       String text(int seconds) => phoneRtkBannersFor(st(seconds),
               required: FixQuality.corrected, now: now).single.text;
       expect(text(20), contains('orbit data'));
-      expect(text(20), isNot(contains('choose another')));
-      expect(text(100), contains('choose another'));
+      expect(text(20), isNot(contains('Choose another')));
+      expect(text(100), contains('Choose another'));
     });
 
     test('float belum cukup akurat → disebut batasnya', () {

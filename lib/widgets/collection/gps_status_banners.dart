@@ -45,7 +45,7 @@ List<GpsBanner> gpsBannersFor({
 
   if (isTracking && isPaused) {
     banners.add(const GpsBanner(
-        blue, Icons.pause_circle, 'Tracking paused — points are not recorded'));
+        blue, Icons.pause_circle, 'Tracking paused. Points are not recorded'));
   }
 
   if (usingEmlid) {
@@ -53,11 +53,11 @@ List<GpsBanner> gpsBannersFor({
       banners.add(GpsBanner(
           orange,
           Icons.sync,
-          'RTK receiver disconnected — reconnecting'
+          'RTK receiver disconnected. Reconnecting'
           '${emlid.reconnectAttempt > 0 ? ' (attempt ${emlid.reconnectAttempt})' : ''}…'));
     } else if (!emlid.connected) {
       banners.add(const GpsBanner(orange, Icons.link_off,
-          'RTK receiver not connected — open Location Provider'));
+          'RTK receiver not connected. Open Location Provider'));
     } else if (sinceEmlidData != null &&
         sinceEmlidData.inSeconds > emlidStaleSeconds) {
       banners.add(GpsBanner(orange, Icons.hourglass_bottom,
@@ -66,7 +66,7 @@ List<GpsBanner> gpsBannersFor({
       banners.add(GpsBanner(
           red,
           Icons.gps_not_fixed,
-          'RTK ${(emlid.lastQuality ?? 'unknown').toUpperCase()} — below the '
+          'RTK ${(emlid.lastQuality ?? 'unknown').toUpperCase()}, below the '
           'required ${emlid.requiredQuality.toUpperCase()}; points are not '
           'recorded'));
     }
@@ -77,14 +77,14 @@ List<GpsBanner> gpsBannersFor({
     if (location == null) {
       if (sinceScreenOpen.inSeconds > 10) {
         banners.add(const GpsBanner(orange, Icons.gps_not_fixed,
-            'Waiting for a GPS fix — move to open sky'));
+            'Waiting for a GPS fix. Move to open sky'));
       }
     } else if (!location.recordable &&
         (location.accuracy ?? 0) > weakAccuracyMeters) {
       banners.add(GpsBanner(
           orange,
           Icons.gps_not_fixed,
-          'Weak GPS (±${location.accuracy!.toStringAsFixed(0)} m) — points '
+          'Weak GPS (±${location.accuracy!.toStringAsFixed(0)} m). Points '
           'are held until accuracy improves'));
     }
   }
@@ -106,18 +106,18 @@ List<GpsBanner> phoneRtkBannersFor(
     case PhoneRtkState.off when st.needsAccount:
       return const [
         GpsBanner(orange, Icons.login,
-            'Phone RTK needs your NTRIP account — using phone GPS. Sign in at '
+            'Phone RTK needs your NTRIP account. Using phone GPS. Sign in at '
             'Location Provider.')
       ];
     case PhoneRtkState.off:
       return const [
         GpsBanner(orange, Icons.power_settings_new,
-            'Phone RTK is off — using phone GPS.')
+            'Phone RTK is off. Using phone GPS.')
       ];
     case PhoneRtkState.error:
       return [
         GpsBanner(orange, Icons.error_outline,
-            'Phone RTK stopped: ${st.message ?? 'unknown error'} — using phone GPS')
+            'Phone RTK stopped: ${st.message ?? 'unknown error'}. Using phone GPS')
       ];
     case PhoneRtkState.starting:
       return const [GpsBanner(blue, Icons.sync, 'Starting Phone RTK…')];
@@ -127,7 +127,7 @@ List<GpsBanner> phoneRtkBannersFor(
   if (st.noCorrections) {
     return [
       GpsBanner(orange, Icons.cloud_off,
-          'Phone RTK has no corrections — '
+          'Phone RTK has no corrections, '
           '${st.message ?? 'check your NTRIP account in Location Provider'}. '
           'Using phone GPS.')
     ];
@@ -136,7 +136,7 @@ List<GpsBanner> phoneRtkBannersFor(
     return [
       GpsBanner(red, Icons.wrong_location_outlined,
           'Phone RTK is ${gap.toStringAsFixed(0)} m away from the phone\'s own '
-          'GPS — satellite signals are probably reflected. Using phone GPS. '
+          'GPS. Satellite signals are probably reflected. Using phone GPS. '
           'Move to open sky.')
     ];
   }
@@ -157,7 +157,7 @@ List<GpsBanner> phoneRtkBannersFor(
             orange,
             Icons.hourglass_bottom,
             last.hasRtcmEphemeris
-                ? 'Phone RTK: waiting for satellites — move to open sky. Using '
+                ? 'Phone RTK: waiting for satellites. Move to open sky. Using '
                     'phone GPS.'
                 : 'Phone RTK: receiving satellite orbit data, this can take '
                     '1–2 minutes. Using phone GPS.')
@@ -168,8 +168,8 @@ List<GpsBanner> phoneRtkBannersFor(
           orange,
           Icons.hourglass_bottom,
           age == null || age > 3600
-              ? 'Phone RTK: waiting for satellites — move to open sky'
-              : 'No Phone RTK position for $age s — using phone GPS')
+              ? 'Phone RTK: waiting for satellites. Move to open sky'
+              : 'No Phone RTK position for $age s. Using phone GPS')
     ];
   }
   if (st.phoneBetter) {
@@ -194,7 +194,7 @@ List<GpsBanner> phoneRtkBannersFor(
     banners.add(GpsBanner(
         orange,
         Icons.gps_not_fixed,
-        'Phone RTK ${q.toUpperCase()} ±${acc.toStringAsFixed(1)} m — Corrected '
+        'Phone RTK ${q.toUpperCase()} ±${acc.toStringAsFixed(1)} m. Corrected '
         'needs ${correctedMaxAccuracyMeters.toStringAsFixed(0)} m or better, '
         'which phones only reach with FIX; points are not recorded. To record '
         'them, set Required Fix Quality to Any.'));
@@ -202,7 +202,7 @@ List<GpsBanner> phoneRtkBannersFor(
     banners.add(GpsBanner(
         red,
         Icons.gps_not_fixed,
-        'Phone RTK ${q.toUpperCase()} — below the required '
+        'Phone RTK ${q.toUpperCase()}, below the required '
         '${required.name.toUpperCase()}; points are not recorded'
         '${q == 'float' || q == 'dgps' ? '. To use it, set Required Fix Quality to Any.' : ''}'));
   }
@@ -216,7 +216,7 @@ List<GpsBanner> phoneRtkBannersFor(
           : 0.0;
   if (km > farBaseKm) {
     banners.add(GpsBanner(orange, Icons.social_distance,
-        'Base station is ${km.toStringAsFixed(0)} km away — expect Float and '
+        'Base station is ${km.toStringAsFixed(0)} km away. Expect Float and '
         'lower accuracy'));
   }
   return banners;

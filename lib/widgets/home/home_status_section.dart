@@ -247,7 +247,7 @@ class HomeStatusSectionState extends State<HomeStatusSection> {
       if (busy) {
         subtitle = _progress ?? 'Syncing in the background…';
       } else if (!_online) {
-        subtitle = 'Offline — your data is safe on this phone';
+        subtitle = 'Offline. Your data is safe on this phone';
       } else if (lastAuto != null && !lastAuto.ok) {
         final t = TimeOfDay.fromDateTime(lastAuto.at).format(context);
         subtitle = lastAutoSyncSubtitle(lastAuto, t);

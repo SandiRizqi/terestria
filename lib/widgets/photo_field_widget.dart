@@ -281,7 +281,7 @@ class _PhotoFieldWidgetState extends State<PhotoFieldWidget>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('📸 Photo recovered'),
+              content: Text('Photo recovered'),
               backgroundColor: AppTheme.successFill,
               duration: Duration(seconds: 2),
             ),

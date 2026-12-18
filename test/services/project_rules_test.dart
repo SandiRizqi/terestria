@@ -43,7 +43,7 @@ void main() {
       final d = decide(fix: _p(7.4));
       expect(d, isA<RejectedPointCapture>());
       expect((d as RejectedPointCapture).message,
-          'Accuracy 7.4 m — this project needs 5 m or better.');
+          'Accuracy 7.4 m, this project needs 5 m or better.');
     });
 
     test('point: batas inklusif', () {
@@ -52,11 +52,11 @@ void main() {
 
     test('point: tanpa fix, fix basi, atau akurasi tak diketahui → ditolak', () {
       expect((decide(fix: null) as RejectedPointCapture).message,
-          'No GPS fix yet — this project needs 5 m or better.');
+          'No GPS fix yet, this project needs 5 m or better.');
       final stale = _p(2, at: _now.subtract(const Duration(seconds: 31)));
       expect(decide(fix: stale), isA<RejectedPointCapture>());
       expect((decide(fix: _p(null)) as RejectedPointCapture).message,
-          'GPS accuracy unknown — this project needs 5 m or better.');
+          'GPS accuracy unknown, this project needs 5 m or better.');
     });
 
     test('tanpa mode ikuti → titik manual (lolos aturan)', () {
@@ -116,16 +116,16 @@ void main() {
   group('ringkasan akurasi (form, sheet, layar edit, editor)', () {
     test('line/polygon: rata-rata dibanding batas', () {
       final over = accuracySummary(GeometryType.line, [_p(9), _p(7.8), _p(0)], 5)!;
-      expect(over.text, 'Average GPS accuracy 8.4 m — project limit 5 m');
+      expect(over.text, 'Average GPS accuracy 8.4 m, project limit 5 m');
       expect(over.over, isTrue);
       final ok = accuracySummary(GeometryType.polygon, [_p(3), _p(4)], 5)!;
-      expect(ok.text, 'Average GPS accuracy 3.5 m — project limit 5 m');
+      expect(ok.text, 'Average GPS accuracy 3.5 m, project limit 5 m');
       expect(ok.over, isFalse);
     });
 
     test('point: akurasi titiknya', () {
       expect(accuracySummary(GeometryType.point, [_p(7.4)], 5)!.text,
-          'GPS accuracy 7.4 m — project limit 5 m');
+          'GPS accuracy 7.4 m, project limit 5 m');
     });
 
     test('tanpa titik GPS atau tanpa batas → tidak ada ringkasan', () {
@@ -229,7 +229,7 @@ void main() {
 
   test('teks batas project di kartu status GPS', () {
     expect(projectLimitText(5, 3.2), 'Project limit 5 m');
-    expect(projectLimitText(5, 7.4), 'Project limit 5 m — current GPS ±7.4 m is not enough');
+    expect(projectLimitText(5, 7.4), 'Project limit 5 m, current GPS ±7.4 m is not enough');
     expect(projectLimitText(2.5, null), 'Project limit 2.5 m');
   });
 

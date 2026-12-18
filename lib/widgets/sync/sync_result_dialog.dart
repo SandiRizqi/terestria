@@ -15,15 +15,15 @@ Future<void> showFullSyncResult(
   VoidCallback? onRetry,
 }) async {
   if (result.abortedDueToAuth) {
-    showInfoFeedback(context, 'Your session expired — sign in again, then sync.',
+    showInfoFeedback(context, 'Your session expired. Sign in again, then sync.',
         warning: true, duration: const Duration(seconds: 6));
     return;
   }
   if (result.abortedDueToConnection) {
     showInfoFeedback(
         context,
-        'The server could not be reached. Your data is safe on this phone — '
-        'try again later.',
+        'The server could not be reached. Your data is safe on this phone. '
+        'Try again later.',
         warning: true,
         duration: const Duration(seconds: 6));
     return;

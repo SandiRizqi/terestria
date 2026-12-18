@@ -208,14 +208,14 @@ class _PendingLogoutDialogState extends State<_PendingLogoutDialog> {
               ),
             if (d.trackingSessions > 0) ...[
               const SizedBox(height: 6),
-              Text('Tracking sessions are not synced — save them first from '
+              Text('Tracking sessions are not synced. Save them first from '
                   'the Active Tracking panel.',
                   style: TextStyle(fontSize: 12, color: AppTheme.textPrimary)),
             ],
             if (d.drafts > 0) ...[
               const SizedBox(height: 6),
               Text('Drafts are points and form values that were not saved as '
-                  'records yet — open the project to save them.',
+                  'records yet. Open the project to save them.',
                   style: TextStyle(fontSize: 12, color: AppTheme.textPrimary)),
             ],
             const SizedBox(height: 12),

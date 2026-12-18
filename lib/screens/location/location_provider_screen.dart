@@ -1093,7 +1093,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                             _buildEmlidNotice(
                               color: AppTheme.warningText,
                               icon: Icons.sync,
-                              title: 'Connection lost — reconnecting'
+                              title: 'Connection lost. Reconnecting'
                                   '${_emlidState.reconnectAttempt > 0 ? ' (attempt ${_emlidState.reconnectAttempt})' : ''}…',
                               detail: "Stay within the receiver's Wi-Fi "
                                   'range. Tap Disconnect to stop.',
@@ -1104,8 +1104,8 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                             _buildEmlidNotice(
                               color: AppTheme.errorText,
                               icon: Icons.gps_not_fixed,
-                              title: 'RTK ${(_emlidState.lastQuality ?? 'unknown').toUpperCase()} '
-                                  '— below the required '
+                              title: 'RTK ${(_emlidState.lastQuality ?? 'unknown').toUpperCase()}'
+                                  ', below the required '
                                   '${_emlidState.requiredQuality.toUpperCase()}',
                               detail: 'Positions are shown but NOT recorded '
                                   'until the fix quality improves.',

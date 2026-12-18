@@ -28,7 +28,7 @@ void main() {
             geometryType: GeometryType.polygon,
             points: [_p(9), _p(7.8), _p(0)],
             limit: 5));
-    expect(find.text('Average GPS accuracy 8.4 m — project limit 5 m'), findsOneWidget);
+    expect(find.text('Average GPS accuracy 8.4 m, project limit 5 m'), findsOneWidget);
     expect(find.textContaining('server will reject'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -39,7 +39,7 @@ void main() {
         tester,
         AccuracySummary(
             geometryType: GeometryType.line, points: [_p(3), _p(4)], limit: 5));
-    expect(find.text('Average GPS accuracy 3.5 m — project limit 5 m'), findsOneWidget);
+    expect(find.text('Average GPS accuracy 3.5 m, project limit 5 m'), findsOneWidget);
     expect(find.textContaining('server will reject'), findsNothing);
   });
 

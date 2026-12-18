@@ -63,7 +63,7 @@ class NtripProbeResult {
               'position, choose another mountpoint.$_base',
         NtripProbeOutcome.noData =>
           'The account works, but $mountpoint sent no corrections. The area '
-              'may not be covered — choose another mountpoint.',
+              'may not be covered. Choose another mountpoint.',
         NtripProbeOutcome.unauthorized =>
           'The caster rejected the user name or password.',
         NtripProbeOutcome.mountpointNotFound =>

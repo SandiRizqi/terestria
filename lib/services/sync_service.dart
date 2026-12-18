@@ -160,7 +160,7 @@ class SyncService {
 
   /// Pesan untuk record berkonflik (server & HP sama-sama mengubahnya).
   static const String conflictMessage =
-      'Changed on the server by someone else — open the project to choose '
+      'Changed on the server by someone else. Open the project to choose '
       'which version to keep.';
 
   // ==================== EKSKLUSIVITAS ====================

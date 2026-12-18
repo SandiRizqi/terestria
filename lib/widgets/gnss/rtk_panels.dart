@@ -142,9 +142,9 @@ class RtkSolutionPanel extends StatelessWidget {
         ],
         ResponsiveCards(children: [
           _card('Position (WGS84)', [
-            _row('Latitude', s.hasPosition ? _f(s.lat, 8) : '—'),
-            _row('Longitude', s.hasPosition ? _f(s.lon, 8) : '—'),
-            _row('Ellipsoid height', s.hasPosition ? '${_f(s.h, 3)} m' : '—'),
+            _row('Latitude', s.hasPosition ? _f(s.lat, 8) : '-'),
+            _row('Longitude', s.hasPosition ? _f(s.lon, 8) : '-'),
+            _row('Ellipsoid height', s.hasPosition ? '${_f(s.h, 3)} m' : '-'),
             if (utm != null) ...[
               _row('UTM zone', utm.label),
               _row('Easting', '${_f(utm.easting, 3)} m'),
@@ -158,7 +158,7 @@ class RtkSolutionPanel extends StatelessWidget {
                 '${_f(s.sdn, 3)} / ${_f(s.sde, 3)} / ${_f(s.sdu, 3)} m'),
             _row('Ratio (AR)', _f(s.ratio, 1)),
             _row('Satellites', '${s.ns}'),
-            _row('Correction age', s.age > 0 ? '${_f(s.age, 1)} s' : '—'),
+            _row('Correction age', s.age > 0 ? '${_f(s.age, 1)} s' : '-'),
           ]),
           _card('DOP', [
             _row('GDOP / PDOP', '${_f(s.gdop, 1)} / ${_f(s.pdop, 1)}'),
@@ -232,7 +232,7 @@ class RtkCorrectionsPanel extends StatelessWidget {
           _card('NTRIP', [
             _row('State', st.toUpperCase(),
                 color: ok ? const Color(0xFF2E7D32) : const Color(0xFFEF6C00)),
-            _row('Mountpoint', s.base?.mountpoint ?? mountpoint ?? '—'),
+            _row('Mountpoint', s.base?.mountpoint ?? mountpoint ?? '-'),
             _row('Data rate', '${_f(s.rtcmBps, 0)} B/s'),
             _row('Received', '${(s.ntrip.bytes / 1024).toStringAsFixed(1)} kB'),
             if (s.ntrip.message.isNotEmpty) _row('Message', s.ntrip.message),
@@ -245,7 +245,7 @@ class RtkCorrectionsPanel extends StatelessWidget {
                     : '${_f(s.base!.lat, 7)}, ${_f(s.base!.lon, 7)}'),
             if (s.base != null) _row('Height', '${_f(s.base!.h, 3)} m'),
             _row('Baseline',
-                s.baselineKm > 0 ? '${_f(s.baselineKm, 2)} km' : '—',
+                s.baselineKm > 0 ? '${_f(s.baselineKm, 2)} km' : '-',
                 color: s.baselineKm > 20 ? const Color(0xFFEF6C00) : null),
             _row('Base satellites', '${s.baseSats.length}'),
             _row('Common satellites', '${s.nbase}'),

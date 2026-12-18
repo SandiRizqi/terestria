@@ -150,7 +150,7 @@ class SyncPendingBanner extends StatelessWidget {
         ? 'Project not on the server yet'
         : '${_plural(unsyncedCount, 'record', 'records')} not synced';
     final hint = !isOnline
-        ? 'Offline — safe on this phone'
+        ? 'Offline. Safe on this phone'
         : !projectSynced
             ? 'Sync uploads the project first'
             : 'Tap Sync to upload';

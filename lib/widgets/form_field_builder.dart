@@ -114,7 +114,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
     if (_selectedType == FieldType.multiselect) {
       for (final option in options) {
         if (option.contains(multiselectSeparator)) {
-          return 'Options cannot contain ";" — it separates the chosen '
+          return 'Options cannot contain ";". It separates the chosen '
               'values ("$option")';
         }
       }
@@ -331,7 +331,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
                   decoration: const InputDecoration(
                     labelText: 'Unit',
                     hintText: 'e.g. cm',
-                    helperText: 'Display only — values stay plain numbers',
+                    helperText: 'Display only. Values stay plain numbers',
                     helperMaxLines: 2,
                     border: OutlineInputBorder(),
                     counterText: '',

@@ -241,7 +241,7 @@ class _NavigationScreenState extends State<NavigationScreen>
           ? await _routingService.reinitialize()
           : await _routingService.initialize();
       if (!mounted) return;
-      if (!ok) _showSnackBar('⚠️ Routing engine failed to load. Re-import routing file.');
+      if (!ok) _showSnackBar('Routing engine failed to load. Re-import routing file.');
     } catch (e) {
       if (mounted) _showSnackBar(loggedErrorMessage('Could not start offline routing', e, tag: 'NAV'));
     } finally {
@@ -258,7 +258,7 @@ class _NavigationScreenState extends State<NavigationScreen>
       // Android permintaannya membuka halaman izin di luar app.
       final hasPermission = await _locationService.checkAndRequestPermission(requestBackground: false);
       if (!hasPermission) {
-        if (mounted) _showSnackBar('⚠️ Location permission required for navigation');
+        if (mounted) _showSnackBar('Location permission required for navigation');
         return;
       }
 
@@ -379,7 +379,7 @@ class _NavigationScreenState extends State<NavigationScreen>
 
       // U-turn check
       if (_routingService.detectUTurn(_uTurnWindow)) {
-        _showSnackBar('⚠️ Possible U-turn detected');
+        _showSnackBar('Possible U-turn detected');
       }
 
       // Off-route → debounced recalculate (fitBounds: false — don't zoom out
@@ -432,7 +432,7 @@ class _NavigationScreenState extends State<NavigationScreen>
       return;
     }
     final gps = _currentGps;
-    if (gps == null) { _showSnackBar('⚠️ GPS not available yet'); return; }
+    if (gps == null) { _showSnackBar('GPS not available yet'); return; }
     if (_osmFilePath == null) { showOsmMissingDialog(); return; }
 
     // Persist the active profile so off-route recalculation keeps the same
@@ -448,7 +448,7 @@ class _NavigationScreenState extends State<NavigationScreen>
       );
       if (!mounted) return;
       if (result == null) {
-        _showSnackBar('❌ Route calculation failed. Make sure routing data covers this area.');
+        _showSnackBar('Route calculation failed. Make sure routing data covers this area.');
         return;
       }
       setState(() {
@@ -1861,7 +1861,7 @@ class _ProjectSelectorSheet extends StatelessWidget {
             ListTile(
               leading: Icon(Icons.do_not_disturb_rounded,
                   color: AppTheme.textSecondary),
-              title: const Text('— None —',
+              title: const Text('None',
                   style: TextStyle(fontSize: 13)),
               trailing: selectedProject == null
                   ? Icon(Icons.check_circle,

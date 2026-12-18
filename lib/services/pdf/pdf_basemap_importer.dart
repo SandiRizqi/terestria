@@ -72,7 +72,7 @@ class PdfBasemapImporter {
       pdfStatus: PdfProcessingStatus.completed,
       processingProgress: 1.0,
       processingMessage:
-          '✅ Ready! (${imageWidth}x$imageHeight, $imageSizeMB MB @ $dpi DPI)',
+          'Ready! (${imageWidth}x$imageHeight, $imageSizeMB MB @ $dpi DPI)',
       pdfSourcePath: result['source_pdf'] as String?,
       pdfPageWidthPts: pageW,
       pdfPageHeightPts: pageH,

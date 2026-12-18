@@ -153,7 +153,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
               id: 'location_permission',
               title: 'Location access',
               detail: 'Only "While Using the App". iOS may pause tracking '
-                  'while Terestria is in the background — choose "Always".',
+                  'while Terestria is in the background. Choose "Always".',
               level: ReadinessLevel.warning,
               fix: ReadinessFix.openAppSettings,
               fixLabel: 'Open settings',
@@ -241,7 +241,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
         id: 'gps_fix',
         title: 'GPS signal',
         detail: '$accText$quality · ${_ago(age)}'
-            '${stale ? '. This fix is old — test again outdoors.' : weak ? '. Signal is weak — move to an open area.' : fair ? '. Usable; accuracy improves after a minute outdoors.' : ''}',
+            '${stale ? '. This fix is old. Test again outdoors.' : weak ? '. Signal is weak. Move to an open area.' : fair ? '. Usable; accuracy improves after a minute outdoors.' : ''}',
         level: (stale || weak || fair)
             ? ReadinessLevel.warning
             : ReadinessLevel.ok,
@@ -260,7 +260,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
       items.add(ReadinessItem(
         id: 'emlid',
         title: 'RTK receiver (Emlid)',
-        detail: 'Connection lost — reconnecting (attempt ${e.reconnectAttempt}).',
+        detail: 'Connection lost. Reconnecting (attempt ${e.reconnectAttempt}).',
         level: ReadinessLevel.warning,
         fix: ReadinessFix.openLocationProvider,
         fixLabel: 'Open',
@@ -310,7 +310,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
       items.add(const ReadinessItem(
         id: 'battery',
         title: 'Battery optimization',
-        detail: 'Off for Terestria — tracking can run with the screen off.',
+        detail: 'Off for Terestria. Tracking can run with the screen off.',
         level: ReadinessLevel.ok,
       ));
     } else {
@@ -359,7 +359,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
         id: 'storage',
         title: 'Storage',
         detail: 'Only ${formatBytes(i.freeBytes!)} free. Photos and offline '
-            'maps may fail — free up space.',
+            'maps may fail. Free up space.',
         level: ReadinessLevel.warning,
       ));
     case StorageLevel.critical:
@@ -367,7 +367,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
         id: 'storage',
         title: 'Storage',
         detail: 'Almost full (${formatBytes(i.freeBytes!)} free). Data may '
-            'not be saved — free up space before going out.',
+            'not be saved. Free up space before going out.',
         level: ReadinessLevel.problem,
       ));
     case StorageLevel.unknown:
@@ -389,7 +389,7 @@ List<ReadinessItem> evaluateReadiness(ReadinessInputs i) {
         id: 'offline_map',
         title: 'Offline map',
         detail: '$map is not saved for your current area. Without internet '
-            'the map will be blank — download the area first.',
+            'the map will be blank. Download the area first.',
         level: ReadinessLevel.warning,
         fix: ReadinessFix.openBasemaps,
         fixLabel: 'Basemaps',

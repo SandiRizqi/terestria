@@ -62,7 +62,7 @@ class _SatRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sigs = s.signals.isEmpty
-        ? const [GnssSignal(band: '—', cn0: 0, adrValid: false, cycleSlip: false, lockSec: 0)]
+        ? const [GnssSignal(band: '-', cn0: 0, adrValid: false, cycleSlip: false, lockSec: 0)]
         : s.signals;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

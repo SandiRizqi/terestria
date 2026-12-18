@@ -93,7 +93,7 @@ void main() {
         ),
       );
       expect(find.text('Project not on the server yet'), findsOneWidget);
-      expect(find.text('Offline — safe on this phone'), findsOneWidget);
+      expect(find.text('Offline. Safe on this phone'), findsOneWidget);
       final sync =
           tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Sync'));
       expect(sync.onPressed, isNull);

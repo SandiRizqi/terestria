@@ -238,7 +238,7 @@ void main() {
     expect(find.text('No problems found'), findsOneWidget);
     expect(find.text('Tap to test GPS signal'), findsOneWidget);
     expect(find.text('12 records · 30 photos waiting'), findsOneWidget);
-    expect(find.text('Offline — your data is safe on this phone'),
+    expect(find.text('Offline. Your data is safe on this phone'),
         findsOneWidget);
     final sync = tester.widget<FilledButton>(
         find.widgetWithText(FilledButton, 'Sync now'));

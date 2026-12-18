@@ -128,7 +128,7 @@ class ProjectRulesSection extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           selected.isEmpty
-              ? 'Off — records may repeat the same values.'
+              ? 'Off. Records may repeat the same values.'
               : '${selected.map((f) => f.label).join(' + ')} must be unique in '
                   'this project. These fields are always required.',
           style: muted,

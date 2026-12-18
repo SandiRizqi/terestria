@@ -594,7 +594,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     );
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(report.success
-          ? 'Logged out — data on this phone was cleared'
+          ? 'Logged out. Data on this phone was cleared'
           : 'Logged out, but some data could not be cleared '
               '(${report.failed.keys.join(', ')})'),
     ));

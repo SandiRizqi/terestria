@@ -379,7 +379,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           : await _routingService.initialize();
       if (!mounted) return;
       if (!ok) {
-        _showSnackBar('⚠️ Routing engine failed to load. Try re-importing the routing file.');
+        _showSnackBar('Routing engine failed to load. Try re-importing the routing file.');
       }
     } catch (e) {
       if (mounted) _showSnackBar(loggedErrorMessage('Could not start offline routing', e, tag: 'NAV'));
@@ -402,7 +402,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
 
     final gps = _currentLocation;
     if (gps == null) {
-      _showSnackBar('⚠️ GPS not available yet');
+      _showSnackBar('GPS not available yet');
       return;
     }
 
@@ -425,7 +425,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       if (!mounted) return;
 
       if (result == null) {
-        _showSnackBar('❌ Route calculation failed. Make sure routing data covers this area.');
+        _showSnackBar('Route calculation failed. Make sure routing data covers this area.');
         return;
       }
 

@@ -625,7 +625,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
               value: null,
               child: Text(auto == null
                   ? 'Automatic (nearest)'
-                  : 'Automatic — now ${auto.mountpoint.name}'
+                  : 'Automatic, now ${auto.mountpoint.name}'
                       '${auto.isNetwork ? ' (network)' : ''}'
                       '${auto.hasDistance ? ' · ${auto.distanceKm.toStringAsFixed(0)} km' : ''}'),
             ),
@@ -653,7 +653,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
-              'Nearest station is more than 20 km away — expect Float more often.',
+              'Nearest station is more than 20 km away. Expect Float more often.',
               style: TextStyle(fontSize: 12, color: AppTheme.warningColor),
             ),
           ),

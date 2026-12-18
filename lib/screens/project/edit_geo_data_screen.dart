@@ -273,7 +273,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                                     color: AppTheme.warningColor.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: Text('Edited — not saved yet',
+                                  child: Text('Edited. Not saved yet',
                                       style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,

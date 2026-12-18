@@ -1268,7 +1268,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         title: const Text('Delete record?'),
         content: Text(data.isSynced
             ? 'This record is already on the server. Deleting it here only '
-                'removes it from this device — it stays on the server and can '
+                'removes it from this device. It stays on the server and can '
                 'come back after a full download. Ask an administrator to '
                 'delete it on the server.'
             : 'This record has not been uploaded yet. Deleting it removes it '
@@ -1430,7 +1430,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         showInfoFeedback(
             context,
             _locationService.emlidStatus.value.reconnecting
-                ? 'RTK receiver disconnected — reconnecting…'
+                ? 'RTK receiver disconnected. Reconnecting…'
                 : 'RTK receiver is not connected. Open Location Provider to connect.',
             warning: true);
       }
@@ -1714,13 +1714,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           context,
           switch (existing.source) {
             TrackSource.emlid =>
-              'This session was recorded with RTK GPS — connect the Emlid '
+              'This session was recorded with RTK GPS. Connect the Emlid '
                   'receiver so new points are added.',
             TrackSource.rawGnss =>
-              'This session was recorded with Phone RTK — switch the '
+              'This session was recorded with Phone RTK. Switch the '
                   'provider to Phone RTK so new points are added.',
             TrackSource.phone =>
-              'This session was recorded with phone GPS — switch the '
+              'This session was recorded with phone GPS. Switch the '
                   'provider to Phone so new points are added.',
           },
           warning: true,
@@ -1790,7 +1790,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       showInfoFeedback(
           context,
           'Tracking started with $providerName. It continues with the screen '
-          'off — but do not swipe Terestria away from recent apps, that stops '
+          'off, but do not swipe Terestria away from recent apps, that stops '
           'tracking.',
           success: true,
           duration: const Duration(seconds: 5));
@@ -1934,7 +1934,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     HapticFeedback.lightImpact();
     logInfo('Tracking paused for "${widget.project.name}"', tag: 'COLLECT');
     if (mounted) {
-      showInfoFeedback(context, 'Tracking paused — new points are not recorded.',
+      showInfoFeedback(context, 'Tracking paused. New points are not recorded.',
           duration: const Duration(seconds: 2));
     }
   }
@@ -2122,7 +2122,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       final window = Duration(
           seconds: GpsSettingsService().settings.phoneRtkAverageSeconds);
       showInfoFeedback(context,
-          'Averaging Phone RTK for ${window.inSeconds} s — hold still…',
+          'Averaging Phone RTK for ${window.inSeconds} s. Hold still…',
           duration: window);
       final averaged = await rtk.captureAveraged(window: window);
       if (!mounted) return;
@@ -3413,7 +3413,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 color: AppTheme.primaryText,
               ),
               const SizedBox(width: 8),
-              Text(
+              Flexible(
+                child: Text(
                 widget.project.geometryType
                     .toString()
                     .split('.')
@@ -3423,6 +3424,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                   color: AppTheme.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
@@ -4133,7 +4137,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         ? AppTheme.textSecondary
         : (meetsReq ? AppTheme.successText : AppTheme.warningText);
     final accText = acc == null
-        ? '± — m'
+        ? '± - m'
         : '±${acc < 1 ? acc.toStringAsFixed(2) : acc.toStringAsFixed(1)} m';
     final limit = widget.project.minAccuracy;
     final overLimit = limit != null && acc != null && acc > limit;
@@ -4148,7 +4152,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     ? 'Tracking · not recording'
                     : 'Tracking')
             : (_session?.pendingSave ?? false)
-                ? 'Stopped — not saved yet'
+                ? 'Stopped. Not saved yet'
                 : 'Ready';
     final statusIcon = drawing
         ? Icons.edit

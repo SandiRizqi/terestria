@@ -120,7 +120,7 @@ List<String> geometryWarnings(GeometryType type, List<GeoPoint> pts) {
         }
         if (polygonSelfIntersects(pts) == true) {
           warnings.add('The polygon edges cross each other. The area may be '
-              'wrong — check the points before saving.');
+              'wrong. Check the points before saving.');
         }
       }
       break;

@@ -130,17 +130,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Theme.of(context).primaryColor,
-              Theme.of(context).primaryColor.withOpacity(0.85),
-              const Color(0xFF014D25), // tone gelap di bawah
-            ],
-          ),
-        ),
+        color: AppTheme.primaryGreen,
         child: Stack(
           children: [
             // Konten utama — tengah layar

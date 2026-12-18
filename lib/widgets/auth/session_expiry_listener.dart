@@ -171,7 +171,7 @@ class _SessionExpiredDialogState extends State<SessionExpiredDialog> {
             children: [
               const Text(
                 'The server no longer accepts your sign-in. Your projects, '
-                'records and photos are safe on this device — sign in again '
+                'records and photos are safe on this device. Sign in again '
                 'to keep syncing. Do NOT log out: logging out deletes '
                 'unsynced data.',
               ),

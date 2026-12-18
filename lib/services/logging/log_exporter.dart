@@ -68,7 +68,7 @@ String buildInfoText({
   required Map<String, dynamic> gpsSettings,
 }) {
   final b = StringBuffer()
-    ..writeln('Terestria — diagnostic log')
+    ..writeln('Terestria diagnostic log')
     ..writeln('Created: ${now.toIso8601String()}')
     ..writeln('OS: $os $osVersion')
     ..writeln('GPS provider: $provider')

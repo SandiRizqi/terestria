@@ -184,7 +184,7 @@ void main() {
             sinceEmlidData: null,
             sinceScreenOpen: Duration.zero,
           ).single.text,
-          contains('reconnecting'));
+          contains('Reconnecting'));
       expect(
           gpsBannersFor(
             usingEmlid: true,

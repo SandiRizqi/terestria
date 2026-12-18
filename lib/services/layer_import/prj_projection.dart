@@ -18,8 +18,8 @@ CoordTransform? transformFromPrj(String? prj, {required List<double> bbox}) {
   if (wkt.isEmpty) {
     if (_looksLikeDegrees(bbox)) return null;
     throw const LayerImportException(
-        'The shapefile has no .prj and its coordinates are not degrees — '
-        'include the .prj file (WGS84 / UTM WGS84) in the zip');
+        'The shapefile has no .prj and its coordinates are not degrees. '
+        'Include the .prj file (WGS84 / UTM WGS84) in the zip');
   }
 
   final upper = wkt.toUpperCase();
