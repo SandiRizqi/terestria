@@ -1,0 +1,665 @@
+[
+ {
+  "name": "same form",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "Blok",
+     "type": "text"
+    },
+    {
+     "label": "Pokok",
+     "type": "number"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "Blok",
+    "type": "text"
+   },
+   {
+    "label": "Pokok",
+    "type": "number"
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "field order does not matter",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    },
+    {
+     "label": "B",
+     "type": "date"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "B",
+    "type": "date"
+   },
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "template stored as a plain list",
+  "groupGeometry": "point",
+  "template": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "no template",
+  "groupGeometry": "point",
+  "template": null,
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [
+   {
+    "code": "no_template",
+    "label": "",
+    "message": "This group has no form format yet. Ask an admin to set it up."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "template without fields",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": []
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [
+   {
+    "code": "no_template",
+    "label": "",
+    "message": "This group has no form format yet. Ask an admin to set it up."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "geometry differs",
+  "groupGeometry": "polygon",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [
+   {
+    "code": "geometry_mismatch",
+    "label": "",
+    "message": "This group needs Polygon projects. This project is Point."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "geometry and field problems are reported together",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "line",
+  "formFields": [],
+  "errors": [
+   {
+    "code": "geometry_mismatch",
+    "label": "",
+    "message": "This group needs Point projects. This project is Line."
+   },
+   {
+    "code": "field_missing",
+    "label": "A",
+    "message": "Add a Text field named \"A\"."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "field missing",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "Pokok",
+     "type": "number"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [],
+  "errors": [
+   {
+    "code": "field_missing",
+    "label": "Pokok",
+    "message": "Add a Number field named \"Pokok\"."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "label differs in case and spaces",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "Jumlah Pokok",
+     "type": "number"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": " jumlah  pokok",
+    "type": "number"
+   }
+  ],
+  "errors": [
+   {
+    "code": "field_missing",
+    "label": "Jumlah Pokok",
+    "message": "Rename \" jumlah  pokok\" to \"Jumlah Pokok\"."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "label nearly right and type wrong",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "Pokok",
+     "type": "number"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "POKOK",
+    "type": "text"
+   }
+  ],
+  "errors": [
+   {
+    "code": "field_missing",
+    "label": "Pokok",
+    "message": "Rename \"POKOK\" to \"Pokok\" and change its type to Number."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "type differs",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "Pokok",
+     "type": "number"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "Pokok",
+    "type": "decimal"
+   }
+  ],
+  "errors": [
+   {
+    "code": "field_type_mismatch",
+    "label": "Pokok",
+    "message": "Change \"Pokok\" from Decimal to Number."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "type unknown to this version",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "signature"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [
+   {
+    "code": "field_type_mismatch",
+    "label": "A",
+    "message": "Change \"A\" from Text to signature."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "same options in another order",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "S",
+     "type": "dropdown",
+     "options": [
+      "Ya",
+      "Tidak"
+     ]
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "S",
+    "type": "dropdown",
+    "options": [
+     "Tidak",
+     "Ya"
+    ]
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "fewer options than the group",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "S",
+     "type": "dropdown",
+     "options": [
+      "Ya",
+      "Tidak"
+     ]
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "S",
+    "type": "dropdown",
+    "options": [
+     "Ya"
+    ]
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "dropdown options outside the group",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "S",
+     "type": "dropdown",
+     "options": [
+      "Ya",
+      "Tidak"
+     ]
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "S",
+    "type": "dropdown",
+    "options": [
+     "Ya",
+     "Mungkin",
+     "ya"
+    ]
+   }
+  ],
+  "errors": [
+   {
+    "code": "extra_options",
+    "label": "S",
+    "message": "Remove these options from \"S\": Mungkin, ya."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "multiple choice options outside the group",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "S",
+     "type": "multiselect",
+     "options": [
+      "A",
+      "B"
+     ]
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "S",
+    "type": "multiselect",
+    "options": [
+     "A",
+     "C"
+    ]
+   }
+  ],
+  "errors": [
+   {
+    "code": "extra_options",
+    "label": "S",
+    "message": "Remove these options from \"S\": C."
+   }
+  ],
+  "warnings": []
+ },
+ {
+  "name": "group lists no options",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "S",
+     "type": "dropdown"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "S",
+    "type": "dropdown",
+    "options": [
+     "Bebas"
+    ]
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "options on a text field are ignored",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "S",
+     "type": "text",
+     "options": [
+      "A"
+     ]
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "S",
+    "type": "text",
+    "options": [
+     "B"
+    ]
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "required in the group, optional here",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text",
+     "required": true
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [],
+  "warnings": [
+   {
+    "code": "not_required",
+    "label": "A",
+    "message": "\"A\" is required in this group but optional in this project."
+   }
+  ]
+ },
+ {
+  "name": "required here only",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text",
+    "required": true
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "extra field",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   },
+   {
+    "label": "Catatan",
+    "type": "textarea"
+   }
+  ],
+  "errors": [],
+  "warnings": [
+   {
+    "code": "extra_field",
+    "label": "Catatan",
+    "message": "\"Catatan\" is not in the group format. It becomes an extra column in the group table."
+   }
+  ]
+ },
+ {
+  "name": "extra photo field has no column",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   },
+   {
+    "label": "Foto",
+    "type": "photo"
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "repeated label with one right type",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "number"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   {
+    "label": "A",
+    "type": "text"
+   },
+   {
+    "label": "A",
+    "type": "number"
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "broken entries are skipped",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    null,
+    "x",
+    {
+     "type": "text"
+    },
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": [
+   null,
+   3,
+   {
+    "label": "A",
+    "type": "text"
+   }
+  ],
+  "errors": [],
+  "warnings": []
+ },
+ {
+  "name": "project without a form",
+  "groupGeometry": "point",
+  "template": {
+   "formFields": [
+    {
+     "label": "A",
+     "type": "text"
+    }
+   ]
+  },
+  "projectGeometry": "point",
+  "formFields": null,
+  "errors": [
+   {
+    "code": "field_missing",
+    "label": "A",
+    "message": "Add a Text field named \"A\"."
+   }
+  ],
+  "warnings": []
+ }
+]
