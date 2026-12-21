@@ -242,6 +242,57 @@ void main() {
       expect(calls, ['refresh hilang', 'fixes This point is no longer available.']);
     });
 
+    group('keputusan project group', () {
+      const data = {
+        'type': 'group_request_decided',
+        'project_id': 'p1',
+        'request_id': 'r1',
+        'status': 'approved'
+      };
+      var ready = true;
+      late PushDispatcher d;
+
+      setUp(() {
+        ready = true;
+        d = PushDispatcher(
+          refresh: (id) async => RecordRefresh.updated,
+          openRecord: (projectId, id) async => calls.add('open $projectId/$id'),
+          openNeedsFixing: (m) async => calls.add('fixes $m'),
+          recordExists: (id) async => true,
+          canNavigate: () => ready,
+          isLoggedIn: () async => true,
+          refreshGroupRequests: () async => calls.add('status'),
+          openProject: (id) async => calls.add('project $id'),
+        );
+      });
+
+      test('foreground: hanya menyegarkan status', () async {
+        await d.onForeground(data);
+        expect(calls, ['status']);
+      });
+
+      test('tap: menyegarkan status dan membuka project', () async {
+        await d.onOpened(data);
+        expect(calls, ['status', 'project p1']);
+      });
+
+      test('app mati: project dibuka sekali setelah layar siap', () async {
+        ready = false;
+        await d.onOpened(data);
+        expect(calls, ['status']);
+        ready = true;
+        await d.flushPending();
+        await d.flushPending();
+        expect(calls, ['status', 'project p1']);
+      });
+
+      test('tanpa project_id: diabaikan', () async {
+        await d.onOpened({'type': 'group_request_decided'});
+        expect(calls, isEmpty);
+        expect(PushDispatcher.recordId(data), isNull);
+      });
+    });
+
     test('payload notifikasi lokal dibaca kembali', () {
       final data = {'type': 'record_rejected', 'geodata_id': 'g1'};
       expect(PushDispatcher.decodePayload(PushDispatcher.encodePayload(data)), data);

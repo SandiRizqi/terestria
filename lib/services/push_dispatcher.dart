@@ -7,11 +7,13 @@ import '../screens/fixes/needs_fixing_screen.dart';
 import '../screens/project/project_detail_screen.dart';
 import '../utils/app_logger.dart';
 import 'auth_service.dart';
+import 'group_requests/group_request_sync.dart';
 import 'storage_service.dart';
 import 'sync_service.dart';
 
 /// Notifikasi tentang titik (tasks/spec-sync-notify-refresh.md): unduh titiknya saat
 /// notifikasi tiba di foreground atau dibuka, lalu buka titik itu saat di-tap.
+/// Notifikasi keputusan project group: segarkan statusnya, lalu buka project-nya saat di-tap.
 class PushDispatcher {
   PushDispatcher({
     Future<RecordRefresh> Function(String id)? refresh,
@@ -20,9 +22,14 @@ class PushDispatcher {
     Future<bool> Function(String id)? recordExists,
     bool Function()? canNavigate,
     Future<bool> Function()? isLoggedIn,
+    Future<void> Function()? refreshGroupRequests,
+    Future<void> Function(String projectId)? openProject,
   })  : _refresh = refresh ?? SyncService().refreshRecordFromServer,
         _canNavigate = canNavigate,
         _isLoggedIn = isLoggedIn ?? (() async => await AuthService().getUser() != null),
+        _refreshGroupRequests = refreshGroupRequests ??
+            (() => GroupRequestSync.instance.refreshMine(force: true)),
+        _openProject = openProject,
         _openRecord = openRecord,
         _openNeedsFixing = openNeedsFixing,
         _recordExists =
@@ -37,6 +44,8 @@ class PushDispatcher {
   final Future<void> Function(String? projectId, String id)? _openRecord;
   final Future<void> Function(String? message)? _openNeedsFixing;
   final Future<bool> Function(String id) _recordExists;
+  final Future<void> Function() _refreshGroupRequests;
+  final Future<void> Function(String projectId)? _openProject;
   final bool Function()? _canNavigate;
   final Future<bool> Function() _isLoggedIn;
 
@@ -55,6 +64,14 @@ class PushDispatcher {
     return id is String && id.isNotEmpty ? id : null;
   }
 
+  /// Id project dari notifikasi keputusan project group; null bila jenis lain. Status di dalam
+  /// notifikasi tidak dipakai: yang ditampilkan selalu dari server.
+  static String? groupProjectId(Map data) {
+    if (data['type'] != 'group_request_decided') return null;
+    final id = data['project_id'];
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
   static String encodePayload(Map<String, dynamic> data) => jsonEncode(data);
 
   /// Payload notifikasi lokal → data; null bila bukan JSON (notifikasi versi lama).
@@ -70,6 +87,7 @@ class PushDispatcher {
 
   /// Notifikasi tiba saat app terbuka: unduh titiknya (offline → auto-sync berikutnya).
   Future<void> onForeground(Map data) async {
+    if (groupProjectId(data) != null) return _refreshGroupRequests();
     final id = recordId(data);
     if (id == null) return;
     final outcome = await _refresh(id);
@@ -80,6 +98,13 @@ class PushDispatcher {
   /// dibuka langsung dan diperbarui di belakang (tidak menunggu sync yang sedang berjalan);
   /// titik yang belum ada diunduh dulu. Sebelum layar siap, dibuka lewat [flushPending].
   Future<void> onOpened(Map data) async {
+    final groupProject = groupProjectId(data);
+    if (groupProject != null) {
+      unawaited(_refreshGroupRequests());
+      if (_navigatorReady) return (_openProject ?? _defaultOpenProject)(groupProject);
+      _pending = Map.of(data);
+      return;
+    }
     final id = recordId(data);
     if (id == null) return;
     final projectId = data['project_id']?.toString();
@@ -112,6 +137,8 @@ class PushDispatcher {
     if (data == null || !_navigatorReady || !await _isLoggedIn()) return;
     if (!identical(_pending, data)) return;
     _pending = null;
+    final groupProject = groupProjectId(data);
+    if (groupProject != null) return (_openProject ?? _defaultOpenProject)(groupProject);
     final id = recordId(data);
     if (id == null) return;
     final projectId = data['project_id']?.toString();
@@ -132,6 +159,19 @@ class PushDispatcher {
     if (project == null) return _defaultOpenNeedsFixing(null);
     await nav.push(MaterialPageRoute(
         builder: (_) => ProjectDetailScreen(project: project, openRecordId: id)));
+  }
+
+  Future<void> _defaultOpenProject(String projectId) async {
+    final project = await StorageService().getProjectById(projectId) ??
+        await SyncService().refreshProjectFromServer(projectId);
+    final nav = navigatorKey?.currentState;
+    if (nav == null || !nav.mounted) return;
+    if (project == null) {
+      ScaffoldMessenger.maybeOf(nav.context)?.showSnackBar(const SnackBar(
+          content: Text('This project is not on this phone. Connect to the internet and try again.')));
+      return;
+    }
+    await nav.push(MaterialPageRoute(builder: (_) => ProjectDetailScreen(project: project)));
   }
 
   Future<void> _defaultOpenNeedsFixing(String? message) async {

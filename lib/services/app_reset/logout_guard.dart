@@ -5,7 +5,9 @@ import '../../theme/app_theme.dart';
 
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
+import '../auth_service.dart';
 import '../collection_draft_service.dart';
+import '../group_requests/group_request_store.dart';
 import '../photo_sync_service.dart';
 import '../storage_service.dart';
 import '../tracking/tracking_session_manager.dart';
@@ -21,12 +23,16 @@ class PendingLogoutData {
   /// Draft koleksi (titik & isian form yang belum disimpan jadi record).
   final int drafts;
 
+  /// Permintaan project group (kirim atau batal) yang belum terkirim.
+  final int groupRequests;
+
   const PendingLogoutData({
     this.projects = 0,
     this.geoData = 0,
     this.photos = 0,
     this.trackingSessions = 0,
     this.drafts = 0,
+    this.groupRequests = 0,
   });
 
   bool get isEmpty =>
@@ -34,11 +40,12 @@ class PendingLogoutData {
       geoData == 0 &&
       photos == 0 &&
       trackingSessions == 0 &&
-      drafts == 0;
+      drafts == 0 &&
+      groupRequests == 0;
 
   @override
   String toString() => 'projects=$projects records=$geoData photos=$photos '
-      'sessions=$trackingSessions drafts=$drafts';
+      'sessions=$trackingSessions drafts=$drafts groupRequests=$groupRequests';
 }
 
 /// Hitung [PendingLogoutData]. Sumber data bisa disuntik (test); default
@@ -55,6 +62,7 @@ Future<PendingLogoutData> countPendingLogoutData({
   Future<int> Function()? unsyncedProjectCount,
   Future<int> Function()? unsyncedGeoDataCount,
   Future<int> Function()? draftCount,
+  Future<int> Function()? groupRequestCount,
 }) async {
   final storage = StorageService();
   final projects =
@@ -84,13 +92,20 @@ Future<PendingLogoutData> countPendingLogoutData({
       () => TrackingSessionManager.instance.activeCount)();
   final drafts = await (draftCount ??
       () async => (await CollectionDraftService().listDrafts()).length)();
+  final groupRequests = await (groupRequestCount ?? _queuedGroupRequests)();
   return PendingLogoutData(
+    groupRequests: groupRequests,
     drafts: drafts,
     projects: math.max(projects.length, projectCount),
     geoData: math.max(geoData.length, geoDataCount),
     photos: photos,
     trackingSessions: sessions,
   );
+}
+
+Future<int> _queuedGroupRequests() async {
+  final user = await AuthService().getUser();
+  return user == null ? 0 : GroupRequestStore.instance.queuedCount(user.username);
 }
 
 /// [backup]: buat berkas cadangan (ZIP) lalu kembali ke dialog ini.
@@ -180,6 +195,11 @@ class _PendingLogoutDialogState extends State<_PendingLogoutDialog> {
         (
           Icons.edit_note_outlined,
           _plural(d.drafts, 'unsaved collection draft')
+        ),
+      if (d.groupRequests > 0)
+        (
+          Icons.folder_shared_outlined,
+          _plural(d.groupRequests, 'project group request')
         ),
     ];
     return AlertDialog(

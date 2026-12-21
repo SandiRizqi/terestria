@@ -93,6 +93,18 @@ void main() {
       expect(data.isEmpty, isFalse);
     });
 
+    test('permintaan project group yang belum terkirim ikut dihitung', () async {
+      final data = await countPendingLogoutData(
+        unsyncedProjects: () async => [],
+        unsyncedGeoData: () async => [],
+        allProjects: () async => [],
+        liveTrackingSessions: () => 0,
+        groupRequestCount: () async => 2,
+      );
+      expect(data.groupRequests, 2);
+      expect(data.isEmpty, isFalse);
+    });
+
     test('tak ada yang tertunda → isEmpty', () async {
       final data = await countPendingLogoutData(
         unsyncedProjects: () async => [],
@@ -115,6 +127,11 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Log out'));
       await tester.pumpAndSettle();
       expect(result, [LogoutChoice.wipe]);
+    });
+
+    testWidgets('permintaan project group tampil di daftar', (tester) async {
+      await _open(tester, const PendingLogoutData(groupRequests: 2), []);
+      expect(find.text('2 project group requests'), findsOneWidget);
     });
 
     testWidgets(

@@ -723,6 +723,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                   const SizedBox(height: 8),
                 ],
+                if (PushDispatcher.groupProjectId(notification.data!) != null) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        PushDispatcher.instance.onOpened(notification.data!);
+                      },
+                      icon: const Icon(Icons.folder_open_rounded),
+                      label: const Text('Open project'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 // Map button — hanya bila ada geometri (GeoJSON) non-kosong,
                 // supaya tak membuka peta tanpa data (defensif).
                 if ((notification.data!['map']?.toString().isNotEmpty ?? false)) ...[
