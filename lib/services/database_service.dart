@@ -14,6 +14,7 @@ import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
 import '../utils/geometry_stats.dart';
 import 'geo_data_store.dart';
+import 'group_requests/group_request_store.dart';
 import 'large_column_reader.dart';
 import '../utils/unreadable_records.dart';
 import 'tracking/session_repository.dart';
@@ -37,7 +38,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static Database? _database;
-  static const int _databaseVersion = 10;
+  static const int _databaseVersion = 11;
 
   /// Versi skema DB (dicantumkan di info log diagnostik).
   static const int schemaVersion = _databaseVersion;
@@ -226,6 +227,8 @@ class DatabaseService {
     await _createTrackingTables(db);
 
     await _createSyncConflictsTable(db);
+
+    await GroupRequestStore.createTables(db);
   }
 
   /// Versi server dari record yang KONFLIK (server menolak push dengan 409,
@@ -379,6 +382,12 @@ class DatabaseService {
       }
       await GeoDataStore.addMissingColumns(db);
     }
+
+    if (oldVersion < 11) {
+      // Permintaan masuk project group (gis-backend tasks/spec-project-group-requests.md).
+      // Hanya tabel baru.
+      await GroupRequestStore.createTables(db);
+    }
   }
 
   // ==================== PROJECT OPERATIONS ====================
@@ -470,6 +479,7 @@ class DatabaseService {
     
     // Manually delete geo_data (in case CASCADE doesn't work on some devices)
     await GeoDataStore(db).deleteProject(projectId);
+    await GroupRequestStore.deleteUnsentForProject(db, projectId);
   }
 
   Future<void> updateProjectSyncStatus(String projectId, bool isSynced, {DateTime? syncedAt}) async {
@@ -875,6 +885,7 @@ class DatabaseService {
     final db = await database;
     await GeoDataStore(db).clearAll();
     await db.delete('projects');
+    await GroupRequestStore.clearAll(db);
   }
 
   Future<void> closeDatabase() async {

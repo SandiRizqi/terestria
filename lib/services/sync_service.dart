@@ -16,6 +16,7 @@ import 'crashlytics_service.dart';
 import 'connectivity_service.dart';
 import 'sync_watermark_service.dart';
 import 'pull_preflight.dart';
+import 'group_requests/group_request_sync.dart';
 
 import '../utils/app_logger.dart';
 
@@ -32,6 +33,9 @@ class SyncService {
   final PhotoSyncService _photoSyncService;
   final ConnectivityService _connectivity;
   final SyncWatermarkService _watermark;
+
+  /// Null hanya di test yang tidak menyangkut project group.
+  final GroupRequestSync? _groupRequests;
 
   static const _tag = 'SYNC';
 
@@ -63,7 +67,8 @@ class SyncService {
         _storageService = StorageService(),
         _photoSyncService = PhotoSyncService(),
         _connectivity = ConnectivityService(),
-        _watermark = SyncWatermarkService();
+        _watermark = SyncWatermarkService(),
+        _groupRequests = GroupRequestSync.instance;
 
   /// Konstruktor untuk pengujian: memungkinkan injeksi dependency.
   /// Argumen yang tidak diberikan jatuh ke singleton default.
@@ -73,11 +78,13 @@ class SyncService {
     PhotoSyncService? photoSyncService,
     ConnectivityService? connectivity,
     SyncWatermarkService? watermark,
+    GroupRequestSync? groupRequests,
   })  : _apiService = apiService ?? ApiService(),
         _storageService = storageService ?? StorageService(),
         _photoSyncService = photoSyncService ?? PhotoSyncService(),
         _connectivity = connectivity ?? ConnectivityService(),
-        _watermark = watermark ?? SyncWatermarkService();
+        _watermark = watermark ?? SyncWatermarkService(),
+        _groupRequests = groupRequests;
 
   static const String geoDataPushEndpoint = ApiConfig.syncDataEndpoint;
   static const String projectAccessEndpoint = '${ApiConfig.syncProjectEndpoint}access/';
@@ -1097,6 +1104,10 @@ class SyncService {
           errors.add('Project ${project.name}: ${result.message}');
         }
       }
+
+      // Permintaan project group: sesudah project supaya server menilai form terbaru. Gagal di
+      // sini tidak memengaruhi titik maupun hasil sync.
+      await _groupRequests?.run();
 
       // 2. Sync unsynced geo data
       final unsyncedGeoData = await _storageService.getUnsyncedGeoData();

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../utils/app_logger.dart';
 import 'auth_service.dart';
 import 'connectivity_service.dart';
+import 'group_requests/group_request_store.dart';
 import 'settings_service.dart';
 import 'storage_service.dart';
 import 'sync_service.dart';
@@ -90,8 +91,10 @@ class AutoSyncService {
     // Record berkonflik menunggu keputusan user — bukan antrean otomatis.
     final records = await storage.getUnsyncedGeoDataCount() -
         await storage.getSyncConflictCount();
+    final username = (await AuthService().getUser())?.username;
     return (records < 0 ? 0 : records) +
-        await storage.getUnsyncedProjectCount();
+        await storage.getUnsyncedProjectCount() +
+        (username == null ? 0 : await GroupRequestStore.instance.queuedCount(username));
   }
 
   /// Jeda setelah [failures] kegagalan beruntun.
