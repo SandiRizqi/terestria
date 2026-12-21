@@ -2551,10 +2551,15 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     );
   }
 
+  /// Jarak dialog ke tepi layar; bawaan Flutter (40) membuat isinya sempit di HP.
+  static const _dialogInset = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
+
   void _showProjectInfo() {
     showDialog(
       context: context,
       builder: (context) => Dialog(
+        insetPadding: _dialogInset,
+        clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
         ),
@@ -2565,7 +2570,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             children: [
               // Header with gradient
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.fromLTRB(16, 12, 4, 14),
                 decoration: BoxDecoration(
                   gradient: AppTheme.primaryGradient,
                   borderRadius: const BorderRadius.vertical(
@@ -2583,10 +2588,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                       child: Icon(
                         _getGeometryIconForType(),
                         color: Colors.white,
-                        size: 28,
+                        size: 22,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2595,21 +2600,19 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                             'Project Info',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
                             _currentProject.name,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 20,
+                              fontSize: 17,
+                              height: 1.25,
                               fontWeight: FontWeight.bold,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -2625,7 +2628,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               // Content
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2698,12 +2701,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Text(
-                                _currentProject.createdBy!,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.textPrimary,
+                              Expanded(
+                                child: Text(
+                                  _currentProject.createdBy!,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textPrimary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -2758,35 +2763,27 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
-                                              Text(
-                                                _getFieldTypeName(field),
+                                              // Wajib ditulis di samping tipe, supaya nama
+                                              // field memakai lebar penuh.
+                                              Text.rich(
+                                                TextSpan(children: [
+                                                  TextSpan(text: _getFieldTypeName(field)),
+                                                  if (field.required)
+                                                    TextSpan(
+                                                      text: ' · Required',
+                                                      style: TextStyle(
+                                                          fontWeight: FontWeight.w600,
+                                                          color: AppTheme.errorText),
+                                                    ),
+                                                ]),
                                                 style: TextStyle(
-                                                  fontSize: 12,
+                                                  fontSize: 12.5,
                                                   color: AppTheme.textSecondary,
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
-                                        if (field.required)
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 8,
-                                              vertical: 4,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: AppTheme.errorColor.withValues(alpha: 0.12),
-                                              borderRadius: BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              'Required',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppTheme.errorText,
-                                              ),
-                                            ),
-                                          ),
                                       ],
                                     ),
                                   );
@@ -2828,7 +2825,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                                   child: _buildMetadataRow(
                                     icon: Icons.fingerprint_outlined,
                                     label: 'Project ID',
-                                    value: _currentProject.id.substring(0, 8) + '...',
+                                    value: _currentProject.id,
                                     iconColor: AppTheme.textSecondary,
                                   ),
                                 ),
@@ -2867,7 +2864,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                     bottom: Radius.circular(20),
                   ),
                 ),
-                child: Row(
+                // Turun baris bila huruf sistem besar, supaya Close tidak keluar dialog.
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.spaceBetween,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  overflowSpacing: 4,
                   children: [
                     ElevatedButton.icon(
                       onPressed: () {
@@ -2894,12 +2895,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         ),
                       ),
                     ),
-                    const Spacer(),
                     TextButton(
                       onPressed: () => Navigator.pop(context),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
+                          horizontal: 20,
                           vertical: 12,
                         ),
                       ),
@@ -2990,16 +2990,18 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       children: [
         Icon(
           icon,
-          size: 14,
+          size: 16,
           color: iconColor,
         ),
         const SizedBox(width: 8),
-        Text(
-          '$label:',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w500,
-            color: AppTheme.textSecondary,
+        Flexible(
+          child: Text(
+            '$label:',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.textSecondary,
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -3007,11 +3009,13 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           child: Text(
             value,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppTheme.textPrimary,
             ),
             textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
