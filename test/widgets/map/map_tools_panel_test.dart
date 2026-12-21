@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:geoform_app/theme/app_theme.dart';
 import 'package:geoform_app/widgets/map/tools/map_tools_controller.dart';
 import 'package:geoform_app/widgets/map/tools/map_tools_panel.dart';
 
@@ -45,4 +46,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.points, isEmpty);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('tulisan dan ikon menu alat terbaca, mode ${dark ? 'gelap' : 'terang'}',
+        (tester) async {
+      AppTheme.darkMode.value = dark;
+      addTearDown(() => AppTheme.darkMode.value = false);
+      double contrast(Color a, Color b) {
+        final l = [a.computeLuminance(), b.computeLuminance()]..sort();
+        return (l[1] + 0.05) / (l[0] + 0.05);
+      }
+
+      await tester.pumpWidget(host(MapToolsController()..setMode(MapToolMode.area)));
+      await tester.tap(find.byKey(const Key('mapToolsLauncher')));
+      await tester.pumpAndSettle();
+      for (final label in ['Distance', 'Area', 'Radius']) {
+        final row = find.ancestor(of: find.text(label), matching: find.byType(Material)).first;
+        final bg = Color.alphaBlend(tester.widget<Material>(row).color!, AppTheme.cardBackground);
+        final icon = find.descendant(of: row, matching: find.byType(Icon)).first;
+        expect(contrast(tester.widget<Text>(find.text(label)).style!.color!, bg),
+            greaterThan(4.5), reason: label);
+        expect(contrast(tester.widget<Icon>(icon).color!, bg), greaterThan(3),
+            reason: 'ikon $label');
+      }
+    });
+  }
 }

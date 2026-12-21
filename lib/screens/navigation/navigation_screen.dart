@@ -1181,7 +1181,7 @@ class _NavigationScreenState extends State<NavigationScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color:        _isNavigating ? AppTheme.primaryGreen : Colors.white,
+          color:        _isNavigating ? AppTheme.primaryGreen : AppTheme.cardBackground,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -1195,7 +1195,7 @@ class _NavigationScreenState extends State<NavigationScreen>
           children: [
             Icon(
               Icons.route_rounded,
-              color: _isNavigating ? Colors.white : AppTheme.primaryGreen,
+              color: _isNavigating ? Colors.white : AppTheme.primaryText,
               size:  20,
             ),
             const SizedBox(width: 10),
@@ -1209,7 +1209,7 @@ class _NavigationScreenState extends State<NavigationScreen>
                     style: TextStyle(
                       fontSize:   13,
                       fontWeight: FontWeight.w700,
-                      color:      _isNavigating ? Colors.white : Colors.black87, // light surface: route panel stays white
+                      color:      _isNavigating ? Colors.white : AppTheme.textPrimary,
                     ),
                   ),
                   Text(
@@ -1238,7 +1238,7 @@ class _NavigationScreenState extends State<NavigationScreen>
                 ),
                 child: Icon(
                   Icons.list_alt_rounded,
-                  color: _isNavigating ? Colors.white : AppTheme.primaryGreen,
+                  color: _isNavigating ? Colors.white : AppTheme.primaryText,
                   size: 18,
                 ),
               ),
@@ -1304,12 +1304,12 @@ class _NavigationScreenState extends State<NavigationScreen>
                 child: Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color:        Colors.red.shade50,
+                    color:        AppTheme.errorColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
-                    border:       Border.all(color: Colors.red.shade200),
+                    border:       Border.all(color: AppTheme.errorColor.withValues(alpha: 0.4)),
                   ),
                   child: Icon(Icons.close,
-                      color: Colors.red.shade400, size: 16),
+                      color: AppTheme.errorText, size: 16),
                 ),
               ),
           ],
@@ -1634,13 +1634,13 @@ class _RouteTargetSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color:        Colors.orange.shade50,
+                color:        AppTheme.warningSoft,
                 borderRadius: BorderRadius.circular(10),
-                border:       Border.all(color: Colors.orange.shade200),
+                border:       Border.all(color: AppTheme.warningColor.withValues(alpha: 0.4)),
               ),
               child: Row(children: [
                 Icon(Icons.warning_rounded,
-                    color: Colors.orange.shade700, size: 18),
+                    color: AppTheme.warningText, size: 18),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(

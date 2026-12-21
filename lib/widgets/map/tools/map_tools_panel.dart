@@ -121,7 +121,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
             key: const Key('mapToolsAddCoordinate'),
             onPressed: () => _addPoint(c),
             style: TextButton.styleFrom(
-              foregroundColor: AppTheme.primaryGreen,
+              foregroundColor: AppTheme.primaryText,
               padding: EdgeInsets.zero,
               visualDensity: VisualDensity.compact,
             ),
@@ -230,9 +230,9 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
 
   Widget _modeTile(MapToolsController c, (MapToolMode, String, IconData) e) {
     final active = c.mode == e.$1;
-    final color = active ? AppTheme.primaryGreen : AppTheme.textSecondary;
+    final color = active ? AppTheme.successText : AppTheme.textSecondary;
     return Material(
-      color: active ? AppTheme.primaryGreen.withValues(alpha: 0.10) : Colors.white,
+      color: active ? AppTheme.primaryGreen.withValues(alpha: 0.10) : AppTheme.cardBackground,
       child: InkWell(
         onTap: () {
           c.setMode(e.$1);
@@ -254,7 +254,7 @@ class _MapToolsPanelState extends State<MapToolsPanel> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                    color: active ? AppTheme.primaryGreen : AppTheme.textPrimary,
+                    color: active ? AppTheme.successText : AppTheme.textPrimary,
                   ),
                 ),
               ),
