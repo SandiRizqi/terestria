@@ -20,6 +20,7 @@ import '../../utils/ui_feedback.dart';
 import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/osm_tile_layer.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Koreksi geometri record dengan crosshair: pilih vertex (ketuk titiknya
 /// atau ◀ ▶), geser peta agar crosshair di posisi benar, lalu "Move here",
@@ -193,9 +194,9 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
     if (warnings.isNotEmpty) {
       final save = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppAlertDialog(
           icon: Icon(Icons.warning_amber_rounded,
-              color: AppTheme.warningText, size: 32),
+              color: AppTheme.warningText),
           title: const Text('Check the geometry'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -232,7 +233,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
   Future<bool> _confirmDiscard() async {
     final discard = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Discard geometry changes?'),
         content: const Text('Your changes to the points will be lost.'),
         actions: [
@@ -259,7 +260,12 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
         expand: false,
         initialChildSize: 0.5,
         maxChildSize: 0.9,
-        builder: (ctx, scroll) => ListView.builder(
+        builder: (ctx, scroll) => Column(
+          children: [
+            SheetHeader(
+                title: 'Points', subtitle: '${_session.length} in this geometry'),
+            Expanded(
+              child: ListView.builder(
           controller: scroll,
           itemCount: _session.length,
           itemBuilder: (ctx, i) {
@@ -291,6 +297,9 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
               },
             );
           },
+        ),
+            ),
+          ],
         ),
       ),
     );

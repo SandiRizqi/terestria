@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../models/route_result.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/common/modal_parts.dart';
 
 /// Maps a GraphHopper turn sign to a Material direction icon.
 IconData maneuverIcon(int sign) {
@@ -53,48 +54,14 @@ class _StepListSheet extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             color: AppTheme.cardBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            borderRadius: sheetBorderRadius,
           ),
           child: Column(
             children: [
-              // Drag handle
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 10),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.borderColor,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Row(
-                  children: [
-                    Icon(Icons.list_alt_rounded,
-                        color: AppTheme.primaryText, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Directions',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '${route.formattedDistance} • ${route.formattedTime}',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
+              SheetHeader(
+                icon: Icons.list_alt_rounded,
+                title: 'Directions',
+                subtitle: '${route.formattedDistance} • ${route.formattedTime}',
               ),
               const Divider(height: 1),
               // Steps

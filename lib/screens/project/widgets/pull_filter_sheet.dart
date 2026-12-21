@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/common/modal_parts.dart';
 
 /// Bottom sheet untuk menyusun filter dinamis sebelum pull data dari server.
 ///
@@ -62,30 +63,21 @@ class _PullFilterSheetState extends State<PullFilterSheet> {
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 16,
-          bottom: 16 + MediaQuery.of(context).viewInsets.bottom,
+          left: modalPadding,
+          right: modalPadding,
+          bottom: modalPadding + MediaQuery.of(context).viewInsets.bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.filter_alt_outlined),
-                const SizedBox(width: 8),
-                Text('Filter Data (Pull)',
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-              ],
+            const SheetHeader(
+              padding: EdgeInsets.zero,
+              icon: Icons.filter_alt_outlined,
+              title: 'Filter Data (Pull)',
+              subtitle:
+                  'Pick a field and a value (partial match). Leave empty to download everything.',
             ),
-            const SizedBox(height: 4),
-            Text(
-              'Pick a field and a value (partial match). Leave empty to download everything.',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(

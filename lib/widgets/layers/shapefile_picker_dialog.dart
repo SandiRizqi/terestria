@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../common/modal_parts.dart';
 
 /// Dialog memilih satu shapefile dari zip yang berisi beberapa. [names] =
 /// path tanpa `.shp` (bisa di dalam folder). Mengembalikan nama terpilih atau
@@ -6,7 +7,7 @@ import 'package:flutter/material.dart';
 Future<String?> showShapefilePicker(BuildContext context, List<String> names) {
   return showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => AppAlertDialog(
       title: const Text('Choose a shapefile'),
       contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
       content: SizedBox(

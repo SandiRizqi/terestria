@@ -5,6 +5,7 @@ import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../../models/feature_style.dart';
 import '../../models/layer_model.dart';
 import '../../models/project_model.dart';
+import '../common/modal_parts.dart';
 
 /// Editor style bersama — dipakai editor Layers (layer impor) dan bagian Style
 /// di form data survei (style per feature). Dipindahkan dari
@@ -88,7 +89,7 @@ class StyleEditorFields extends StatelessWidget {
     Color temp = current;
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => AppAlertDialog(
         title: const Text('Pick Color'),
         content: SingleChildScrollView(
           child: ColorPicker(

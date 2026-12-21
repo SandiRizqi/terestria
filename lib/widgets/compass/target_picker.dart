@@ -11,6 +11,7 @@ import '../../services/compass/compass_target.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/angles.dart';
 import 'compass_readouts.dart' show naText;
+import '../common/modal_parts.dart';
 
 /// Azimuth tujuan dalam acuan yang sedang tampil di dial; null bila tidak bisa dihitung.
 double? targetBearing(CompassState s, CompassTarget target) {
@@ -93,6 +94,7 @@ Future<String?> showTargetSourceSheet(BuildContext context, {required bool canPi
       context: context,
       builder: (context) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SheetHandle(),
           ListTile(
             leading: const Icon(Icons.edit_location_alt_outlined),
             title: const Text('Enter coordinates'),
@@ -145,7 +147,7 @@ class _CoordinateDialogState extends State<_CoordinateDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppAlertDialog(
         title: const Text('Target coordinates'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(

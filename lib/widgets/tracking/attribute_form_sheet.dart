@@ -16,6 +16,7 @@ import '../../utils/ui_feedback.dart';
 import '../dynamic_form.dart';
 import '../collection/accuracy_summary.dart';
 import '../style/feature_style_section.dart';
+import '../common/modal_parts.dart';
 
 /// Tampilkan form atribut sebagai bottom sheet modal untuk menyimpan satu sesi
 /// tracking ([points]) sebuah [project]. Mengembalikan `true` bila tersimpan.
@@ -37,9 +38,6 @@ Future<bool> showAttributeFormSheet(
   final result = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
     builder: (_) => AttributeFormSheet(
       project: project,
       points: points,
@@ -157,23 +155,9 @@ class _AttributeFormSheetState extends State<AttributeFormSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle + judul
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Attributes: ${widget.project.name}',
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    Text('${widget.points.length} points',
-                        style: TextStyle(
-                            fontSize: 13, color: AppTheme.textPrimary)),
-                  ],
-                ),
+              SheetHeader(
+                title: 'Attributes: ${widget.project.name}',
+                subtitle: '${widget.points.length} points',
               ),
               const Divider(height: 1),
               Flexible(

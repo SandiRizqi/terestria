@@ -15,6 +15,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/common/modal_parts.dart';
 
 class CreateProjectScreen extends StatefulWidget {
   final Project? project; // for editing
@@ -167,14 +168,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
 
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.cloud_upload, color: AppTheme.primaryText),
-            const SizedBox(width: 12),
-            const Text('Sync Project'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.cloud_upload, color: AppTheme.primaryText),
+        title: const Text('Sync Project'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,14 +274,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
           // Sync failed, but project is saved locally
           final retry = await showDialog<bool>(
             context: context,
-            builder: (context) => AlertDialog(
-              title: Row(
-                children: [
-                  Icon(Icons.error, color: AppTheme.warningText),
-                  SizedBox(width: 12),
-                  Text('Sync Failed'),
-                ],
-              ),
+            builder: (context) => AppAlertDialog(
+              icon: Icon(Icons.error, color: AppTheme.warningText),
+              title: const Text('Sync Failed'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,

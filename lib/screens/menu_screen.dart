@@ -42,6 +42,7 @@ import '../services/push_dispatcher.dart';
 import 'project/project_detail_screen.dart';
 import 'readiness/field_readiness_screen.dart';
 import '../widgets/common/template_parts.dart';
+import '../widgets/common/modal_parts.dart';
 class MenuScreen extends StatefulWidget {
   const MenuScreen({Key? key}) : super(key: key);
 
@@ -481,14 +482,9 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     showDialog(
       context: context,
       builder: (BuildContext context) {
-        return AlertDialog(
-          title: Row(
-            children: [
-              Icon(Icons.eco, size: 32, color: AppTheme.successText),
-              SizedBox(width: 12),
-              Text('Terestria'),
-            ],
-          ),
+        return AppAlertDialog(
+          icon: Icon(Icons.eco, color: AppTheme.successText),
+          title: const Text('Terestria'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -608,7 +604,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
       barrierDismissible: false,
       builder: (_) => PopScope(
         canPop: false,
-        child: AlertDialog(
+        child: AppAlertDialog(
           content: Row(children: [
             const SizedBox(
                 width: 22,

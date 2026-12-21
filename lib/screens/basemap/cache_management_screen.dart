@@ -10,6 +10,7 @@ import '../../widgets/connectivity/connectivity_indicator.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/modal_parts.dart';
 class CacheManagementScreen extends StatefulWidget {
   /// Untuk test: info cache per basemap (bawaan dari SQLite cache tile).
   final Future<CacheInfo> Function(Basemap basemap)? loadCacheInfo;
@@ -133,7 +134,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Clear Cache'),
         content: Text(
           'Clear cached tiles for "${basemap.name}"?\n\n'
@@ -222,14 +223,9 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.warningText),
-            SizedBox(width: 12),
-            Text('Clear All TMS Cache'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.warning_amber_rounded, color: AppTheme.warningText),
+        title: const Text('Clear All TMS Cache'),
         content: Text(
           'Clear all cached tiles for all TMS basemaps?\n\n'
           'This will free up ${_formatSize(tmsCacheSize)} of storage.\n\n'
@@ -297,7 +293,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         content: Row(
           children: [
             const CircularProgressIndicator(),
@@ -312,14 +308,9 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
   void _showError(String message) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.error_outline, color: AppTheme.errorText),
-            SizedBox(width: 12),
-            Text('Error'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.error_outline, color: AppTheme.errorText),
+        title: const Text('Error'),
         content: Text(message),
         actions: [
           ElevatedButton(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/sync_service.dart';
 import '../../utils/ui_feedback.dart';
 import '../../theme/app_theme.dart';
+import '../common/modal_parts.dart';
 
 /// Tampilkan hasil "sync semua" (Beranda, sebelum logout, Readiness):
 /// - semua terkirim → snackbar sukses;
@@ -56,8 +57,8 @@ Future<void> showSyncProblemsDialog(
   final grouped = SyncService.groupErrors(errors);
   return showDialog<void>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      icon: Icon(Icons.cloud_off_rounded, color: AppTheme.warningText, size: 32),
+    builder: (ctx) => AppAlertDialog(
+      icon: Icon(Icons.cloud_off_rounded, color: AppTheme.warningText),
       title: Text(title),
       content: SingleChildScrollView(
         child: Column(

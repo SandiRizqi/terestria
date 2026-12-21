@@ -10,6 +10,7 @@ import '../models/basemap_model.dart';
 
 import '../services/device_health_service.dart';
 import '../utils/app_logger.dart';
+import 'common/modal_parts.dart';
 class OfflineDownloadDialog extends StatefulWidget {
   final LatLngBounds visibleBounds;
   final Basemap currentBasemap;
@@ -186,14 +187,9 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
   Future<bool?> _showConfirmDialog(String title, String message) {
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.warningText),
-            const SizedBox(width: 12),
-            Text(title),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.warning_amber_rounded, color: AppTheme.warningText),
+        title: Text(title),
         content: Text(message),
         actions: [
           TextButton(
@@ -215,14 +211,9 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
   void _showError(String message) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.error_outline, color: AppTheme.errorText),
-            SizedBox(width: 12),
-            Text('Download Error'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.error_outline, color: AppTheme.errorText),
+        title: const Text('Download Error'),
         content: Text(message),
         actions: [
           ElevatedButton(
@@ -237,14 +228,9 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
   void _showSuccess() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.check_circle_outline, color: AppTheme.successText),
-            SizedBox(width: 12),
-            Text('Download Complete'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.check_circle_outline, color: AppTheme.successText),
+        title: const Text('Download Complete'),
         content: const Text(
           'Offline basemap tiles have been downloaded successfully. '
           'You can now use this area offline.',
@@ -268,67 +254,23 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // Header
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.download_rounded,
-                    color: Colors.white,
-                    size: 28,
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Download Offline Basemap',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Download tiles for offline use',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!_isDownloading)
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                ],
-              ),
+            AppDialogHeader(
+              icon: Icons.download_rounded,
+              title: 'Download Offline Basemap',
+              subtitle: 'Download tiles for offline use',
+              onClose: _isDownloading ? null : () => Navigator.pop(context),
             ),
 
             // Content
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(modalPadding),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -536,12 +478,10 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
 
             // Footer buttons
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: modalPadding, vertical: 10),
               decoration: BoxDecoration(
                 color: AppTheme.inputBackground,
-                borderRadius: const BorderRadius.vertical(
-                  bottom: Radius.circular(20),
-                ),
+                border: Border(top: BorderSide(color: AppTheme.borderColor)),
               ),
               child: SafeArea(
                 top: false,
@@ -551,7 +491,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.errorColor,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -570,7 +510,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryColor,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -599,7 +539,7 @@ class _OfflineDownloadDialogState extends State<OfflineDownloadDialog> {
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),

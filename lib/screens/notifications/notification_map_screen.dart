@@ -40,6 +40,7 @@ import '../../utils/app_logger.dart';
 import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/osm_tile_layer.dart';
+import '../../widgets/common/modal_parts.dart';
 /// Fullscreen map viewer for notification GeoJSON data.
 /// Supports basemap switching, user GeoJSON layers, click-to-inspect,
 /// notification overlay, and GraphHopper turn-by-turn routing.
@@ -523,12 +524,9 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     _clearRoute();
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Row(children: [
-          Icon(Icons.flag_rounded, color: Colors.green),
-          SizedBox(width: 8),
-          Text('Arrived'),
-        ]),
+      builder: (_) => AppAlertDialog(
+        icon: Icon(Icons.flag_rounded, color: AppTheme.successText),
+        title: const Text('Arrived'),
         content: const Text('You have arrived at your destination.'),
         actions: [
           TextButton(
@@ -1049,9 +1047,6 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
     showModalBottomSheet(
       context:            context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (_) => BasemapSelectorSheet(
         currentBasemap:     _selectedBasemap,
         onBasemapSelected:  (basemap) async {
@@ -1394,19 +1389,16 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
       builder: (ctx) => Container(
         decoration: BoxDecoration(
           color:        AppTheme.cardBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: sheetBorderRadius,
         ),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 8),
-              Container(width: 40, height: 4, decoration: BoxDecoration(color: AppTheme.borderColor, borderRadius: BorderRadius.circular(2))),
-              const SizedBox(height: 16),
-              const Text('Export Data', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text('Choose format to export', style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
-              const SizedBox(height: 16),
+              const SheetHeader(
+                title: 'Export Data',
+                subtitle: 'Choose format to export',
+              ),
               _buildExportTile(Icons.code,       'GeoJSON',          '.geojson', Colors.green,  () { Navigator.pop(ctx); _exportGeoJson(); }),
               _buildExportTile(Icons.public,     'KML',              '.kml',     Colors.blue,   () { Navigator.pop(ctx); _exportKML(); }),
               _buildExportTile(Icons.folder_zip, 'Shapefile (ZIP)',  '.zip',     Colors.orange, () { Navigator.pop(ctx); _exportShapefile(); }),
@@ -2152,37 +2144,17 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
       builder: (_, scrollCtrl) => Container(
         decoration: BoxDecoration(
           color:        AppTheme.scaffoldBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: sheetBorderRadius,
         ),
         child: Column(
           children: [
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 4),
-              width:  40, height: 4,
-              decoration: BoxDecoration(color: AppTheme.borderColor, borderRadius: BorderRadius.circular(2)),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: AppTheme.primaryGreen.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                    child: Icon(Icons.layers_outlined, color: AppTheme.primaryText, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Layers', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                        Text('${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
-                            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                      ],
-                    ),
-                  ),
-                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('Done')),
-                ],
+            SheetHeader(
+              icon: Icons.layers_outlined,
+              title: 'Layers',
+              subtitle: '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
+              trailing: TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Done'),
               ),
             ),
             const Divider(height: 1),

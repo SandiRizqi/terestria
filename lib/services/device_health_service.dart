@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../utils/app_logger.dart';
+import '../widgets/common/modal_parts.dart';
 
 /// Tingkat ruang penyimpanan kosong.
 enum StorageLevel { ok, low, critical, unknown }
@@ -122,9 +123,9 @@ Future<bool> confirmStorageFor(BuildContext context,
       tag: 'DEVICE');
   final proceed = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => AppAlertDialog(
       icon: Icon(Icons.sd_storage_outlined,
-          color: AppTheme.warningText, size: 36),
+          color: AppTheme.warningText),
       title: const Text('Storage almost full'),
       content: Text(
         'Only ${formatBytes(free)} is free on this phone. $action may fail '

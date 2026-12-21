@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../services/pdf/tile_generator.dart';
+import '../common/modal_parts.dart';
 
 class PdfZoomSettingsDialog extends StatefulWidget {
   const PdfZoomSettingsDialog({Key? key}) : super(key: key);
@@ -72,7 +73,7 @@ class _PdfZoomSettingsDialogState extends State<PdfZoomSettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('PDF Processing Settings'),
       content: SingleChildScrollView(
         child: Column(

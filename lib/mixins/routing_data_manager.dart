@@ -8,6 +8,7 @@ import '../services/basemap/road_geometry_index.dart';
 import '../services/basemap/road_tile_provider.dart';
 import '../services/routing_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/common/modal_parts.dart';
 
 /// Mixin bersama untuk manajemen data routing OSM (import .pbf, hapus, dan
 /// **tarik data jalan dari server per company**) + picker road tersimpan
@@ -104,15 +105,9 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
   void showRoutingUnavailableDialog() {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        title: Row(children: [
-          Icon(Icons.directions_off_rounded, color: AppTheme.warningText),
-          SizedBox(width: 8),
-          Expanded(child: Text('Navigation not available yet')),
-        ]),
+      builder: (_) => AppAlertDialog(
+        icon: Icon(Icons.directions_off_rounded, color: AppTheme.warningText),
+        title: const Text('Navigation not available yet'),
         content: const Text(
           'Offline routing & navigation are currently available on Android '
           'only.\n\nEverything else works normally on this device: map, GPS, '
@@ -170,7 +165,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
   Future<void> deleteOsmFile() async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => AppAlertDialog(
         title: const Text('Delete Routing Data?'),
         content: const Text(
             'Routing data will be removed. You will need to re-import to use navigation.'),
@@ -200,12 +195,9 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     if (!isRoutingAvailable) { showRoutingUnavailableDialog(); return; }
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Row(children: [
-          Icon(Icons.warning_rounded, color: AppTheme.warningText),
-          SizedBox(width: 8),
-          Text('Routing Data Missing'),
-        ]),
+      builder: (_) => AppAlertDialog(
+        icon: Icon(Icons.warning_rounded, color: AppTheme.warningText),
+        title: const Text('Routing Data Missing'),
         content: const Text(
           'Navigation needs road data.\n\n'
           'Download it directly from the server (per company), or import a .pbf file manually.',
@@ -260,25 +252,19 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
 
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (_) => SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(modalPadding, 0, modalPadding, 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Routing Data',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text(
-                'Offline routing needs road data (.pbf).',
-                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
+              const SheetHeader(
+                padding: EdgeInsets.zero,
+                title: 'Routing Data',
+                subtitle: 'Offline routing needs road data (.pbf).',
               ),
-              const SizedBox(height: 16),
               if (osmFilePath == null)
                 ..._buildNoDataActions()
               else if (activeCloud != null)
@@ -571,7 +557,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AlertDialog(
+      builder: (_) => AppAlertDialog(
         content: Row(children: [
           const SizedBox(
               width: 20,
@@ -625,7 +611,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
   Future<void> _deleteCloudRoad(DownloadedRoad road) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
+      builder: (_) => AppAlertDialog(
         title: const Text('Delete Road Data?'),
         content: Text(
             'Road data "${road.name}" will be removed from this device. You '
@@ -656,22 +642,12 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
       List<DownloadableCompany> companies, Set<int> downloadedIds) {
     return showModalBottomSheet<DownloadableCompany>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (_) => SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Select Company',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              ),
-            ),
+            const SheetHeader(title: 'Select Company'),
             const Divider(height: 1),
             Flexible(
               child: ListView.separated(
@@ -715,12 +691,9 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
   void _showRoadsUnavailableDialog() {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: Row(children: [
-          Icon(Icons.info_outline_rounded, color: AppTheme.warningText),
-          SizedBox(width: 8),
-          Text('Not Available'),
-        ]),
+      builder: (_) => AppAlertDialog(
+        icon: Icon(Icons.info_outline_rounded, color: AppTheme.warningText),
+        title: const Text('Not Available'),
         content: const Text(
             'Road data for this company is not available on the server yet.'),
         actions: [
@@ -746,9 +719,6 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
 
     final chosen = await showModalBottomSheet<DownloadedRoad>(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (_) => StatefulBuilder(
         builder: (ctx, setSheet) {
           return SafeArea(
@@ -756,15 +726,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text('Saved Roads (Offline)',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
-                  ),
-                ),
+                const SheetHeader(title: 'Saved Roads (Offline)'),
                 const Divider(height: 1),
                 Flexible(
                   child: ListView.separated(
@@ -813,7 +775,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => AlertDialog(
+      builder: (_) => AppAlertDialog(
         content: Row(children: [
           const SizedBox(
               width: 20,

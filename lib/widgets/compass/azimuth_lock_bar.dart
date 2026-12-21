@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../models/form_field_model.dart';
 import '../../services/compass/compass_state.dart';
 import '../../theme/app_theme.dart';
+import '../common/modal_parts.dart';
 
 /// Nilai yang dikunci: azimuth (K5) atau kemiringan (K6).
 abstract class LockedValue {
@@ -163,7 +164,7 @@ Future<FormFieldModel?> showAzimuthFieldPicker(BuildContext context,
       context: context,
       builder: (context) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
-          const ListTile(title: Text('Put the value in', style: TextStyle(fontWeight: FontWeight.w700))),
+          const SheetHeader(title: 'Put the value in'),
           for (final f in fields)
             ListTile(
               leading: Icon(f.label == last ? Icons.radio_button_checked : Icons.radio_button_off),

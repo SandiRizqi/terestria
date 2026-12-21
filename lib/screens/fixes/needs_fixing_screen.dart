@@ -10,6 +10,7 @@ import '../../utils/needs_fixing.dart';
 import '../../utils/record_title.dart';
 import '../../widgets/common/template_parts.dart';
 import '../project/edit_geo_data_screen.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// "Needs fixing" (tasks/spec-sync-needs-fixing.md): titik saya yang ditolak pemeriksa, ditolak
 /// saat upload, atau tidak lolos form, dengan alasannya dan tombol Fix (buka editor). Setelah
@@ -90,7 +91,7 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
   Future<void> _discard(FixItem item) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Discard your copy?'),
         content: const Text(
             'This removes the point and its photos from this phone. It cannot be undone.'),

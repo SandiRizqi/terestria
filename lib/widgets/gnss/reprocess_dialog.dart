@@ -7,6 +7,7 @@ import '../../services/gps/raw_gnss_reprocessor.dart';
 import '../../services/gps/raw_gnss_service.dart';
 import '../../theme/app_theme.dart';
 import 'phone_rtk_guard.dart';
+import '../common/modal_parts.dart';
 
 /// Olah ulang satu rekaman: pilih base, kemajuan, lalu ringkasan hasil.
 class ReprocessDialog extends StatefulWidget {
@@ -84,7 +85,7 @@ class _ReprocessDialogState extends State<ReprocessDialog> {
   @override
   Widget build(BuildContext context) {
     final r = _result;
-    return AlertDialog(
+    return AppAlertDialog(
       title: Text(r == null ? 'Process recording' : 'Result'),
       content: SingleChildScrollView(
         child: _running

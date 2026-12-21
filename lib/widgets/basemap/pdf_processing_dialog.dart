@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/basemap_model.dart';
 import '../../theme/app_theme.dart';
+import '../common/modal_parts.dart';
 
 class PdfProcessingDialog extends StatelessWidget {
   final Basemap basemap;
@@ -19,24 +20,15 @@ class PdfProcessingDialog extends StatelessWidget {
 
     return WillPopScope(
       onWillPop: () async => isComplete || isFailed,
-      child: AlertDialog(
-        title: Row(
-          children: [
-            Icon(
+      child: AppAlertDialog(
+        icon: Icon(
               isFailed ? Icons.error_outline : 
               isComplete ? Icons.check_circle_outline : Icons.hourglass_empty,
               color: isFailed ? AppTheme.errorText :
                      isComplete ? AppTheme.primaryText : AppTheme.warningText,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                isFailed ? 'Processing Failed' :
-                isComplete ? 'Complete!' : 'Processing PDF',
-              ),
-            ),
-          ],
-        ),
+        title: Text(isFailed ? 'Processing Failed' :
+                isComplete ? 'Complete!' : 'Processing PDF'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

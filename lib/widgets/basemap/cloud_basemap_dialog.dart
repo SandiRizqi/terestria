@@ -6,6 +6,7 @@ import '../../services/basemap_service.dart';
 import '../../theme/app_theme.dart';
 import 'package:uuid/uuid.dart';
 import '../../utils/ui_feedback.dart';
+import '../common/modal_parts.dart';
 
 /// Dialog untuk menampilkan daftar basemap dari cloud dan memilih mana yang akan ditambahkan
 class CloudBasemapDialog extends StatefulWidget {
@@ -187,38 +188,10 @@ class _CloudBasemapDialogState extends State<CloudBasemapDialog> {
         child: Column(
           children: [
             // Header
-            Container(
-              decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(8),
-                  topRight: Radius.circular(8),
-                  
-                ),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  const Icon(Icons.cloud_download, color: Colors.white, size: 20),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Add Basemap from Cloud',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white, size: 20),
-                    onPressed: () => Navigator.pop(context),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
-              ),
+            AppDialogHeader(
+              icon: Icons.cloud_download,
+              title: 'Add Basemap from Cloud',
+              onClose: () => Navigator.pop(context),
             ),
             
             // Search bar

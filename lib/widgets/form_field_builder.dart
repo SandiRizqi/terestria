@@ -11,6 +11,7 @@ import '../utils/field_values.dart'
         normalizeDefaultValue,
         parseLocaleNumber;
 import 'form_inputs/default_value_editor.dart';
+import 'common/modal_parts.dart';
 
 class FormFieldBuilderDialog extends StatefulWidget {
   final FormFieldModel? field;
@@ -161,7 +162,7 @@ class _FormFieldBuilderDialogState extends State<FormFieldBuilderDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: Text(widget.field == null ? 'Add Form Field' : 'Edit Form Field'),
       content: SingleChildScrollView(
         child: Form(

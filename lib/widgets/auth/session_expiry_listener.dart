@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
+import '../common/modal_parts.dart';
 
 /// Pasang di root app: saat server menolak token (HTTP 401), tampilkan dialog
 /// login ulang untuk user yang SAMA. Dulu satu-satunya jalan adalah logout —
@@ -160,9 +161,9 @@ class _SessionExpiredDialogState extends State<SessionExpiredDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: false,
-      child: AlertDialog(
+      child: AppAlertDialog(
         icon: Icon(Icons.lock_clock_rounded,
-            color: AppTheme.warningText, size: 32),
+            color: AppTheme.warningText),
         title: const Text('Session expired'),
         content: SingleChildScrollView(
           child: Column(

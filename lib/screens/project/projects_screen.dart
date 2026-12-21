@@ -24,6 +24,7 @@ import '../../theme/raised_surface.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/common/modal_parts.dart';
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({Key? key}) : super(key: key);
 
@@ -166,7 +167,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     // Show confirmation dialog
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Sync Projects'),
         content: Text('Upload ${toSync.length} project${toSync.length > 1 ? "s" : ""} to server?\n\nThis will upload project structures and form fields.'),
         actions: [
@@ -246,14 +247,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           final remaining = toSync.length - successCount;
           showDialog(
             context: context,
-            builder: (context) => AlertDialog(
-              title: Row(
-                children: [
-                  Icon(Icons.wifi_off, color: AppTheme.warningText),
-                  SizedBox(width: 8),
-                  Text('Sync postponed'),
-                ],
-              ),
+            builder: (context) => AppAlertDialog(
+              icon: Icon(Icons.wifi_off, color: AppTheme.warningText),
+              title: const Text('Sync postponed'),
               content: Text(
                 'No connection to the server.\n\n'
                 '$successCount uploaded, $remaining not yet. Your data is '
@@ -289,14 +285,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           // Partial success
           showDialog(
             context: context,
-            builder: (context) => AlertDialog(
-              title: Row(
-                children: [
-                  Icon(Icons.warning, color: AppTheme.warningText),
-                  SizedBox(width: 8),
-                  Text('Partial Sync'),
-                ],
-              ),
+            builder: (context) => AppAlertDialog(
+              icon: Icon(Icons.warning, color: AppTheme.warningText),
+              title: const Text('Partial Sync'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -333,14 +324,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           // All failed
           showDialog(
             context: context,
-            builder: (context) => AlertDialog(
-              title: Row(
-                children: [
-                  Icon(Icons.error, color: AppTheme.errorText),
-                  SizedBox(width: 8),
-                  Text('Sync Failed'),
-                ],
-              ),
+            builder: (context) => AppAlertDialog(
+              icon: Icon(Icons.error, color: AppTheme.errorText),
+              title: const Text('Sync Failed'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -399,7 +385,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   Future<void> _deleteProject(Project project) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete Project'),
         content: Text('Are you sure you want to delete "${project.name}"?'),
         actions: [
@@ -729,14 +715,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       
       final result = await showDialog<String>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.upload_file),
-              SizedBox(width: 8),
-              Text('Import Template'),
-            ],
-          ),
+        builder: (context) => AppAlertDialog(
+          icon: Icon(Icons.upload_file),
+          title: const Text('Import Template'),
           content: const Text(
             'Please select a template JSON file from your device.\n\nTemplate files are usually located in your Download folder.',
           ),

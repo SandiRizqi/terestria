@@ -8,6 +8,7 @@ import '../../models/sync_conflict.dart';
 import '../../services/sync_service.dart';
 import '../../utils/field_values.dart';
 import '../../utils/ui_feedback.dart';
+import '../common/modal_parts.dart';
 
 /// Satu record berkonflik + versinya di HP (null bila sudah tak ada di HP).
 class ConflictEntry {
@@ -126,7 +127,6 @@ Future<void> showConflictResolutionSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
     builder: (_) => FractionallySizedBox(
       heightFactor: 0.85,
       child: ConflictResolutionSheet(
@@ -210,22 +210,12 @@ class _ConflictResolutionSheetState extends State<ConflictResolutionSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Changed on the server',
-                  style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 6),
-              const Text(
-                'Someone else edited these records on the server after you '
-                'last downloaded them. Choose which version to keep for each '
-                'record.',
-                style: TextStyle(fontSize: 13),
-              ),
-            ],
-          ),
+        const SheetHeader(
+          title: 'Changed on the server',
+          subtitle:
+              'Someone else edited these records on the server after you '
+              'last downloaded them. Choose which version to keep for each '
+              'record.',
         ),
         Expanded(
           child: _entries.isEmpty

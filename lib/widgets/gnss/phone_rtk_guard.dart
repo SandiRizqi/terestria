@@ -4,6 +4,7 @@ import '../../services/gps/phone_rtk_controller.dart';
 import '../../services/tracking/tracking_session.dart';
 import '../../services/tracking/tracking_session_manager.dart';
 import '../../utils/ui_feedback.dart';
+import '../common/modal_parts.dart';
 
 /// Tanya dulu sebelum mesin Phone RTK dihentikan: titik yang sedang dirata-rata
 /// ditolak, tracking yang merekam dari Phone RTK dikonfirmasi. true = lanjut.
@@ -26,7 +27,7 @@ Future<bool> confirmPhoneRtkStop(
   if (recordingSessions == 0) return true;
   return await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppAlertDialog(
           title: Text(title),
           content: Text(content),
           actions: [

@@ -5,6 +5,7 @@ import '../../services/basemap_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/common/modal_parts.dart';
 
 class BasemapScreen extends StatefulWidget {
   const BasemapScreen({Key? key}) : super(key: key);
@@ -87,7 +88,7 @@ class _BasemapScreenState extends State<BasemapScreen> {
   Future<void> _deleteBasemap(Basemap basemap) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete Basemap'),
         content: Text('Are you sure you want to delete "${basemap.name}"?'),
         actions: [
@@ -380,7 +381,7 @@ class _AddBasemapDialogState extends State<AddBasemapDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: Text(widget.basemap == null ? 'Add Custom Basemap' : 'Edit Basemap'),
       content: SingleChildScrollView(
         child: Form(

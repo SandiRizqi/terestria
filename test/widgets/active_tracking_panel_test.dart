@@ -5,6 +5,7 @@ import 'package:geoform_app/models/project_model.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/services/tracking/tracking_session.dart';
 import 'package:geoform_app/services/tracking/tracking_session_manager.dart';
+import 'package:geoform_app/widgets/common/modal_parts.dart';
 import 'package:geoform_app/widgets/tracking/active_tracking_panel.dart';
 
 Project _proj(String id, String name) => Project(
@@ -214,16 +215,14 @@ void main() {
     expect(mgr.isActive('z'), isFalse);
   });
 
-  testWidgets('gaya LociMap (design 15): tanpa pegangan seret, judul 22, '
+  testWidgets('kepala sheet yang sama dengan sheet lain, '
       'kartu putih sudut 16 tanpa garis tepi', (tester) async {
     mgr.start(_proj('a', 'Jalan A'));
     await tester.pumpWidget(_host(ActiveTrackingPanel(
         onOpenProject: (_) {}, ensureRunning: () async => true)));
     await tester.pump();
 
-    final title = tester.widget<Text>(find.text('Active tracking (1)'));
-    expect(title.style?.fontSize, 22);
-    expect(title.style?.fontWeight, FontWeight.w700);
+    expect(find.widgetWithText(SheetHeader, 'Active tracking (1)'), findsOneWidget);
 
     final card = tester.widget<Card>(find.ancestor(
         of: find.text('Jalan A'), matching: find.byType(Card)));
@@ -231,13 +230,5 @@ void main() {
     expect(shape.borderRadius, BorderRadius.circular(16));
     expect(shape.side, BorderSide.none);
     expect(card.color, Colors.white);
-
-    // Pegangan seret lama: Container 40×4 abu-abu.
-    expect(
-        find.byWidgetPredicate((w) =>
-            w is Container &&
-            w.constraints?.maxWidth == 40 &&
-            w.constraints?.maxHeight == 4),
-        findsNothing);
   });
 }

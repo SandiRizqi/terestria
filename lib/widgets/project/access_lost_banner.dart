@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/project_model.dart';
 import '../../theme/app_theme.dart';
+import '../common/modal_parts.dart';
 
 /// Akses ke project dicabut (tasks/spec-sync-access-lost.md): banner, dialog sekali per
 /// kejadian, dan konfirmasi hapus dari HP. Warna hanya dari [AppTheme].
@@ -82,7 +83,7 @@ Future<AccessLostChoice?> showAccessLostDialog(BuildContext context, Project pro
     {required bool hasUnsent}) {
   return showDialog<AccessLostChoice>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => AppAlertDialog(
       title: Text(accessLostTitle(project)),
       content: Text(hasUnsent
           ? '"${project.name}" has points that were not sent yet. Export them first so they are not lost, '
@@ -112,7 +113,7 @@ Future<AccessLostChoice?> showAccessLostDialog(BuildContext context, Project pro
 Future<bool> confirmRemoveProject(BuildContext context, {required bool hasUnsent}) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => AppAlertDialog(
       title: const Text('Remove from this phone?'),
       content: Text(
           '${hasUnsent ? 'Points not sent yet will be lost unless you exported them. ' : ''}'

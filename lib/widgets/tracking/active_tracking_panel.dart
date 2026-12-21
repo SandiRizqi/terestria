@@ -8,6 +8,7 @@ import '../../services/tracking/tracking_session.dart';
 import '../../services/tracking/tracking_session_manager.dart';
 import '../../theme/app_theme.dart';
 import 'attribute_form_sheet.dart';
+import '../common/modal_parts.dart';
 
 // ─── Helper tampilan (murni, teruji) ─────────────────────────────────────────
 
@@ -296,9 +297,6 @@ Future<void> showActiveTrackingPanel(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
     builder: (_) => ActiveTrackingPanel(
       onOpenProject: (p) {
         Navigator.pop(context); // tutup panel
@@ -398,7 +396,7 @@ class _ActiveTrackingPanelState extends State<ActiveTrackingPanel> {
   Future<void> _discard(TrackingSession s) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Discard this track?'),
         content: Text(
             '${s.pointCount} unsaved points of "${s.project.name}" will be lost.'),
@@ -438,22 +436,9 @@ class _ActiveTrackingPanelState extends State<ActiveTrackingPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Active tracking (${sessions.length})',
-                      style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w700)),
-                  if (summary != null) ...[
-                    const SizedBox(height: 2),
-                    Text(summary,
-                        style: TextStyle(
-                            fontSize: 13, color: AppTheme.textSecondary)),
-                  ],
-                ],
-              ),
+            SheetHeader(
+              title: 'Active tracking (${sessions.length})',
+              subtitle: summary,
             ),
             const Divider(height: 1),
             if (sessions.isEmpty)

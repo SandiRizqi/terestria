@@ -6,6 +6,7 @@ import '../../services/readiness/field_readiness.dart';
 import '../../services/readiness/field_readiness_service.dart';
 import '../../utils/app_logger.dart';
 import '../../theme/app_theme.dart';
+import '../common/modal_parts.dart';
 
 const _promptDayKey = 'readiness_prompt_day';
 
@@ -53,29 +54,19 @@ Future<bool> maybeShowDailyReadinessCheck(
     final startAnyway = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          padding: const EdgeInsets.fromLTRB(modalPadding, 0, modalPadding, modalPadding),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Icon(Icons.fact_check_rounded, color: AppTheme.warningText, size: 28),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text('Before you start',
-                      style: TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w800)),
-                ),
-              ]),
-              const SizedBox(height: 6),
-              const Text('These settings can stop tracking in the field:',
-                  style: TextStyle(fontSize: 14)),
-              const SizedBox(height: 10),
+              const SheetHeader(
+                padding: EdgeInsets.zero,
+                icon: Icons.fact_check_rounded,
+                title: 'Before you start',
+                subtitle: 'These settings can stop tracking in the field:',
+              ),
               for (final item in issues)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),

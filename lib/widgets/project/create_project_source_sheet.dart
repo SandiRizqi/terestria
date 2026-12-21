@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../common/modal_parts.dart';
 
 /// Sumber project baru (template "Create project · choose source").
 enum CreateProjectSource { scratch, template, server }
@@ -12,41 +13,18 @@ Future<CreateProjectSource?> showCreateProjectSourceSheet(BuildContext context) 
     context: context,
     isScrollControlled: true,
     backgroundColor: AppTheme.cardBackground,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
     builder: (context) => SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        padding: const EdgeInsets.fromLTRB(modalPadding, 0, modalPadding, modalPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.borderColor,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
+            const SheetHeader(
+              padding: EdgeInsets.zero,
+              title: 'Create Project',
+              subtitle: 'How would you like to create your project?',
             ),
-            const SizedBox(height: 20),
-            Text(
-              'Create Project',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'How would you like to create your project?',
-              style: TextStyle(fontSize: 14, color: AppTheme.textSecondary),
-            ),
-            const SizedBox(height: 18),
             const _SourceOption(
               source: CreateProjectSource.scratch,
               icon: Icons.add_rounded,
@@ -54,14 +32,14 @@ Future<CreateProjectSource?> showCreateProjectSourceSheet(BuildContext context) 
               description: 'Name, geometry type and your own form fields',
               primary: true,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             const _SourceOption(
               source: CreateProjectSource.template,
               icon: Icons.upload_file_rounded,
               title: 'Import template',
               description: 'Load a .json template shared by your team',
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             const _SourceOption(
               source: CreateProjectSource.server,
               icon: Icons.cloud_download_outlined,
@@ -76,7 +54,7 @@ Future<CreateProjectSource?> showCreateProjectSourceSheet(BuildContext context) 
                 style: TextButton.styleFrom(
                   backgroundColor: AppTheme.inputBackground,
                   foregroundColor: AppTheme.textPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -124,12 +102,12 @@ class _SourceOption extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         onTap: () => Navigator.pop(context, source),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   color: primary
                       ? AppTheme.primaryGreen

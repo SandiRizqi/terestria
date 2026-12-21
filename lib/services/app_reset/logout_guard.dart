@@ -11,6 +11,7 @@ import '../group_requests/group_request_store.dart';
 import '../photo_sync_service.dart';
 import '../storage_service.dart';
 import '../tracking/tracking_session_manager.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Data di HP yang akan hilang bila logout (logout = reset app ke kondisi
 /// awal): belum tersinkron ke server, atau sesi tracking yang belum disimpan.
@@ -141,7 +142,7 @@ class _PlainLogoutDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       title: const Text('Log out'),
       content: const Text('$_wipeNote\n\nLog out now?'),
       actions: [
@@ -202,9 +203,9 @@ class _PendingLogoutDialogState extends State<_PendingLogoutDialog> {
           _plural(d.groupRequests, 'project group request')
         ),
     ];
-    return AlertDialog(
+    return AppAlertDialog(
       icon: const Icon(Icons.warning_amber_rounded,
-          color: Colors.orange, size: 36),
+          color: Colors.orange),
       title: const Text('Unsynced data'),
       content: SingleChildScrollView(
         child: Column(
@@ -255,7 +256,7 @@ class _PendingLogoutDialogState extends State<_PendingLogoutDialog> {
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
-                labelText: 'Type $logoutConfirmWord to log out without syncing',
+                labelText: 'Type $logoutConfirmWord to log out',
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -263,7 +264,6 @@ class _PendingLogoutDialogState extends State<_PendingLogoutDialog> {
           ],
         ),
       ),
-      actionsOverflowButtonSpacing: 4,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, LogoutChoice.cancel),

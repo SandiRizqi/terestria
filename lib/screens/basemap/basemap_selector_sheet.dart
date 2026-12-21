@@ -4,6 +4,7 @@ import '../../services/basemap_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/template_parts.dart';
 import 'basemap_management_screen.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Bottom sheet untuk memilih basemap aktif (gaya template: kartu, yang aktif
 /// bergaris hijau + "Active"). Dipakai layar koleksi data, navigasi, dan
@@ -63,25 +64,16 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        padding: const EdgeInsets.fromLTRB(modalPadding, 0, modalPadding, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // ── Header ──────────────────────────────────────────────────────
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Choose basemap',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: AppTheme.textPrimary,
-                    ),
-                  ),
-                ),
-                Material(
+            SheetHeader(
+              padding: EdgeInsets.zero,
+              title: 'Choose basemap',
+              trailing: Material(
                   color: templateTileColor,
                   borderRadius: BorderRadius.circular(14),
                   child: InkWell(
@@ -109,9 +101,7 @@ class _BasemapSelectorSheetState extends State<BasemapSelectorSheet> {
                     ),
                   ),
                 ),
-              ],
             ),
-            const SizedBox(height: 14),
 
             // ── List ────────────────────────────────────────────────────────
             if (_isLoading)

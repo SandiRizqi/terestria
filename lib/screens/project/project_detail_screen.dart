@@ -56,6 +56,8 @@ import '../../utils/project_permissions.dart';
 import 'group_request_screen.dart';
 import '../../widgets/sync/record_history_section.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/common/modal_parts.dart';
+import '../../widgets/project/record_field_tile.dart';
 class ProjectDetailScreen extends StatefulWidget {
   final Project project;
 
@@ -626,7 +628,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Download data?'),
         content: Text(
           pre.warnLarge
@@ -797,42 +799,21 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         return Container(
           decoration: BoxDecoration(
             color: AppTheme.cardBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: sheetBorderRadius,
           ),
           padding: EdgeInsets.fromLTRB(
-              20, 20, 20, MediaQuery.of(ctx).padding.bottom + 20),
+              modalPadding, 0, modalPadding, MediaQuery.of(ctx).padding.bottom + modalPadding),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Handle bar
-              Center(
-                child: Container(
-                  width: 40, height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.borderColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Title
-              const Text(
-                'Export Data',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isFiltered
+              SheetHeader(
+                padding: EdgeInsets.zero,
+                title: 'Export Data',
+                subtitle: isFiltered
                     ? '$exportCount records (current filter)'
                     : '$exportCount records (all data)',
-                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
               ),
-
-              const SizedBox(height: 16),
-              const Divider(height: 1),
-              const SizedBox(height: 16),
 
               // Pilihan GeoJSON
               _buildExportOption(
@@ -1221,9 +1202,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     final grouped = SyncService.groupErrors(r.errors);
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         icon: Icon(Icons.cloud_off_rounded,
-            color: AppTheme.warningText, size: 32),
+            color: AppTheme.warningText),
         title: Text(r.projectFailed
             ? 'Project could not be uploaded'
             : r.successCount > 0
@@ -1297,7 +1278,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete record?'),
         content: Text(data.isSynced
             ? 'This record is already on the server. Deleting it here only '
@@ -2089,60 +2070,31 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
               ),
               decoration: BoxDecoration(
                 color: AppTheme.cardBackground,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: sheetBorderRadius,
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Handle bar
-                  Container(
-                    margin: const EdgeInsets.only(top: 12),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppTheme.borderColor,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-
-                  // Header
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-                    child: Row(
-                      children: [
-                        Icon(Icons.tune_rounded, size: 20, color: AppTheme.primaryText),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Filter Data',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textPrimary,
-                            ),
-                          ),
+                  SheetHeader(
+                    icon: Icons.tune_rounded,
+                    title: 'Filter Data',
+                    trailing: TextButton(
+                      onPressed: () {
+                        setSheetState(() {
+                          localDateFilter = null;
+                          localFieldFilters.clear();
+                          for (final c in textControllers.values) {
+                            c.clear();
+                          }
+                        });
+                      },
+                      child: Text(
+                        'Clear all',
+                        style: TextStyle(
+                          color: AppTheme.errorText,
+                          fontWeight: FontWeight.w600,
                         ),
-                        // Hapus semua
-                        TextButton(
-                          onPressed: () {
-                            setSheetState(() {
-                              localDateFilter = null;
-                              localFieldFilters.clear();
-                              for (final c in textControllers.values) {
-                                c.clear();
-                              }
-                            });
-                          },
-                          child: Text(
-                            'Clear all',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.errorText,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
 
@@ -2151,7 +2103,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   // Scrollable content
                   Flexible(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                      padding: const EdgeInsets.fromLTRB(modalPadding, 12, modalPadding, 8),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -2552,17 +2504,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   /// Jarak dialog ke tepi layar; bawaan Flutter (40) membuat isinya sempit di HP.
-  static const _dialogInset = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
-
+  
   void _showProjectInfo() {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        insetPadding: _dialogInset,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 500, maxHeight: 700),
           child: Column(
@@ -3033,66 +2979,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 500, maxHeight: 700),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // Header
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryGreen,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(10),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _getGeometryIcon(),
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Survey Data Details',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _formatDate(data.createdAt),
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
+              AppDialogHeader(
+                icon: _getGeometryIcon(),
+                title: 'Survey Data Details',
+                subtitle: _formatDate(data.createdAt),
+                onClose: () => Navigator.pop(context),
               ),
               
               // Content
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(modalPadding),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -3299,43 +3202,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                         ),
                         const SizedBox(height: 12),
                         ...data.formData.entries.where((entry) => !_isPhotoField(entry.key) && !_isOssField(entry.key)).map((entry) {
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppTheme.inputBackground,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppTheme.borderColor),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    entry.key,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  flex: 3,
-                                  child: Text(
-                                    recordValueText(
-                                        entry.key, entry.value, _currentProject),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
+                          return RecordFieldTile(
+              label: entry.key,
+              value: recordValueText(entry.key, entry.value, _currentProject),
+            );
                         }),
                         const SizedBox(height: 8),
                       ],
@@ -3553,14 +3423,9 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
       if (mounted) {
         showDialog(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Row(
-              children: [
-                Icon(Icons.file_download, color: AppTheme.primaryText),
-                const SizedBox(width: 6),
-                const Text('Export Template'),
-              ],
-            ),
+          builder: (context) => AppAlertDialog(
+            icon: Icon(Icons.file_download, color: AppTheme.primaryText),
+            title: const Text('Export Template'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

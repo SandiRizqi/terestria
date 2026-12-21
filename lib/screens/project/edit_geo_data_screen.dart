@@ -19,6 +19,7 @@ import '../../widgets/map/tools/measure_math.dart';
 import '../../widgets/style/feature_style_section.dart';
 import 'geometry_editor_screen.dart';
 import '../../widgets/common/template_parts.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Edit atribut DAN geometri record (koreksi vertex lewat crosshair) — dulu
 /// hanya atribut, sehingga titik yang salah harus dihapus & diambil ulang di
@@ -156,7 +157,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
   Future<bool> _confirmDiscard() async {
     final discard = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Discard changes?'),
         content: const Text('The corrected geometry has not been saved.'),
         actions: [

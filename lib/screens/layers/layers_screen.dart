@@ -14,6 +14,7 @@ import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/layers/shapefile_picker_dialog.dart';
 import '../../widgets/style/style_editor.dart';
+import '../../widgets/common/modal_parts.dart';
 
 class LayersScreen extends StatefulWidget {
   const LayersScreen({Key? key}) : super(key: key);
@@ -132,10 +133,10 @@ class _LayersScreenState extends State<LayersScreen> {
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const PopScope(
+      builder: (_) => PopScope(
         canPop: false,
-        child: AlertDialog(
-          content: Row(children: [
+        child: AppAlertDialog(
+          content: const Row(children: [
             SizedBox(
                 width: 22,
                 height: 22,
@@ -174,7 +175,7 @@ class _LayersScreenState extends State<LayersScreen> {
   Future<void> _deleteLayer(LayerModel layer) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Delete Layer'),
         content: Text('Delete "${layer.name}"? This cannot be undone.'),
         actions: [
@@ -464,42 +465,22 @@ class _StyleEditorSheetState extends State<_StyleEditorSheet> {
         decoration: BoxDecoration(
           color: AppTheme.cardBackground,
           borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(20)),
+              sheetBorderRadius,
         ),
         child: Column(
           children: [
-            // Handle
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 4),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: AppTheme.borderColor,
-                  borderRadius: BorderRadius.circular(2)),
-            ),
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-              child: Row(children: [
-                Icon(widget.layer.geometryIcon,
-                    color: AppTheme.primaryText, size: 22),
-                const SizedBox(width: 10),
-                Text(widget.isNew ? 'New Layer' : 'Edit Layer',
-                    style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.textPrimary)),
-                const Spacer(),
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel')),
-              ]),
+            SheetHeader(
+              icon: widget.layer.geometryIcon,
+              title: widget.isNew ? 'New Layer' : 'Edit Layer',
+              trailing: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Cancel')),
             ),
             const Divider(height: 1),
             Expanded(
               child: ListView(
                 controller: scrollCtrl,
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                padding: const EdgeInsets.fromLTRB(modalPadding, 12, modalPadding, 24),
                 children: [
                   // Name
                   const StyleSectionLabel('Layer Name'),

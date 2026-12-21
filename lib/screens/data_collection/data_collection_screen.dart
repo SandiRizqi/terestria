@@ -72,6 +72,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../utils/app_logger.dart';
 import '../../widgets/map/osm_tile_layer.dart';
+import '../../widgets/common/modal_parts.dart';
+import '../../widgets/project/record_field_tile.dart';
 enum CollectionMode { tracking, drawing }
 
 class DataCollectionScreen extends StatefulWidget {
@@ -515,14 +517,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     return showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.location_off, color: Colors.red, size: 28),
-            SizedBox(width: 12),
-            Expanded(child: Text('Location is not available')),
-          ],
-        ),
+      builder: (dialogContext) => AppAlertDialog(
+        icon: Icon(Icons.location_off, color: AppTheme.errorText),
+        title: const Text('Location is not available'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -602,20 +599,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
-          children: [
-            Icon(Icons.location_on, color: Colors.blue, size: 28),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Background location access',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.location_on, color: AppTheme.infoText),
+        title: const Text('Background location access'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1269,7 +1255,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   Future<void> _deleteGeoData(GeoData data, BuildContext dialogContext) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete record?'),
         content: Text(data.isSynced
             ? 'This record is already on the server. Deleting it here only '
@@ -1819,14 +1805,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   Future<void> _showEmlidConnectionErrorDialog() async {
     return showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning, color: Colors.orange, size: 28),
-            SizedBox(width: 12),
-            Text('RTK GPS Not Connected'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.warning, color: AppTheme.warningText),
+        title: const Text('RTK GPS Not Connected'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1879,14 +1860,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     logWarn('Tracking could not start: $error', tag: 'COLLECT');
     return showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.error_outline, color: Colors.red, size: 28),
-            SizedBox(width: 12),
-            Expanded(child: Text('Tracking could not start')),
-          ],
-        ),
+      builder: (dialogContext) => AppAlertDialog(
+        icon: Icon(Icons.error_outline, color: AppTheme.errorText),
+        title: const Text('Tracking could not start'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -2262,9 +2238,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     if (count == 0) return;
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         icon: const Icon(Icons.delete_sweep_outlined,
-            color: Colors.red, size: 32),
+            color: Colors.red),
         title: const Text('Clear all points?'),
         content: Text(
             'This removes all $count point${count > 1 ? 's' : ''} of the '
@@ -2600,66 +2576,23 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     showDialog(
       context: context,
       builder: (dialogContext) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
         child: Container(
           constraints: const BoxConstraints(maxWidth: 500, maxHeight: 700),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // Header
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.primaryGradient,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(20),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _getGeometryIcon(),
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Survey Data Details',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _formatDate(data.createdAt),
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white),
-                      onPressed: () => Navigator.pop(dialogContext),
-                    ),
-                  ],
-                ),
+              AppDialogHeader(
+                icon: _getGeometryIcon(),
+                title: 'Survey Data Details',
+                subtitle: _formatDate(data.createdAt),
+                onClose: () => Navigator.pop(dialogContext),
               ),
 
               // Content
               Flexible(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(modalPadding),
                   child: _buildDataDetailContent(data),
                 ),
               ),
@@ -2669,15 +2602,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
-                    vertical: 12,
+                    vertical: 6,
                   ),
                   decoration: BoxDecoration(
                     color: AppTheme.inputBackground,
                     border: Border(
                       top: BorderSide(color: AppTheme.borderColor),
-                    ),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(20),
                     ),
                   ),
                   child: Row(
@@ -2933,36 +2863,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               .where((entry) =>
                   !_isPhotoField(entry.key) && !_isOssField(entry.key))
               .map((entry) {
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppTheme.inputBackground,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.borderColor),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: Text(
-                      entry.key,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 3,
-                    child: Text(
-                        recordValueText(entry.key, entry.value, widget.project),
-                        style: const TextStyle(fontSize: 13)),
-                  ),
-                ],
-              ),
+            return RecordFieldTile(
+              label: entry.key,
+              value: recordValueText(entry.key, entry.value, widget.project),
             );
           }),
           const SizedBox(height: 8),
@@ -3106,10 +3009,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      builder: (ctx) => AppAlertDialog(
         icon: Icon(Icons.warning_amber_rounded,
-            color: AppTheme.warningText, size: 36),
+            color: AppTheme.warningText),
         title: const Text('Check before saving'),
         content: SingleChildScrollView(
           child: Column(
@@ -4511,55 +4413,17 @@ class _LayersPanelSheetState extends State<_LayersPanelSheet> {
       builder: (_, scrollCtrl) => Container(
         decoration: BoxDecoration(
           color: AppTheme.cardBackground,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: sheetBorderRadius,
         ),
         child: Column(
           children: [
-            // Handle
-            Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 4),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: AppTheme.borderColor,
-                  borderRadius: BorderRadius.circular(2)),
-            ),
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryGreen.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(Icons.layers_outlined,
-                        color: AppTheme.primaryText, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Layers',
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700)),
-                        Text(
-                          '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
-                          style: TextStyle(
-                              fontSize: 11, color: AppTheme.textSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Done'),
-                  ),
-                ],
+            SheetHeader(
+              icon: Icons.layers_outlined,
+              title: 'Layers',
+              subtitle: '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
+              trailing: TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Done'),
               ),
             ),
             const Divider(height: 1),

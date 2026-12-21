@@ -13,6 +13,7 @@ import 'ntrip_account_card.dart';
 import 'phone_rtk_guard.dart';
 import 'phone_rtk_steps.dart';
 import '../../utils/ui_feedback.dart';
+import '../common/modal_parts.dart';
 
 typedef NtripProbe = Future<NtripProbeResult> Function({
   required String host,
@@ -300,7 +301,7 @@ class PhoneRtkSettingsCardState extends State<PhoneRtkSettingsCard> {
     if (!await widget.mayInterrupt(context) || !mounted) return;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Sign out of the NTRIP account?'),
         content: Text('The password of "${_saved.user}" is removed from this '
             'phone. Phone RTK stops until you sign in again.'),

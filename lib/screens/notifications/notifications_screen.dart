@@ -12,6 +12,7 @@ import 'notification_map_screen.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/gnss/phone_rtk_reminder.dart';
+import '../../widgets/common/modal_parts.dart';
 
 class NotificationsScreen extends StatefulWidget {
   /// Untuk test: muat daftar & jumlah belum dibaca (bawaan dari DB) dan
@@ -145,7 +146,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _deleteNotification(NotificationModel notification) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete Notification'),
         content: const Text('Are you sure you want to delete this notification?'),
         actions: [
@@ -196,7 +197,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete All Notifications'),
         content: const Text('Are you sure you want to delete all notifications? This action cannot be undone.'),
         actions: [
@@ -398,7 +399,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       confirmDismiss: (direction) async {
         return await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppAlertDialog(
             title: const Text('Delete Notification'),
             content: const Text('Are you sure you want to delete this notification?'),
             actions: [
@@ -534,9 +535,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (context) => SafeArea(
         child: DraggableScrollableSheet(
         initialChildSize: 0.6,
@@ -544,25 +542,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         maxChildSize: 0.9,
         expand: false,
         builder: (context, scrollController) => Container(
-          padding: const EdgeInsets.all(20),
+          
           child: ListView(
             controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(modalPadding, 0, modalPadding, modalPadding),
             children: [
-              // Handle bar
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: AppTheme.borderColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const SheetHandle(),
               // Icon
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppTheme.primaryGreen.withOpacity(0.1),
                   shape: BoxShape.circle,
@@ -570,15 +558,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: Icon(
                   Icons.notifications,
                   color: AppTheme.primaryText,
-                  size: 48,
+                  size: 28,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               // Title
               Text(
                 notification.title,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.textPrimary,
                 ),

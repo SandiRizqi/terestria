@@ -11,6 +11,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/relative_time.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/project/group_request_status.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Project groups satu project: status permintaan dan group yang bisa dipilih.
 class ProjectGroupsScreen extends StatefulWidget {
@@ -92,7 +93,7 @@ class _ProjectGroupsScreenState extends State<ProjectGroupsScreen> {
   Future<void> _cancel(GroupRequest request) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Cancel this request?'),
         content: Text('The project will not be added to ${request.groupName}. '
             'You can send a new request later.'),

@@ -9,6 +9,7 @@ import '../../widgets/backup/backup_actions.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/settings/diagnostic_log_section.dart';
 import 'gps_settings_screen.dart';
+import '../../widgets/common/modal_parts.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({Key? key}) : super(key: key);
@@ -45,7 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: Text(title),
         content: SingleChildScrollView(
           child: ColorPicker(
@@ -77,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showResetDialog() async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Reset Settings'),
         content: const Text('Are you sure you want to reset all settings to default values?'),
         actions: [
@@ -584,7 +585,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showAreaUnitDialog() async {
     final selected = await showDialog<AreaUnit>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Select Area Unit'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -616,7 +617,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _showLengthUnitDialog() async {
     final selected = await showDialog<LengthUnit>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Select Length Unit'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -736,7 +737,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final selected = await showDialog<int>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Select PDF DPI'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

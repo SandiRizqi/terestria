@@ -7,6 +7,7 @@ import '../../services/device_health_service.dart' show formatBytes;
 import '../../utils/app_logger.dart';
 import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart';
+import '../common/modal_parts.dart';
 
 /// Membuka share sheet untuk berkas (default: `Share.shareXFiles`).
 typedef ShareFilesFn = Future<ShareResult> Function(
@@ -38,10 +39,10 @@ Future<bool> createAndShareBackup(
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const PopScope(
+    builder: (_) => PopScope(
       canPop: false,
-      child: AlertDialog(
-        content: Row(children: [
+      child: AppAlertDialog(
+        content: const Row(children: [
           SizedBox(
               width: 22,
               height: 22,

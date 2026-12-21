@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/geo_data_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/local_delete.dart';
+import '../common/modal_parts.dart';
 
 /// Dialog peringatan sebelum menghapus data project dari HP. Penghapusan
 /// hanya di HP: record yang sudah di server bisa di-Pull lagi, record yang
@@ -18,10 +19,10 @@ Future<bool> confirmDeleteSelected(
   final c = countLocalDelete(records);
   final ok = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
+    builder: (context) => AppAlertDialog(
       scrollable: true,
       icon: Icon(Icons.delete_outline_rounded,
-          color: AppTheme.errorText, size: 32),
+          color: AppTheme.errorText),
       title: Text('Delete ${_recordsText(c.total)} from this phone?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -73,10 +74,10 @@ Future<List<String>?> confirmClearLocalData(
       builder: (context, setState) {
         final ids =
             clearLocalIds(records, includeNotUploaded: includeNotUploaded);
-        return AlertDialog(
+        return AppAlertDialog(
           scrollable: true,
           icon: Icon(Icons.cleaning_services_outlined,
-              color: AppTheme.errorText, size: 32),
+              color: AppTheme.errorText),
           title: const Text('Clear local data?'),
           content: Column(
             mainAxisSize: MainAxisSize.min,

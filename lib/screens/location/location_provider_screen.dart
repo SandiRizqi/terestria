@@ -21,6 +21,7 @@ import '../../widgets/gnss/phone_rtk_switch.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/modal_parts.dart';
 class LocationProviderScreen extends StatefulWidget {
   const LocationProviderScreen({Key? key}) : super(key: key);
 
@@ -419,7 +420,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
       if (!check.eligibility.eligible && !check.eligibility.inconclusive) {
         await showDialog<void>(
           context: context,
-          builder: (ctx) => AlertDialog(
+          builder: (ctx) => AppAlertDialog(
             title: const Text('Phone RTK is not available'),
             content: Text(check!.eligibility.message),
             actions: [
@@ -451,7 +452,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     if (warning != null) {
       final proceed = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
+        builder: (ctx) => AppAlertDialog(
           title: const Text('Switch GPS provider?'),
           content: Text(warning),
           actions: [
@@ -508,20 +509,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
     final result = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Icon(Icons.location_on, color: AppTheme.infoText, size: 28),
-            SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Location access',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.location_on, color: AppTheme.infoText),
+        title: const Text('Location access'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -627,7 +617,7 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
   void _showCommonIPs() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Common Emlid IPs'),
         content: Column(
           mainAxisSize: MainAxisSize.min,

@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../theme/app_theme.dart';
 import 'coordinate_input.dart';
+import '../../common/modal_parts.dart';
 
 /// Dialog ketik koordinat titik alat ukur (derajat desimal). Menempel
 /// "lat, lon" di kolom latitude mengisi kedua kolom. Mengembalikan titik,
@@ -82,7 +83,7 @@ class _CoordinateDialogState extends State<_CoordinateDialog> {
   Widget build(BuildContext context) {
     const keyboard =
         TextInputType.numberWithOptions(signed: true, decimal: true);
-    return AlertDialog(
+    return AppAlertDialog(
       scrollable: true,
       title: Text(widget.title),
       content: Column(

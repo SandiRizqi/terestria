@@ -23,6 +23,7 @@ import '../../widgets/common/template_parts.dart';
 
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
+import '../../widgets/common/modal_parts.dart';
 class BasemapManagementScreen extends StatefulWidget {
   const BasemapManagementScreen({Key? key}) : super(key: key);
 
@@ -264,14 +265,9 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
   Future<bool?> _showIosWarning() async {
     return showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.info_outline, color: AppTheme.primaryText),
-            const SizedBox(width: 12),
-            const Text('iOS Notice'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.info_outline, color: AppTheme.primaryText),
+        title: const Text('iOS Notice'),
         content: Text(
           'GeoPDF processing on iOS may use adjusted resolution (max 200 DPI) to prevent memory issues. '
           'Current setting: ${_settingsService.settings.pdfDpi} DPI. '
@@ -412,7 +408,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
   Future<void> _deleteBasemap(Basemap basemap) async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Delete Basemap'),
         content: Text('Are you sure you want to delete "${basemap.name}"?'),
         actions: [
@@ -462,7 +458,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         content: Row(
           children: [
             const CircularProgressIndicator(),
@@ -477,14 +473,9 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
   void _showError(String message) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children:  [
-            Icon(Icons.error_outline, color: AppTheme.errorText),
-            SizedBox(width: 12),
-            Text('Error'),
-          ],
-        ),
+      builder: (context) => AppAlertDialog(
+        icon: Icon(Icons.error_outline, color: AppTheme.errorText),
+        title: const Text('Error'),
         content: Text(message),
         actions: [
           ElevatedButton(
@@ -501,7 +492,7 @@ class _BasemapManagementScreenState extends State<BasemapManagementScreen> {
     
     return showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppAlertDialog(
         title: const Text('Name Your Basemap'),
         content: TextField(
           controller: controller,

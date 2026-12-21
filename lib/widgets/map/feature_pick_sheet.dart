@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
 
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
@@ -7,6 +6,7 @@ import '../../models/settings/app_settings.dart';
 import '../../utils/record_title.dart';
 import '../style/style_editor.dart';
 import 'project_feature_layers.dart';
+import '../common/modal_parts.dart';
 
 /// Daftar pilihan saat satu tap di peta mengenai beberapa feature
 /// (mis. polygon bertumpuk). Mengembalikan record yang dipilih, atau null
@@ -19,7 +19,6 @@ Future<GeoData?> showFeaturePickSheet(
 }) =>
     showModalBottomSheet<GeoData>(
       context: context,
-      showDragHandle: true,
       isScrollControlled: true,
       builder: (_) => FeaturePickSheet(
           features: features, project: project, settings: settings),
@@ -57,18 +56,9 @@ class FeaturePickSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('${features.length} features here',
-                      style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 2),
-                  Text('Choose one to open.',
-                      style: TextStyle(fontSize: 13, color: AppTheme.textPrimary)),
-                ],
-              ),
+            SheetHeader(
+              title: '${features.length} features here',
+              subtitle: 'Choose one to open.',
             ),
             Flexible(
               child: ListView(

@@ -4,6 +4,7 @@ import 'package:geoform_app/models/form_field_model.dart';
 import 'package:geoform_app/models/project_model.dart';
 import 'package:geoform_app/screens/project/project_detail_screen.dart';
 import 'package:geoform_app/services/connectivity_service.dart';
+import 'package:geoform_app/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Dialog Project Info: nama dan field yang panjang terbaca utuh, tombol tidak keluar dialog.
@@ -38,7 +39,8 @@ void main() {
       tester.view.physicalSize = Size(width, height);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(home: ProjectDetailScreen(project: project)));
+      await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme, home: ProjectDetailScreen(project: project)));
       await tester.pump();
       tester.takeException();
       // Hanya dialognya yang diuji dengan huruf besar.

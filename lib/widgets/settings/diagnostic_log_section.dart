@@ -11,6 +11,7 @@ import '../common/template_parts.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart' show friendlyErrorMessage;
+import '../common/modal_parts.dart';
 
 // ─── Helper tampilan (murni, teruji) ─────────────────────────────────────────
 
@@ -185,7 +186,7 @@ class _DiagnosticLogSectionState extends State<DiagnosticLogSection> {
   Future<void> _clear() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => AppAlertDialog(
         title: const Text('Delete all logs?'),
         content: const Text(
             'Log files on this phone will be deleted. New logs are still recorded.'),

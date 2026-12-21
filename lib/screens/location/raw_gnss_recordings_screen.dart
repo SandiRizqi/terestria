@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/share_origin.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/gnss/reprocess_dialog.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Daftar sesi rekam raw GNSS (RINEX): bagikan, hapus, bersihkan > 30 hari.
 class RawGnssRecordingsScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
   Future<bool> _confirm(String title, String body) async =>
       await showDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
+        builder: (c) => AppAlertDialog(
           title: Text(title),
           content: Text(body),
           actions: [

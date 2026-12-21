@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../services/compass/compass_controller.dart';
 import '../../theme/app_theme.dart';
 import 'compass_panel.dart';
+import '../common/modal_parts.dart';
 
 /// Kompas sebagai sheet di atas peta (spec kompas, tasks/spec-locimap-port.md P1 K3), isi sama dengan layar menu. Sensor
 /// hanya hidup selama sheet terbuka.
@@ -55,21 +56,14 @@ class _CompassSheetState extends State<CompassSheet> {
         builder: (context, scroll) => DecoratedBox(
           decoration: BoxDecoration(
             color: AppTheme.scaffoldBackground,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: sheetBorderRadius,
           ),
           child: CompassPanel(
             controller: _controller,
             scrollController: scroll,
             onPickRecord: widget.onPickRecord,
             form: widget.form,
-            header: Center(
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 4),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: AppTheme.borderColor, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+            header: const SheetHandle(),
           ),
         ),
       );

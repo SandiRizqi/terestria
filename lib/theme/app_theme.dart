@@ -132,6 +132,11 @@ class AppTheme {
   static TextStyle _inter(double? size, FontWeight weight, [Color? color]) =>
       GoogleFonts.inter(fontSize: size, fontWeight: weight, color: color);
 
+  /// Jarak dialog ke tepi layar (bawaan Flutter 40 membuat isinya sempit di HP) dan di sekitar
+  /// tombolnya. Jarak judul dan isi ada di `AppAlertDialog`.
+  static const _dialogInset = EdgeInsets.symmetric(horizontal: 16, vertical: 24);
+  static const _dialogActions = EdgeInsets.fromLTRB(12, 4, 12, 12);
+
   static final FilledButtonThemeData _filledButtonTheme = FilledButtonThemeData(
     style: raisedButtonStyle(FilledButton.styleFrom(
       minimumSize: const Size(64, 48),
@@ -289,6 +294,11 @@ class AppTheme {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadiusLarge),
       ),
+      insetPadding: _dialogInset,
+      actionsPadding: _dialogActions,
+      clipBehavior: Clip.antiAlias,
+      titleTextStyle: _inter(18, FontWeight.w700, LightPalette.textPrimary),
+      contentTextStyle: _inter(14, FontWeight.w400, LightPalette.textPrimary).copyWith(height: 1.4),
     ),
     
     // Bottom Sheet Theme
@@ -481,12 +491,17 @@ class AppTheme {
       shape: RaisedBorder(28, strength: 0.14),
     ),
 
-    dialogTheme: const DialogThemeData(
+    dialogTheme: DialogThemeData(
       elevation: elevationHigh,
       backgroundColor: _darkCard,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(borderRadiusLarge)),
       ),
+      insetPadding: _dialogInset,
+      actionsPadding: _dialogActions,
+      clipBehavior: Clip.antiAlias,
+      titleTextStyle: _inter(18, FontWeight.w700, const Color(0xFFF3F4F6)),
+      contentTextStyle: _inter(14, FontWeight.w400, const Color(0xFFF3F4F6)).copyWith(height: 1.4),
     ),
 
     bottomSheetTheme: const BottomSheetThemeData(

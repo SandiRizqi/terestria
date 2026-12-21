@@ -18,6 +18,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../utils/share_origin.dart';
 import '../../widgets/analysis/analysis_file_tile.dart';
+import '../../widgets/common/modal_parts.dart';
 
 /// Daftar File untuk satu Project (Jenis Analisis x PT).
 ///
@@ -403,7 +404,7 @@ class _AddBasemapProgressDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppAlertDialog(
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
