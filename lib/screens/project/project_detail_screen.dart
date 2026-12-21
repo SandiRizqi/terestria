@@ -49,6 +49,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/app_reset/local_backup_service.dart';
 import '../../widgets/backup/backup_actions.dart';
 import '../../widgets/project/access_lost_banner.dart';
+import '../../widgets/project/group_request_status.dart';
+import '../../services/group_requests/group_request_controller.dart';
+import '../../services/group_requests/group_request_sync.dart';
+import '../../utils/project_permissions.dart';
+import 'group_request_screen.dart';
 import '../../widgets/sync/record_history_section.dart';
 import '../../widgets/common/template_parts.dart';
 class ProjectDetailScreen extends StatefulWidget {
@@ -65,12 +70,16 @@ class ProjectDetailScreen extends StatefulWidget {
   /// tasks/spec-sync-notify-refresh.md).
   final String? openRecordId;
 
+  /// Untuk test; default layanan app.
+  final GroupRequestSync? groupRequestSync;
+
   const ProjectDetailScreen(
       {Key? key,
       required this.project,
       this.openCollector = false,
       this.storageService,
-      this.openRecordId})
+      this.openRecordId,
+      this.groupRequestSync})
       : super(key: key);
 
   @override
@@ -97,6 +106,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   int _processedPhotos = 0;
   int _pendingPhotoCount = 0;
   String? _currentUsername;
+
+  /// Project group; hanya terisi untuk pembuat project dan server yang mendukung.
+  late final _groupRequests =
+      GroupRequestController(widget.project.id, sync: widget.groupRequestSync);
 
   /// Grid (bawaan) atau list; pilihan disimpan di HP.
   DataViewMode _viewMode = DataViewMode.grid;
@@ -131,11 +144,33 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     _scrollController.addListener(_onScroll);
     _loadUsername();
     _loadViewMode();
+    _groupRequests.addListener(_onGroupRequestsChanged);
+    _groupRequests.start(_currentProject);
     if (widget.openCollector) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _navigateToDataCollection();
       });
     }
+  }
+
+  void _onGroupRequestsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _canAddToGroup =>
+      _groupRequests.supported &&
+      !_currentProject.isViewOnly &&
+      isProjectCreator(_currentProject, _currentUsername);
+
+  Future<void> _openProjectGroups() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => ProjectGroupsScreen(
+            project: _currentProject,
+            recordCount: _geoDataList.length,
+            sync: widget.groupRequestSync)));
+    // Layar itu bisa mengambil form terbaru dari server.
+    final updated = await _storageService.getProjectById(_currentProject.id);
+    if (updated != null && mounted) setState(() => _currentProject = updated);
   }
 
   bool get _hasUnsent => _geoDataList.any((d) => !d.isSynced);
@@ -376,6 +411,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   @override
   void dispose() {
+    _groupRequests.dispose();
     _searchController.dispose();
     _connectivitySubscription?.cancel();
     _scrollController.dispose();
@@ -1522,7 +1558,50 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                   ],
                 ),
               ),
-              
+
+              if (_canAddToGroup)
+                PopupMenuItem<String>(
+                  value: 'project_groups',
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryGreen.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(
+                          Icons.folder_shared_outlined,
+                          color: AppTheme.primaryText,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Add to Project Group',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Ask an admin to add this project',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const PopupMenuDivider(),
               PopupMenuItem<String>(
                 value: 'info',
@@ -1619,6 +1698,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
                 _pullSinceDate();
               } else if (value == 'sync_to_server') {
                 _syncNow();
+              } else if (value == 'project_groups') {
+                _openProjectGroups();
               } else if (value == 'info') {
                 _showProjectInfo();
               } else if (value == 'clear_local') {
@@ -1711,6 +1792,11 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
           isSyncing: _isSyncing,
           onSync: _syncNow,
         ),
+      ],
+      if (_canAddToGroup && _groupRequests.requests.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        GroupRequestSummaryRow(
+            requests: _groupRequests.requests, onTap: _openProjectGroups),
       ],
       // Record yang diubah di server & di HP → user memilih versi.
       if (_conflicts.isNotEmpty) ...[

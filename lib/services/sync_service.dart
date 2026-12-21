@@ -24,6 +24,9 @@ import '../utils/app_logger.dart';
 typedef SyncProgressCallback = void Function(String message,
     {int? done, int? total});
 
+/// Hasil menerapkan satu project dari server.
+enum _Applied { saved, keptLocal, unchanged }
+
 class SyncService {
   static final SyncService _instance = SyncService._internal();
   factory SyncService() => _instance;
@@ -749,6 +752,15 @@ class SyncService {
   Future<SyncResult> syncProject(Project project) =>
       runExclusive(() => _syncProject(project));
 
+  /// Kirim antrean permintaan project group sekarang, tanpa menunggu auto-sync. Project yang
+  /// belum terkirim didahulukan. Offline: antrean menunggu sync berikutnya.
+  Future<void> sendGroupRequests(String projectId) async {
+    if (!_connectivity.isOnline) return;
+    final project = await _storageService.getProjectById(projectId);
+    if (project != null && !project.isSynced) await syncProject(project);
+    await _groupRequests?.run();
+  }
+
   /// Payload push project (`POST /projects/`, snake_case).
   @visibleForTesting
   static Map<String, dynamic> projectPayload(Project project) => {
@@ -1211,6 +1223,48 @@ class SyncService {
 
   // ==================== DOWNLOAD FROM SERVER ====================
 
+  /// Simpan project dari server bila lebih baru. Perubahan lokal yang belum terkirim tidak pernah
+  /// ditimpa.
+  Future<_Applied> _applyServerProject(Map projectJson) async {
+    final serverProject =
+        parseProjectFromServer(Map<String, dynamic>.from(projectJson));
+    final existing = await _storageService.getProjectById(serverProject.id);
+    if (existing == null) {
+      await _storageService.saveProject(serverProject);
+      return _Applied.saved;
+    }
+    if (!existing.isSynced) {
+      logWarn(
+          'Project ${serverProject.id} has unsynced local changes; '
+          'server version not applied',
+          tag: _tag);
+      return _Applied.keptLocal;
+    }
+    if (!serverProject.updatedAt.isAfter(existing.updatedAt)) return _Applied.unchanged;
+    // Kolaborator dari server hanya dipakai bila server memang mengirimnya.
+    await _storageService.saveProject(projectJson.containsKey('collectors')
+        ? serverProject
+        : serverProject.copyWith(collectors: existing.collectors));
+    return _Applied.saved;
+  }
+
+  /// Ambil satu project dari server (mis. formnya baru diubah di WebGIS). Mengembalikan project
+  /// di HP sesudahnya, atau null bila tidak bisa diambil.
+  Future<Project?> refreshProjectFromServer(String projectId) => runExclusive(() async {
+        try {
+          final response =
+              await _apiService.get('${ApiConfig.syncProjectEndpoint}$projectId/');
+          final body = _decodeObject(response.body);
+          final data = body?['data'] ?? body;
+          if (response.statusCode != 200 || data is! Map || data['id'] != projectId) return null;
+          await _applyServerProject(data);
+          return _storageService.getProjectById(projectId);
+        } catch (e) {
+          logWarn('Project $projectId could not be refreshed: $e', tag: _tag);
+          return null;
+        }
+      });
+
   /// Pull projects from server and save to local database (eksklusif).
   Future<SyncResult> pullProjectsFromServer() =>
       runExclusive(_pullProjectsFromServer);
@@ -1243,35 +1297,13 @@ class SyncService {
         int failedCount = 0;
         for (var projectJson in projectsList) {
           try {
-            // Parse project from server format
-            final serverProject = parseProjectFromServer(
-                Map<String, dynamic>.from(projectJson as Map));
-
-            // Check if project exists locally
-            final existingProject =
-                await _storageService.getProjectById(serverProject.id);
-
-            if (existingProject == null) {
-              // New project from server - save it
-              await _storageService.saveProject(serverProject);
-              savedCount++;
-            } else if (!existingProject.isSynced) {
-              // Perubahan lokal belum ter-upload: JANGAN timpa.
-              conflictCount++;
-              logWarn(
-                  'Project ${serverProject.id} has unsynced local changes; '
-                  'server version not applied',
-                  tag: _tag);
-            } else if (serverProject.updatedAt
-                .isAfter(existingProject.updatedAt)) {
-              // Server version is newer - update local. Kolaborator dari
-              // server hanya dipakai bila server memang mengirimnya.
-              final hasCollectors = (projectJson).containsKey('collectors');
-              await _storageService.saveProject(hasCollectors
-                  ? serverProject
-                  : serverProject.copyWith(
-                      collectors: existingProject.collectors));
-              savedCount++;
+            switch (await _applyServerProject(projectJson as Map)) {
+              case _Applied.saved:
+                savedCount++;
+              case _Applied.keptLocal:
+                conflictCount++;
+              case _Applied.unchanged:
+                break;
             }
           } catch (e, st) {
             failedCount++;

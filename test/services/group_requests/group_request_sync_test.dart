@@ -139,12 +139,14 @@ void main() {
   late GroupRequestStore store;
   late GroupRequestSync sync;
   var username = 'budi';
+  var online = true;
   var now = DateTime(2026, 12, 21, 8);
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await useTestSqlite();
     username = 'budi';
+    online = true;
     now = DateTime(2026, 12, 21, 8);
     server = _Server();
     store = GroupRequestStore(db);
@@ -154,6 +156,7 @@ void main() {
       projectById: db.getProjectById,
       username: () async => username,
       now: () => now,
+      isOnline: () => online,
       timeout: const Duration(milliseconds: 60),
     );
     await db.saveProject(_project('p1'));
@@ -326,6 +329,13 @@ void main() {
     now = now.add(const Duration(minutes: 2));
     await sync.refreshMine();
     expect(count('GET $_requests'), 2);
+  });
+
+  test('offline: membuka detail project tidak memanggil server', () async {
+    online = false;
+    await sync.refreshGroups();
+    await sync.refreshMine();
+    expect(server.calls, isEmpty);
   });
 
   test('ganti akun: milik user lain tidak dikirim, ditampilkan, atau dihapus', () async {

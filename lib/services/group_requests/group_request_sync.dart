@@ -9,6 +9,7 @@ import '../../models/project_model.dart';
 import '../../utils/app_logger.dart';
 import '../api_service.dart';
 import '../auth_service.dart';
+import '../connectivity_service.dart';
 import '../storage_service.dart';
 import 'group_request_store.dart';
 
@@ -26,12 +27,14 @@ class GroupRequestSync {
     Future<Project?> Function(String id)? projectById,
     Future<String?> Function()? username,
     DateTime Function()? now,
+    bool Function()? isOnline,
     this.timeout = const Duration(seconds: 15),
   })  : _api = api ?? ApiService(),
         store = store ?? GroupRequestStore.instance,
         _projectById = projectById ?? StorageService().getProjectById,
         _username = username ?? _currentUsername,
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now,
+        _isOnline = isOnline ?? (() => ConnectivityService().isOnline);
 
   static final GroupRequestSync instance = GroupRequestSync();
 
@@ -60,6 +63,9 @@ class GroupRequestSync {
   final Future<Project?> Function(String id) _projectById;
   final Future<String?> Function() _username;
   final DateTime Function() _now;
+  final bool Function() _isOnline;
+
+  Future<String?> currentUsername() => _username();
 
   static Future<String?> _currentUsername() async => (await AuthService().getUser())?.username;
 
@@ -103,7 +109,10 @@ class GroupRequestSync {
   /// Tarik status saja (detail project dibuka, notifikasi tiba).
   Future<void> refreshMine({bool force = false}) {
     final last = _lastRefresh;
-    if (!force && last != null && _now().difference(last) < minRefresh) return Future.value();
+    if (!force &&
+        (!_isOnline() || last != null && _now().difference(last) < minRefresh)) {
+      return Future.value();
+    }
     _lastRefresh = _now();
     return _guard('Group request refresh', () async {
       final username = await _username();
@@ -114,7 +123,9 @@ class GroupRequestSync {
   /// Segarkan daftar group. [force] = user membuka layar pilih group.
   Future<void> refreshGroups({bool force = false}) => _guard('Group list refresh', () async {
         if (await _username() == null) return;
-        if (force || _dueForGroups(await store.openGroups())) await _refreshGroups();
+        if (force || _isOnline() && _dueForGroups(await store.openGroups())) {
+          await _refreshGroups();
+        }
       });
 
   /// Antrekan permintaan baru; null bila tidak ada user yang login.
