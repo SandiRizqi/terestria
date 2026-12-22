@@ -197,6 +197,7 @@ void main() {
       () async {
     final phone = StreamController<GeoPoint>.broadcast();
     final rtk = StreamController<GeoPoint>.broadcast();
+    final chip = StreamController<GeoPoint>.broadcast();
     var fallback = false;
     final m = TrackingSessionManager(maxConcurrent: 3);
     final e = TrackingEngine(
@@ -208,6 +209,7 @@ void main() {
       periodicTimer: (_, __) => _FakeTimer(),
       phoneFeed: phone.stream,
       phoneRtkFeed: rtk.stream,
+      phoneRtkChipFeed: chip.stream,
       phoneReplacesRtk: (_) => fallback,
     )..attach();
     m.start(_proj('hp'));
@@ -227,9 +229,15 @@ void main() {
     expect(m.sessionFor('hp')!.points.length, 2);
     expect(m.sessionFor('emlid')!.points, isEmpty);
 
+    chip.add(_gp(3));
+    await settle();
+    expect(m.sessionFor('rtk')!.points.length, 3);
+    expect(m.sessionFor('hp')!.points.length, 2);
+
     e.detach();
     await phone.close();
     await rtk.close();
+    await chip.close();
   });
 
   group('notifikasi & log GPS', () {

@@ -28,6 +28,7 @@ class TrackingEngine {
     Stream<GeoPoint>? phoneFeed,
     Stream<GeoPoint>? emlidFeed,
     Stream<GeoPoint>? phoneRtkFeed,
+    Stream<GeoPoint>? phoneRtkChipFeed,
     bool Function(GeoPoint phonePoint)? phoneReplacesRtk,
     void Function(String text)? setNotificationText,
     Future<void> Function()? onFeedStart,
@@ -37,6 +38,7 @@ class TrackingEngine {
   })  : _phoneFeed = phoneFeed,
         _emlidFeed = emlidFeed,
         _phoneRtkFeed = phoneRtkFeed,
+        _phoneRtkChipFeed = phoneRtkChipFeed,
         _phoneReplacesRtk = phoneReplacesRtk,
         _setNotificationText = setNotificationText,
         _onFeedStart = onFeedStart,
@@ -58,6 +60,7 @@ class TrackingEngine {
     phoneFeed: LocationServiceV2().backgroundLocationStream,
     emlidFeed: LocationServiceV2().emlidLocationStream,
     phoneRtkFeed: LocationServiceV2().phoneRtk.points,
+    phoneRtkChipFeed: LocationServiceV2().phoneRtkChipFeed,
     phoneReplacesRtk: LocationServiceV2().phoneReplacesRtk,
     setNotificationText: (t) => LocationServiceV2().setTrackingNotificationText(t),
     onFeedStart: () => LocationServiceV2().startGpsLog(),
@@ -76,6 +79,9 @@ class TrackingEngine {
   final Stream<GeoPoint>? _phoneFeed;
   final Stream<GeoPoint>? _emlidFeed;
   final Stream<GeoPoint>? _phoneRtkFeed;
+
+  /// Posisi chip HP selama menggantikan Phone RTK (sudah disaring).
+  final Stream<GeoPoint>? _phoneRtkChipFeed;
 
   /// Titik GPS HP ini sedang menggantikan Phone RTK (juga di marker)?
   final bool Function(GeoPoint phonePoint)? _phoneReplacesRtk;
@@ -190,6 +196,11 @@ class TrackingEngine {
     final rtk = _phoneRtkFeed;
     if (rtk != null) {
       _feedSubs.add(rtk.listen((p) => _onFix(p, TrackSource.rawGnss)));
+    }
+    final chip = _phoneRtkChipFeed;
+    if (chip != null) {
+      _feedSubs.add(
+          chip.listen((p) => manager.ingest(p, source: TrackSource.rawGnss)));
     }
   }
 

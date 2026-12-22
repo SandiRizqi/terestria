@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../utils/app_logger.dart';
+import '../device_health_service.dart';
 import 'app_log.dart';
 import 'diagnostic_mode.dart';
 
@@ -24,6 +26,12 @@ Future<void> initAppLogging({required String source}) async {
     await sink.prune();
     logInfo('Logging siap (source=$source, diagnostik=${AppLogger.diagnosticActive})',
         tag: 'LOG');
+    if (source == 'app') {
+      // Tidak ditunggu: app tidak boleh lambat terbuka karena log.
+      unawaited(DeviceHealthService().appAndDevice().then((about) {
+        if (about != null) logInfo('Terestria $about', tag: 'LOG');
+      }));
+    }
   } catch (e) {
     AppLogger.detach();
   }

@@ -33,7 +33,10 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     }
 
     /** Posisi hitungan chip HP sendiri (tanpa koreksi). */
-    data class PhonePosition(val lat: Double, val lon: Double, val accuracy: Double, val timeMs: Long)
+    data class PhonePosition(
+        val lat: Double, val lon: Double, val accuracy: Double, val timeMs: Long,
+        val altitude: Double? = null, val speed: Double? = null,
+    )
 
     /** Larik sejajar per sinyal untuk RtkNative.processEpoch. */
     class RoverArrays(
@@ -121,7 +124,8 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
                 "rtcmMsgs" to msgs,
                 "baseSats" to baseSats.toList(),
                 "phone" to phone?.takeIf { timeMs - it.timeMs <= PHONE_MAX_AGE_MS }?.let {
-                    mapOf("lat" to it.lat, "lon" to it.lon, "acc" to it.accuracy)
+                    mapOf("lat" to it.lat, "lon" to it.lon, "acc" to it.accuracy,
+                        "t" to it.timeMs, "alt" to it.altitude, "speed" to it.speed)
                 },
             )
         }
@@ -196,7 +200,11 @@ class RtkEngine(private val hub: GnssHub) : EventChannel.StreamHandler {
     private val onLocation: (Location) -> Unit = { l ->
         val h = if (l.hasAltitude()) l.altitude else 0.0
         if (l.hasAccuracy()) {
-            phone = PhonePosition(l.latitude, l.longitude, l.accuracy.toDouble(), System.currentTimeMillis())
+            phone = PhonePosition(
+                l.latitude, l.longitude, l.accuracy.toDouble(), System.currentTimeMillis(),
+                if (l.hasAltitude()) l.altitude else null,
+                if (l.hasSpeed()) l.speed.toDouble() else null,
+            )
         }
         worker.execute { RtkNative.setApproxPosition(l.latitude, l.longitude, h) }
     }

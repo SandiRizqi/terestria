@@ -12,10 +12,12 @@ import 'ntrip_caster.dart';
 import '../gps_settings_service.dart';
 import '../tracking/tracking_session_manager.dart';
 import 'daily_orbits.dart';
+import 'gps_filter_pipeline.dart';
 import 'ntrip_sourcetable.dart';
 import 'phone_agreement.dart';
 import 'raw_gnss_recordings.dart';
 import 'raw_gnss_service.dart';
+import 'rtk_session_log.dart';
 import 'rtk_solution.dart';
 
 /// Desimal koordinat untuk titik RTK (8 = ±1 mm).
@@ -248,6 +250,26 @@ class PhoneRtkController {
 
   /// Semua solusi berposisi (termasuk di bawah syarat: recordable=false).
   Stream<GeoPoint> get points => _points.stream;
+
+  final _phonePoints = StreamController<GeoPoint>.broadcast();
+
+  /// Posisi hitungan chip GPS HP: yang dibandingkan dengan RTK di sini juga
+  /// yang dipakai sebagai gantinya. Lokasi gabungan Google punya akurasi lain.
+  Stream<GeoPoint> get phonePoints => _phonePoints.stream;
+
+  /// Posisi chip terakhir (mentah); null = belum ada atau basi.
+  GeoPoint? get phonePoint {
+    final p = _phonePoint;
+    if (p == null) return null;
+    return DateTime.now().difference(p.timestamp) < staleAfter ? p : null;
+  }
+
+  GeoPoint? _phonePoint;
+  GpsFilterPipeline? _phoneFilter;
+  final _sessionLog = RtkSessionLog();
+
+  /// Setelan GPS berubah: penyaring posisi chip dibangun ulang.
+  void reloadPhoneFilter() => _phoneFilter = null;
 
   static const _enabledKey = 'phone_rtk.enabled';
 
@@ -605,6 +627,42 @@ class PhoneRtkController {
 
   void _onSolution(RtkSolution s) {
     _logSolution(s);
+    _sessionLog
+        .add(s, mountpoint: status.value.mountpoint?.mountpoint.name)
+        .forEach(_logLine);
+    _useSolution(s);
+    _usePhonePosition(s.phone);
+  }
+
+  void _logLine(String line) => logInfo(line, tag: 'RTK');
+
+  /// Disaring seperti GPS HP biasa (lonjakan dan diam tidak direkam), tetapi
+  /// akurasinya tetap angka HP: sama dengan yang dibandingkan dan di banner.
+  void _usePhonePosition(PhonePosition? p) {
+    final time = p?.time;
+    if (p == null || time == null || time == _phonePoint?.timestamp) return;
+    _phonePoint = GeoPoint(
+      latitude: _round(p.lat, 7),
+      longitude: _round(p.lon, 7),
+      altitude: p.altitude,
+      accuracy: p.accuracy,
+      speed: p.speed == null ? null : _round(p.speed! * 3.6, 1),
+      timestamp: time,
+    );
+    final filter = _phoneFilter ??=
+        GpsFilterPipeline(GpsSettingsService().settings.toFilterConfig());
+    final point = filter.process(
+      latitude: p.lat,
+      longitude: p.lon,
+      accuracy: p.accuracy,
+      speed: p.speed ?? -1,
+      timestamp: time,
+      altitude: p.altitude,
+    );
+    if (point != null) _phonePoints.add(point.copyWith(accuracy: p.accuracy));
+  }
+
+  void _useSolution(RtkSolution s) {
     _markAccount(s.ntrip);
     _agreement.add(s);
     final gap = _agreement.gap;
@@ -666,6 +724,9 @@ class PhoneRtkController {
     _lastAt = null;
     _lastPoint = null;
     _marked = null;
+    _phonePoint = null;
+    _phoneFilter = null;
+    _sessionLog.finish().forEach(_logLine);
     _agreement.reset();
     _preference.reset();
     _orbitsTimer?.cancel();

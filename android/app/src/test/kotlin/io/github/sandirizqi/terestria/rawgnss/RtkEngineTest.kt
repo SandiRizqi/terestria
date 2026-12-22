@@ -64,9 +64,9 @@ class RtkEngineTest {
 
     @Test
     fun posisiHpIkutHanyaBilaMasihBaru() {
-        val p = RtkEngine.PhonePosition(-6.2, 106.8, 4.0, 1000L)
+        val p = RtkEngine.PhonePosition(-6.2, 106.8, 4.0, 1000L, 50.0)
         fun at(ms: Long) = RtkEngine.solutionEvent(DoubleArray(16), DoubleArray(8), "", emptyArray(), null, ms, "", p)["phone"]
-        assertEquals(mapOf("lat" to -6.2, "lon" to 106.8, "acc" to 4.0), at(3000L))
+        assertEquals(mapOf("lat" to -6.2, "lon" to 106.8, "acc" to 4.0, "t" to 1000L, "alt" to 50.0, "speed" to null), at(3000L))
         assertNull(at(7000L))
     }
 }

@@ -82,6 +82,17 @@ bool meetsFixRequirement(FixQuality required, String? fixQuality,
   }
 }
 
+/// Peringatan bila [required] praktis menghentikan perekaman pada Phone RTK:
+/// Float/DGPS HP selalu di atas [correctedMaxAccuracyMeters], dan posisi GPS HP
+/// tidak terkoreksi. null = aman.
+String? phoneRtkQualityWarning(LocationProvider provider, FixQuality required) =>
+    provider == LocationProvider.rawGnss &&
+            (required == FixQuality.corrected || required == FixQuality.fix)
+        ? 'With Phone RTK, only Fix meets this, and phones rarely reach it. '
+            'Points will not be recorded without Fix. Choose Any to keep '
+            'recording.'
+        : null;
+
 /// Syarat kualitas saat user berpindah ke [provider]. Phone RTK mulai dari
 /// "any": app sudah memilih yang lebih akurat antara RTK dan GPS HP. GPS HP
 /// tidak pernah terkoreksi, jadi "corrected" kembali ke "any".
@@ -386,6 +397,8 @@ Future<bool> initialize({bool requestBackground = true}) async {
     if (_currentProvider == LocationProvider.rawGnss) {
       final p = phoneRtk.lastRecordablePoint;
       if (p != null) return p;
+      final chip = phoneRtk.phonePoint;
+      if (chip != null) return _withPhoneTier(chip);
     }
     if (_shouldFallbackToPhone) {
       logDebug('⚠️ RTK stale/terputus — fallback getCurrentLocation ke phone GPS');
@@ -395,17 +408,12 @@ Future<bool> initialize({bool requestBackground = true}) async {
     // fix-quality tidak lagi jadi no-op untuk provider phone.
     final p = await _phoneGps.getCurrentLocation();
     if (p == null || p.fixQuality != null || p.accuracy == null) return p;
-    return GeoPoint(
-      latitude: p.latitude,
-      longitude: p.longitude,
-      altitude: p.altitude,
-      accuracy: p.accuracy,
-      speed: p.speed,
-      timestamp: p.timestamp,
-      fixQuality: phoneFixTier(p.accuracy!, LocationConfig.goodFixThresholdMeters),
-      satelliteCount: p.satelliteCount,
-    );
+    return _withPhoneTier(p);
   }
+
+  GeoPoint _withPhoneTier(GeoPoint p) => p.copyWith(
+      fixQuality:
+          phoneFixTier(p.accuracy!, LocationConfig.goodFixThresholdMeters));
 
   /// Apakah [point] memenuhi syarat kualitas fix yang sedang aktif?
   /// Dipakai UI capture untuk memperingatkan (bukan memblok) titik di bawah
@@ -421,13 +429,49 @@ Future<bool> initialize({bool requestBackground = true}) async {
 
   /// Provider Phone RTK, tetapi posisinya sedang diambil dari GPS HP (koreksi
   /// putus, meleset, atau GPS HP lebih akurat) dan [point] memenuhi syarat.
+  /// [point] = lokasi gabungan Google; hanya dipakai bila posisi chip yang
+  /// dibandingkan dengan RTK ([phoneRtkChipFeed]) tidak ada.
   bool phoneReplacesRtk(GeoPoint point) =>
+      phoneRtk.phonePoint == null && _replacesRtk(point);
+
+  bool _replacesRtk(GeoPoint point) =>
       _currentProvider == LocationProvider.rawGnss &&
       !phoneRtk.isStreaming &&
       pointMeetsCurrentRequirement(point);
 
+  /// Posisi chip HP selama menggantikan Phone RTK, untuk jalur Phone RTK.
+  Stream<GeoPoint> get phoneRtkChipFeed =>
+      phoneRtk.phonePoints.where(_replacesRtk);
+
+  /// Titik Phone RTK; saat RTK tidak dipakai, posisi chip HP. [fused] (lokasi
+  /// gabungan Google) hanya bila chip juga tidak memberi posisi.
+  Stream<GeoPoint> phoneRtkStream(Stream<GeoPoint> fused) {
+    final subs = <StreamSubscription<GeoPoint>>[];
+    late final StreamController<GeoPoint> out;
+    out = StreamController<GeoPoint>(
+      onListen: () {
+        subs.add(phoneRtk.points.listen(out.add));
+        subs.add(phoneRtk.phonePoints.listen((p) {
+          if (!phoneRtk.isStreaming) out.add(p);
+        }));
+        subs.add(fused.listen((p) {
+          if (!phoneRtk.isStreaming && phoneRtk.phonePoint == null) out.add(p);
+        }, onError: out.addError));
+      },
+      onCancel: () async {
+        for (final s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return out.stream;
+  }
+
   /// Get continuous location stream based on active provider
   Stream<GeoPoint> getActiveLocationStream() {
+    if (_currentProvider == LocationProvider.rawGnss && isRtkConnected) {
+      return phoneRtkStream(trackLocation());
+    }
     if (isRtkProvider && isRtkConnected && isRtkStreaming) {
       return trackRtkLocation();
     }
@@ -460,6 +504,7 @@ Future<bool> initialize({bool requestBackground = true}) async {
     if (_currentProvider != LocationProvider.emlid) {
       await _phoneGps.stopTracking();
       await _phoneGps.startTracking();
+      phoneRtk.reloadPhoneFilter();
     }
     if (_backgroundTracking.isRunning) {
       await stopBackgroundTracking();

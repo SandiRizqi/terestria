@@ -16,6 +16,7 @@ import 'gnss_status_screen.dart';
 import '../../services/gps/ntrip_caster.dart';
 import '../../services/gps/ntrip_probe.dart';
 import '../../services/gps/raw_gnss_service.dart';
+import '../../widgets/gnss/fix_quality_note.dart';
 import '../../widgets/gnss/phone_rtk_settings_card.dart';
 import '../../widgets/gnss/phone_rtk_switch.dart';
 
@@ -1212,26 +1213,9 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
                           },
                         ),
                         const SizedBox(height: 12),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryBlue.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.info_outline,
-                                  size: 18, color: AppTheme.infoText),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Points will only be recorded when fix quality meets this requirement',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        FixQualityNote(
+                            provider: _selectedProvider,
+                            required: _requiredFixQuality),
                       ],
                     ),
                   

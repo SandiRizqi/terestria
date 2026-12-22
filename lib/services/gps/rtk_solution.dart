@@ -123,7 +123,12 @@ class RtkSolution {
       baseSats: sats is List ? sats.map((s) => '$s').toSet() : const {},
       diagnosis: '${e['diag'] ?? ''}',
       phone: p is Map
-          ? PhonePosition(_d(p['lat']), _d(p['lon']), _d(p['acc']))
+          ? PhonePosition(_d(p['lat']), _d(p['lon']), _d(p['acc']),
+              time: p['t'] is num
+                  ? DateTime.fromMillisecondsSinceEpoch(_i(p['t']))
+                  : null,
+              altitude: (p['alt'] as num?)?.toDouble(),
+              speed: (p['speed'] as num?)?.toDouble())
           : null,
     );
   }
@@ -135,7 +140,17 @@ class PhonePosition {
 
   /// Akurasi horizontal yang dilaporkan HP (m).
   final double accuracy;
-  const PhonePosition(this.lat, this.lon, this.accuracy);
+
+  /// Kapan posisi ini diterima; null = tidak diketahui.
+  final DateTime? time;
+
+  /// Tinggi elipsoid WGS84 (m).
+  final double? altitude;
+
+  /// m/s.
+  final double? speed;
+  const PhonePosition(this.lat, this.lon, this.accuracy,
+      {this.time, this.altitude, this.speed});
 }
 
 class RtkBase {

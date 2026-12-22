@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
@@ -143,6 +145,69 @@ void main() {
     await service.setLocationProvider(
         provider: LocationProvider.phone, requiredFixQuality: FixQuality.any);
     expect(service.phoneReplacesRtk(hp), isFalse);
+  });
+
+  test('RTK tidak dipakai: posisi chip yang dibandingkan, bukan lokasi gabungan',
+      () async {
+    await service.setLocationProvider(
+        provider: LocationProvider.rawGnss, requiredFixQuality: FixQuality.any);
+    final fused = StreamController<GeoPoint>.broadcast();
+    final shown = <GeoPoint>[], track = <GeoPoint>[];
+    final subs = [
+      service.phoneRtkStream(fused.stream).listen(shown.add),
+      service.phoneRtkChipFeed.listen(track.add),
+    ];
+    final google = GeoPoint(
+        latitude: -6.3, longitude: 106.9, accuracy: 3, timestamp: DateTime.now());
+    RtkSolution sol(double sd, {PhonePosition? phone}) => RtkSolution(
+        time: DateTime.now(), q: 2, lat: -6.2, lon: 106.8, h: 0,
+        sdn: sd, sde: sd, phone: phone);
+    var ms = 0;
+    PhonePosition chip() => PhonePosition(-6.2, 106.8, 1.0,
+        time: DateTime.now().add(Duration(milliseconds: ms++)), altitude: 40);
+
+    fused.add(google);
+    await settle();
+    expect(shown.single.accuracy, 3, reason: 'chip belum memberi posisi');
+
+    shown.clear();
+    for (var i = 0; i < 3; i++) {
+      rtk.onSolutionForTest(sol(2.2, phone: chip()));
+    }
+    fused.add(google);
+    await settle();
+    expect(shown.map((p) => p.accuracy), everyElement(1.0));
+    expect(shown, hasLength(3), reason: 'lokasi gabungan tidak ikut');
+    expect(shown.last.latitude, closeTo(-6.2, 1e-6));
+    expect(track, isNotEmpty);
+    expect(service.phoneReplacesRtk(google), isFalse,
+        reason: 'jalur tidak menerima dua sumber');
+    final one = await service.getCurrentLocation();
+    expect(one!.accuracy, 1.0);
+    expect(one.altitude, 40);
+
+    // RTK lebih baik lagi: hanya titik RTK.
+    shown.clear();
+    track.clear();
+    for (var i = 0; i < 40; i++) {
+      rtk.onSolutionForTest(RtkSolution(
+          time: DateTime.now(), q: 1, lat: -6.2, lon: 106.8, h: 0,
+          sdn: 0.01, sde: 0.01, phone: chip()));
+    }
+    await settle();
+    expect(shown.map((p) => p.fixQuality), everyElement('fix'));
+    expect(track, isEmpty);
+
+    // Mesin mati: kembali ke lokasi gabungan.
+    await rtk.stop();
+    shown.clear();
+    fused.add(google);
+    await settle();
+    expect(shown.single.accuracy, 3);
+    for (final x in subs) {
+      await x.cancel();
+    }
+    await fused.close();
   });
 
   test('provider lain: perubahan akun tidak menyalakan mesin', () async {

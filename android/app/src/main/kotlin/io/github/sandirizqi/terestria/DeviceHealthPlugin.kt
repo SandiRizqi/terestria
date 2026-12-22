@@ -24,6 +24,7 @@ import io.flutter.plugin.common.MethodChannel.Result
  *   openBatteryOptimizationSettings() → Boolean (true = battery list opened,
  *     false = fell back to the app details page)
  *   getManufacturer() → String
+ *   getAppAndDevice() → String, e.g. "4.6.6 (66), Xiaomi 14T Pro, Android 16"
  *
  * No extra permission is needed: the battery settings screen is opened with
  * ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS (not the restricted
@@ -67,6 +68,14 @@ class DeviceHealthPlugin(private val context: Context) : MethodCallHandler {
                     }
                 }
                 "getManufacturer" -> result.success(Build.MANUFACTURER)
+                "getAppAndDevice" -> {
+                    val app = context.packageManager.getPackageInfo(context.packageName, 0)
+                    @Suppress("DEPRECATION")
+                    val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) app.longVersionCode
+                        else app.versionCode.toLong()
+                    result.success("${app.versionName} ($code), ${Build.MANUFACTURER} ${Build.MODEL}, " +
+                        "Android ${Build.VERSION.RELEASE}")
+                }
                 else -> result.notImplemented()
             }
         } catch (e: Exception) {

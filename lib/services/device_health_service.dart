@@ -110,6 +110,12 @@ class DeviceHealthService {
     if (!Platform.isAndroid) return null;
     return _call<String>('getManufacturer');
   }
+
+  /// Versi app, model HP, dan versi Android untuk log; null di luar Android.
+  Future<String?> appAndDevice() async {
+    if (!Platform.isAndroid) return null;
+    return _call<String>('getAppAndDevice');
+  }
 }
 
 /// Sebelum aksi yang butuh ruang (tracking, foto, unduh peta): bila ruang

@@ -1609,29 +1609,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
   }
 
-  /// Titik Phone RTK; titik GPS HP hanya diteruskan bila RTK sedang stale.
-  Stream<GeoPoint> _phoneRtkWithFallback() {
-    final rtk = _locationService.phoneRtk;
-    final phone = TrackingSessionManager.instance.recordingCount > 0
-        ? _locationService.backgroundLocationStream
-        : _locationService.trackLocation();
-    late final StreamController<GeoPoint> out;
-    final subs = <StreamSubscription<GeoPoint>>[];
-    out = StreamController<GeoPoint>(
-      onListen: () {
-        subs.add(rtk.points.listen(out.add));
-        subs.add(phone.listen((p) {
-          if (!rtk.isStreaming) out.add(p);
-        }));
-      },
-      onCancel: () async {
-        for (final s in subs) {
-          await s.cancel();
-        }
-      },
-    );
-    return out.stream;
-  }
+  /// Titik Phone RTK, atau GPS HP selama RTK tidak dipakai.
+  Stream<GeoPoint> _phoneRtkWithFallback() => _locationService.phoneRtkStream(
+      TrackingSessionManager.instance.recordingCount > 0
+          ? _locationService.backgroundLocationStream
+          : _locationService.trackLocation());
 
   void _startTracking() async {
     // 1. Check Emlid connection first
