@@ -38,6 +38,11 @@ class RoutingPlugin(private val context: Context) : MethodCallHandler {
     companion object {
         const val CHANNEL = "com.terestria/routing"
         private const val TAG = "RoutingPlugin"
+
+        val CAR: Profile = Profile("car").setWeighting("fastest")
+
+        // Tanpa setVehicle, GraphHopper memakai "car" untuk semua profil.
+        val FOOT: Profile = Profile("foot").setVehicle("foot").setWeighting("fastest")
     }
 
     private var graphHopper: GraphHopper? = null
@@ -100,8 +105,6 @@ class RoutingPlugin(private val context: Context) : MethodCallHandler {
 
                 Log.i(TAG, "initGraphHopper: file size = ${osmFile.length() / 1024} KB")
 
-                // Delete stale graph cache when a new PBF file has been imported,
-                // so GraphHopper is forced to rebuild from the new source data.
                 // Naikkan akhiran versi setiap kali profil atau encoded value berubah:
                 // GraphHopper menolak memuat graf yang profilnya berbeda. Graf dibangun
                 // ulang satu kali dari file .pbf yang sudah ada di HP.
@@ -113,68 +116,12 @@ class RoutingPlugin(private val context: Context) : MethodCallHandler {
                         Log.i(TAG, "initGraphHopper: $old removed")
                     }
                 }
-                if (forceRebuild && graphCacheDir.exists()) {
-                    graphCacheDir.deleteRecursively()
-                    Log.i(TAG, "initGraphHopper: graph cache deleted for rebuild")
-                }
-                val graphDir = graphCacheDir.absolutePath
-                Log.i(TAG, "initGraphHopper: graph dir = $graphDir")
 
-                // GraphHopper's CustomModel cannot run on Android — it compiles
-                // the model expressions at runtime with Janino, which needs JVM
-                // .class files (Android only has DEX) → "Cannot compile expression".
-                // So the "recommended" mode is implemented as a plain Kotlin
-                // Weighting (RecommendedWeighting) injected via a custom
-                // WeightingFactory below — no Janino involved.
-                val gh = object : GraphHopper() {
-                    override fun createWeightingFactory(): WeightingFactory {
-                        val em = encodingManager
-                        return object : DefaultWeightingFactory(baseGraph, em) {
-                            override fun createWeighting(
-                                profile: Profile,
-                                requestHints: PMap,
-                                disableTurnCosts: Boolean
-                            ): Weighting {
-                                if (profile.weighting.equals("recommended", ignoreCase = true)) {
-                                    // Base = the normal fastest weighting for this vehicle…
-                                    val base = super.createWeighting(
-                                        Profile(profile.name)
-                                            .setVehicle(profile.vehicle)
-                                            .setWeighting("fastest")
-                                            .setTurnCosts(profile.isTurnCosts),
-                                        requestHints, disableTurnCosts
-                                    )
-                                    // …then bias it by road_class priority.
-                                    val rcEnc = em.getEnumEncodedValue(
-                                        RoadClass.KEY, RoadClass::class.java
-                                    )
-                                    return RecommendedWeighting(base, rcEnc)
-                                }
-                                return super.createWeighting(profile, requestHints, disableTurnCosts)
-                            }
-                        }
-                    }
-                }
-                gh.setOSMFile(osmPath)
-                gh.setGraphHopperLocation(graphDir)
-                // road_class is required by RecommendedWeighting.
-                gh.setEncodedValuesString("road_class")
-                // "car_recommended" uses our custom "recommended" weighting;
-                // base speeds still come from the "car" vehicle.
-                gh.setProfiles(
-                    Profile("car").setWeighting("fastest"),
-                    Profile("car_recommended").setVehicle("car").setWeighting("recommended"),
-                    // Tanpa setVehicle, GraphHopper memakai "car" untuk semua profil.
-                    Profile("foot").setVehicle("foot").setWeighting("fastest")
-                )
-                // CH intentionally NOT configured: without setCHProfiles() the handler
-                // stays disabled (isEnabled == false), so importOrLoad() skips CH
-                // preprocessing entirely.  A* without CH is fast enough for local areas
-                // and init takes seconds instead of minutes.
-
-                Log.i(TAG, "initGraphHopper: calling importOrLoad()…")
-                gh.importOrLoad()
-                Log.i(TAG, "initGraphHopper: importOrLoad() done ✓")
+                // forceRebuild: file .pbf baru diimpor, graf lama tidak berlaku lagi.
+                val gh = RoadGraphStore(graphCacheDir, { Log.i(TAG, "initGraphHopper: $it") }) { dir ->
+                    newGraphHopper(osmPath, dir)
+                }.open(forceRebuild)
+                Log.i(TAG, "initGraphHopper: ready")
 
                 graphHopper = gh
                 mainHandler.post { result.success(true) }
@@ -192,6 +139,60 @@ class RoutingPlugin(private val context: Context) : MethodCallHandler {
                 }
             }
         }
+    }
+
+    private fun newGraphHopper(osmPath: String, dir: File): GraphHopper {
+        // GraphHopper's CustomModel cannot run on Android — it compiles
+        // the model expressions at runtime with Janino, which needs JVM
+        // .class files (Android only has DEX) → "Cannot compile expression".
+        // So the "recommended" mode is implemented as a plain Kotlin
+        // Weighting (RecommendedWeighting) injected via a custom
+        // WeightingFactory below — no Janino involved.
+        val gh = object : GraphHopper() {
+            override fun createWeightingFactory(): WeightingFactory {
+                val em = encodingManager
+                return object : DefaultWeightingFactory(baseGraph, em) {
+                    override fun createWeighting(
+                        profile: Profile,
+                        requestHints: PMap,
+                        disableTurnCosts: Boolean
+                    ): Weighting {
+                        if (profile.weighting.equals("recommended", ignoreCase = true)) {
+                            // Base = the normal fastest weighting for this vehicle…
+                            val base = super.createWeighting(
+                                Profile(profile.name)
+                                    .setVehicle(profile.vehicle)
+                                    .setWeighting("fastest")
+                                    .setTurnCosts(profile.isTurnCosts),
+                                requestHints, disableTurnCosts
+                            )
+                            // …then bias it by road_class priority.
+                            val rcEnc = em.getEnumEncodedValue(
+                                RoadClass.KEY, RoadClass::class.java
+                            )
+                            return RecommendedWeighting(base, rcEnc)
+                        }
+                        return super.createWeighting(profile, requestHints, disableTurnCosts)
+                    }
+                }
+            }
+        }
+        gh.setOSMFile(osmPath)
+        gh.setGraphHopperLocation(dir.absolutePath)
+        // road_class is required by RecommendedWeighting.
+        gh.setEncodedValuesString("road_class")
+        // "car_recommended" uses our custom "recommended" weighting;
+        // base speeds still come from the "car" vehicle.
+        gh.setProfiles(
+            CAR,
+            Profile("car_recommended").setVehicle("car").setWeighting("recommended"),
+            FOOT
+        )
+        // CH intentionally NOT configured: without setCHProfiles() the handler
+        // stays disabled (isEnabled == false), so importOrLoad() skips CH
+        // preprocessing entirely.  A* without CH is fast enough for local areas
+        // and init takes seconds instead of minutes.
+        return gh
     }
 
     // ─────────────────────────────────────────────────────────────────────────
