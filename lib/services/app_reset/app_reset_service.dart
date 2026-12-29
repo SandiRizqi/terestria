@@ -16,6 +16,7 @@ import '../firebase_messaging_service.dart';
 import '../gps/ntrip_caster.dart';
 import '../gps/phone_rtk_controller.dart';
 import '../location_service_v2.dart';
+import '../notification_sync_service.dart';
 import '../notification_topic_service.dart';
 import '../offline_basemap_download_service.dart';
 import '../routing_service.dart';
@@ -162,6 +163,7 @@ Future<void> _resetAccountState() async {
   final parts = <String, Future<void> Function()>{
     'registered FCM token': () async => FCMTokenService().forgetRegisteredToken(),
     'routing graph': () async => RoutingService().resetForLogout(),
+    'notification inbox': () async => NotificationSyncService.resetForLogout(),
     'auto-sync state': () async => AutoSyncService.instance.reset(),
     'FCM auth token': () async => FirebaseMessagingService().clearAuthToken(),
     'notification topics': () => NotificationTopicService()

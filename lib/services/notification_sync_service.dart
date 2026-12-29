@@ -125,6 +125,15 @@ class NotificationSyncService {
   /// Satu refresh berjalan untuk semua pemanggil (layar, auto-sync, FCM).
   static Future<List<NotificationModel>>? _inFlight;
 
+  /// Naik saat logout. Refresh yang masih berjalan milik user sebelumnya: tidak boleh menulis lagi,
+  /// karena cursor-nya membuat user berikutnya melewatkan notifikasi.
+  static int _userGeneration = 0;
+
+  static void resetForLogout() {
+    _userGeneration++;
+    _inFlight = null;
+  }
+
   /// Sinkron; kembalikan jumlah notifikasi baru yang dimasukkan.
   Future<int> sync() async => (await refresh()).length;
 
@@ -134,13 +143,18 @@ class NotificationSyncService {
   Future<List<NotificationModel>> refresh() {
     final running = _inFlight;
     if (running != null) return running;
-    final next = _refresh().whenComplete(() => _inFlight = null);
+    late final Future<List<NotificationModel>> next;
+    next = _refresh().whenComplete(() {
+      if (identical(_inFlight, next)) _inFlight = null;
+    });
     _inFlight = next;
     return next;
   }
 
   Future<List<NotificationModel>> _refresh() async {
     final fresh = <NotificationModel>[];
+    final generation = _userGeneration;
+    bool loggedOut() => generation != _userGeneration;
     try {
       final prefs = await SharedPreferences.getInstance();
       var cursor = prefs.getString(_cursorKey);
@@ -155,6 +169,7 @@ class NotificationSyncService {
         };
         final resp = await _api.get(
             '$endpoint?${Uri(queryParameters: query).query}');
+        if (loggedOut()) return const [];
         if (resp.statusCode == 400 &&
             resp.body.contains('invalid_cursor')) {
           await prefs.remove(_cursorKey);
@@ -173,6 +188,7 @@ class NotificationSyncService {
         ], localById.keys.toSet());
         for (final n in page) {
           await _db.saveNotification(n);
+          if (loggedOut()) return const [];
           localById[n.id] = n;
         }
         fresh.addAll(page);
@@ -181,9 +197,11 @@ class NotificationSyncService {
             ids.sublist(ids.length > _maxReceived ? ids.length - _maxReceived : 0));
         for (final n in enrichableFromServer(results, localById)) {
           await _db.saveNotification(n);
+          if (loggedOut()) return const [];
           localById[n.id] = n;
         }
 
+        if (loggedOut()) return const [];
         final nextCursor = body['next_cursor'];
         if (nextCursor is! String || nextCursor.isEmpty) {
           // Backend lama: tidak kenal `after`, jadi penanda waktu tetap dipakai.

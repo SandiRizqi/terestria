@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +52,19 @@ class _Api implements ApiService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _SlowApi implements ApiService {
+  final Future<http.Response> reply;
+  _SlowApi(this.reply);
+
+  @override
+  Future<http.Response> get(String endpoint,
+          {Map<String, String>? headers, Map<String, dynamic>? queryParameters}) =>
+      reply;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Db implements DatabaseService {
   final Map<String, NotificationModel> rows = {};
 
@@ -71,7 +85,7 @@ void main() {
   late _Db db;
   setUp(() => db = _Db());
 
-  NotificationSyncService service(_Api api) =>
+  NotificationSyncService service(ApiService api) =>
       NotificationSyncService(api: api, db: db, events: NotificationEventService());
 
   test('follows pages until has_more is false and keeps the server cursor', () async {
@@ -162,6 +176,26 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('notif_cursor'), isNull);
+  });
+
+  test('a refresh still running at logout writes nothing for the next user', () async {
+    SharedPreferences.setMockInitialValues({'notif_cursor': 'v1.1.1'});
+    final reply = Completer<http.Response>();
+    final old = service(_SlowApi(reply.future)).refresh();
+    await pumpEventQueue();
+
+    NotificationSyncService.resetForLogout();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    // User berikutnya tidak ikut menunggu permintaan user sebelumnya.
+    final next = await service(_Api([_page([9], 'v1.9.9', false)])).refresh();
+    reply.complete(_page([5], 'v1.50.50', false));
+
+    expect(await old, isEmpty);
+    expect(next.map((n) => n.data!['server_id']), ['9']);
+    expect(db.rows.values.map((n) => n.data!['server_id']), ['9']);
+    expect(prefs.getString('notif_cursor'), 'v1.9.9');
+    expect(prefs.getStringList('notif_received_ids'), ['9']);
   });
 
   test('two refreshes at once share one request', () async {
