@@ -118,6 +118,24 @@ void main() {
     await leave(t);
   });
 
+  testWidgets('ditutup: aliran kamera berhenti sebelum sesi native dilepas', (t) async {
+    await open(t);
+    final order = <String>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('$session/frames'), (c) async {
+      order.add(c.method);
+      return null;
+    });
+    messenger.setMockMethodCallHandler(const MethodChannel(session), (c) async {
+      order.add(c.method);
+      return null;
+    });
+    await t.tap(find.text('Close'));
+    await t.pumpAndSettle();
+    // Terbalik: native sudah melepas alirannya, `cancel` gagal, dan Crashlytics mencatat crash.
+    expect(order, ['cancel', 'dispose']);
+    await leave(t);
+  });
+
   testWidgets('menghadap ke samping: panah menunjuk ke arah rute', (t) async {
     await open(t);
     await frames(t);

@@ -49,7 +49,10 @@ class _ArViewState extends State<ArView> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(_controller?.dispose());
+    // Setelah pemilik layar berhenti mendengarkan `frames`: `cancel` yang tiba sesudah native
+    // melepas alirannya menjadi galat, dan Crashlytics mencatatnya sebagai crash.
+    final controller = _controller;
+    if (controller != null) scheduleMicrotask(() => unawaited(controller.dispose()));
     super.dispose();
   }
 
