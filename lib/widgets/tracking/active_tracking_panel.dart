@@ -9,6 +9,7 @@ import '../../services/tracking/tracking_session_manager.dart';
 import '../../theme/app_theme.dart';
 import 'attribute_form_sheet.dart';
 import '../common/modal_parts.dart';
+import '../../utils/reduced_motion.dart';
 
 // ─── Helper tampilan (murni, teruji) ─────────────────────────────────────────
 
@@ -252,8 +253,8 @@ class _StatusDotState extends State<_StatusDot>
       vsync: this, duration: const Duration(milliseconds: 800));
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _sync();
   }
 
@@ -264,7 +265,7 @@ class _StatusDotState extends State<_StatusDot>
   }
 
   void _sync() {
-    if (widget.pulsing) {
+    if (widget.pulsing && !reducedMotion(context)) {
       if (!_c.isAnimating) _c.repeat(reverse: true);
     } else {
       _c.stop();

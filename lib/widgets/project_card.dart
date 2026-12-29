@@ -6,6 +6,7 @@ import '../services/tracking/tracking_session_manager.dart';
 import '../utils/project_list.dart';
 import '../utils/project_permissions.dart';
 import 'project/manage_collectors_dialog.dart';
+import '../utils/reduced_motion.dart';
 
 class ProjectCard extends StatefulWidget {
   final Project project;
@@ -63,8 +64,13 @@ class _ProjectCardState extends State<ProjectCard>
     );
     _blink = Tween<double>(begin: 0.35, end: 1.0).animate(_blinkController);
     _tracking.addListener(_onTrackingChanged);
-    _syncBlink();
     _loadUsername();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncBlink();
   }
 
   void _onTrackingChanged() {
@@ -74,7 +80,11 @@ class _ProjectCardState extends State<ProjectCard>
 
   /// Jalankan animasi kelap-kelip hanya saat project ini sedang tracking.
   void _syncBlink() {
-    if (_isTracking) {
+    if (_isTracking && reducedMotion(context)) {
+      _blinkController
+        ..stop()
+        ..value = 1;
+    } else if (_isTracking) {
       if (!_blinkController.isAnimating) {
         _blinkController.repeat(reverse: true);
       }

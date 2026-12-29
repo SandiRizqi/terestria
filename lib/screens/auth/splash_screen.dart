@@ -7,6 +7,7 @@ import '../auth/login_screen.dart';
 import '../menu_screen.dart';
 
 import '../../utils/app_logger.dart';
+import '../../utils/reduced_motion.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);
 
@@ -54,8 +55,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       ),
     );
 
-    _animationController.forward();
     _checkAuth();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_animationController.value > 0) return;
+    reducedMotion(context) ? _animationController.value = 1 : _animationController.forward();
   }
 
   @override
