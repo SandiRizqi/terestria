@@ -107,58 +107,111 @@ class NotificationSyncService {
         _db = db ?? DatabaseService(),
         _events = events ?? NotificationEventService();
 
-  /// Sinkron; kembalikan jumlah notifikasi baru yang dimasukkan. Aman dipanggil
-  /// berkali-kali (dedup). Gagal jaringan → 0, tidak melempar.
-  Future<int> sync() async {
+  /// Cursor inbox dari server (`next_cursor`, mobile/inbox_cursor.py). Menggantikan
+  /// [_lastSyncKey] yang memakai jam HP dan bisa melewatkan notifikasi.
+  static const String _cursorKey = 'notif_cursor';
+
+  /// Id server yang sudah pernah diterima. Server mengirim ulang notifikasi beberapa menit
+  /// terakhir; tanpa ini notifikasi yang sudah dihapus user muncul lagi.
+  static const String _receivedKey = 'notif_received_ids';
+  static const int _maxReceived = 500;
+
+  /// Jam HP bisa lebih cepat dari server: peralihan dari [_lastSyncKey] mulai lebih awal.
+  static const Duration _legacyMargin = Duration(minutes: 10);
+
+  /// Batas halaman per refresh (200 notifikasi per halaman).
+  static const int _maxPages = 50;
+
+  /// Satu refresh berjalan untuk semua pemanggil (layar, auto-sync, FCM).
+  static Future<List<NotificationModel>>? _inFlight;
+
+  /// Sinkron; kembalikan jumlah notifikasi baru yang dimasukkan.
+  Future<int> sync() async => (await refresh()).length;
+
+  /// Ambil semua notifikasi yang belum ada di HP, halaman demi halaman, dan simpan.
+  /// Mengembalikan notifikasi yang baru masuk (dedup per id). Gagal jaringan → berhenti
+  /// tanpa melempar; cursor tetap di halaman terakhir yang sudah tersimpan.
+  Future<List<NotificationModel>> refresh() {
+    final running = _inFlight;
+    if (running != null) return running;
+    final next = _refresh().whenComplete(() => _inFlight = null);
+    _inFlight = next;
+    return next;
+  }
+
+  Future<List<NotificationModel>> _refresh() async {
+    final fresh = <NotificationModel>[];
     try {
       final prefs = await SharedPreferences.getInstance();
-      // Sinkron pertama dibatasi 3 hari terakhir (bukan tarik-semua) agar query
-      // ringan & tidak timeout; sesudahnya delta dari `_lastSyncKey`.
-      final backfillDone = prefs.getBool(_mapBackfillKey) ?? false;
-      final since = backfillDone
-          ? prefs.getString(_lastSyncKey)
-          : DateTime.now()
-              .toUtc()
-              .subtract(const Duration(days: 3))
-              .toIso8601String();
-      var path = endpoint;
-      if (since != null && since.isNotEmpty) {
-        path = '$endpoint?since=${Uri.encodeComponent(since)}';
-      }
-
-      final resp = await _api.get(path);
-      if (resp.statusCode != 200) return 0;
-
-      final body = jsonDecode(resp.body);
-      final List<dynamic> results =
-          (body is Map && body['results'] is List) ? body['results'] : const [];
-
+      var cursor = prefs.getString(_cursorKey);
+      final start = cursor == null ? _legacyStart(prefs) : null;
       final localList = await _db.loadNotifications();
-      final existing = {for (final n in localList) n.id};
-      final fresh = newServerItems(results, existing);
-      for (final n in fresh) {
-        await _db.saveNotification(n);
-      }
-
-      // Enrich baris lama yang sudah ada tapi belum punya `map` (dedup melewati
-      // mereka). isRead lokal dipertahankan oleh enrichableFromServer.
       final localById = {for (final n in localList) n.id: n};
-      final enriched = enrichableFromServer(results, localById);
-      for (final n in enriched) {
-        await _db.saveNotification(n);
-      }
 
-      await prefs.setString(
-          _lastSyncKey, DateTime.now().toUtc().toIso8601String());
-      await prefs.setBool(_mapBackfillKey, true);
-      if (fresh.isNotEmpty) _events.notifyNewNotification();
-      return fresh.length;
+      for (var i = 0; i < _maxPages; i++) {
+        final query = {
+          'after': cursor ?? '',
+          if (cursor == null && start != null) 'since': start,
+        };
+        final resp = await _api.get(
+            '$endpoint?${Uri(queryParameters: query).query}');
+        if (resp.statusCode == 400 &&
+            resp.body.contains('invalid_cursor')) {
+          await prefs.remove(_cursorKey);
+          break;
+        }
+        if (resp.statusCode != 200) break;
+
+        final body = jsonDecode(resp.body);
+        if (body is! Map) break;
+        final results =
+            body['results'] is List ? body['results'] as List : const [];
+        final received = prefs.getStringList(_receivedKey) ?? const <String>[];
+        final page = newServerItems([
+          for (final r in results)
+            if (!received.contains('${r['id']}')) r
+        ], localById.keys.toSet());
+        for (final n in page) {
+          await _db.saveNotification(n);
+          localById[n.id] = n;
+        }
+        fresh.addAll(page);
+        final ids = {...received, for (final r in results) '${r['id']}'}.toList();
+        await prefs.setStringList(_receivedKey,
+            ids.sublist(ids.length > _maxReceived ? ids.length - _maxReceived : 0));
+        for (final n in enrichableFromServer(results, localById)) {
+          await _db.saveNotification(n);
+          localById[n.id] = n;
+        }
+
+        final nextCursor = body['next_cursor'];
+        if (nextCursor is! String || nextCursor.isEmpty) {
+          // Backend lama: tidak kenal `after`, jadi penanda waktu tetap dipakai.
+          await prefs.setString(_lastSyncKey, DateTime.now().toUtc().toIso8601String());
+          await prefs.setBool(_mapBackfillKey, true);
+          break;
+        }
+        cursor = nextCursor;
+        await prefs.setString(_cursorKey, cursor);
+        if (body['has_more'] != true) break;
+      }
     } catch (e) {
-      // Sync bersifat best-effort — jangan ganggu UI.
-      // ignore: avoid_print
-      logWarn('NotificationSyncService.sync gagal: $e', tag: 'NOTIF');
-      return 0;
+      // Best-effort: jangan ganggu UI.
+      logWarn('NotificationSyncService.refresh gagal: $e', tag: 'NOTIF');
     }
+    if (fresh.isNotEmpty) _events.notifyNewNotification();
+    return fresh;
+  }
+
+  /// Titik mulai sebelum ada cursor server: penanda lama (jam HP, dikurangi margin), atau 3 hari
+  /// terakhir pada pemasangan baru.
+  String _legacyStart(SharedPreferences prefs) {
+    final backfillDone = prefs.getBool(_mapBackfillKey) ?? false;
+    final legacy = backfillDone ? DateTime.tryParse(prefs.getString(_lastSyncKey) ?? '') : null;
+    final start = legacy != null
+        ? legacy.toUtc().subtract(_legacyMargin)
+        : DateTime.now().toUtc().subtract(const Duration(days: 3));
+    return start.toIso8601String();
   }
 
   /// Tandai sudah dibaca di server (best-effort). [serverId] dari
