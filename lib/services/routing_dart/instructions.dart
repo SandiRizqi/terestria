@@ -3,70 +3,44 @@ import 'dart:math' as math;
 import '../../models/route_result.dart';
 import 'astar.dart';
 import 'graph.dart';
+import 'route_builder.dart';
 
-/// Bangun daftar [RouteInstruction] turn-by-turn dari path A* (indeks node).
-///
-/// Instruksi baru dibuat saat ADA belokan (sign ≠ continue) ATAU nama jalan
-/// berganti. Tiap instruksi mengakumulasi jarak & waktu segmen sampai instruksi
-/// berikutnya. `interval` = indeks titik tempat instruksi mulai. Selalu diakhiri
-/// instruksi `finish`.
+/// Seperti [instructionsFor] untuk path node saja.
 List<RouteInstruction> buildInstructions(
-    RoadGraph g, List<int> path, RouteProfile profile) {
-  final lastPt = path.length - 1;
-  if (path.length < 2) {
-    return [
-      const RouteInstruction(
-          text: 'You have arrived',
-          distance: 0,
-          time: 0,
-          sign: TurnSign.finish,
-          interval: 0),
-    ];
-  }
+        RoadGraph g, List<int> path, RouteProfile profile) =>
+    instructionsFor(g, routeSegments(g, path, profile), profile);
 
-  final segCount = path.length - 1;
-  final bearing = List<double>.filled(segCount, 0);
-  final segLen = List<double>.filled(segCount, 0);
-  final segTimeMs = List<int>.filled(segCount, 0);
-  final segName = List<String>.filled(segCount, '');
-
-  for (var j = 0; j < segCount; j++) {
-    final u = path[j], v = path[j + 1];
-    bearing[j] = _bearing(g.latOf(u), g.lonOf(u), g.latOf(v), g.lonOf(v));
-    final seg = segmentBetween(g, u, v, profile);
-    segLen[j] = seg.length;
-    segName[j] = seg.name;
-    final spd = profile == RouteProfile.foot ? footSpeedKmh : seg.speed;
-    segTimeMs[j] = (seg.length * 3.6 / spd * 1000).round();
-  }
-
-  // Titik-titik mulai instruksi: (indeksTitik, sign, nama).
-  final starts = <({int pt, int sign, String name})>[
-    (pt: 0, sign: TurnSign.continueOnStreet, name: segName[0]),
-  ];
-  for (var i = 1; i < segCount; i++) {
-    final delta = _normDelta(bearing[i] - bearing[i - 1]);
-    final sign = _signFor(delta);
-    final nameChanged = segName[i] != segName[i - 1];
-    if (sign != TurnSign.continueOnStreet || nameChanged) {
-      starts.add((pt: i, sign: sign, name: segName[i]));
+/// Bangun daftar [RouteInstruction] turn-by-turn dari potongan rute.
+///
+/// Instruksi baru hanya di persimpangan yang benar-benar perlu dijelaskan, atau saat nama jalan
+/// berganti. Tikungan jalan bukan belokan: OSM menggambar tikungan dengan banyak node. Selalu
+/// diakhiri instruksi `finish`; `interval` = indeks titik tempat instruksi mulai.
+List<RouteInstruction> instructionsFor(
+    RoadGraph g, List<RouteSegment> segments, RouteProfile profile) {
+  final starts = <({int pt, int sign, String name})>[];
+  for (var i = 0; i < segments.length; i++) {
+    final name = g.nameOf(g.edgeNameId[segments[i].edge]);
+    if (i == 0) {
+      starts.add((pt: 0, sign: TurnSign.continueOnStreet, name: name));
+      continue;
     }
+    final sign = _turnAt(g, segments[i - 1], segments[i], name, profile);
+    if (sign != null) starts.add((pt: i, sign: sign, name: name));
   }
 
   final out = <RouteInstruction>[];
   for (var k = 0; k < starts.length; k++) {
     final s = starts[k];
-    final endPt = (k + 1 < starts.length) ? starts[k + 1].pt : lastPt;
-    var dist = 0.0;
-    var time = 0;
-    for (var j = s.pt; j < endPt; j++) {
-      dist += segLen[j];
-      time += segTimeMs[j];
+    final end = k + 1 < starts.length ? starts[k + 1].pt : segments.length;
+    var distance = 0.0, seconds = 0.0;
+    for (var j = s.pt; j < end; j++) {
+      distance += segments[j].length;
+      seconds += segments[j].seconds;
     }
     out.add(RouteInstruction(
       text: _text(s.sign, s.name, first: k == 0),
-      distance: dist,
-      time: time,
+      distance: distance,
+      time: (seconds * 1000).round(),
       sign: s.sign,
       interval: s.pt,
     ));
@@ -76,19 +50,64 @@ List<RouteInstruction> buildInstructions(
     distance: 0,
     time: 0,
     sign: TurnSign.finish,
-    interval: lastPt,
+    interval: segments.length,
   ));
   return out;
 }
 
-/// Klasifikasi belokan dari selisih bearing (derajat, +kanan / -kiri).
+/// Belokan dari [before] ke [after], atau null bila cukup mengikuti jalan.
+int? _turnAt(RoadGraph g, RouteSegment before, RouteSegment after, String name,
+    RouteProfile profile) {
+  final heading = _bearing(before.fromLat, before.fromLon, before.toLat, before.toLon);
+  final delta =
+      _normDelta(_bearing(after.fromLat, after.fromLon, after.toLat, after.toLon) - heading);
+  final sign = _signFor(delta);
+  final previousName = g.nameOf(g.edgeNameId[before.edge]);
+  final renamed = name.isNotEmpty && name != previousName;
+
+  // Pilihan lain di node ini: bukan jalan datang, bukan jalan yang diambil.
+  final others = <({double delta, int edge})>[];
+  final node = after.node;
+  for (var e = g.csrOffset[node]; e < g.csrOffset[node + 1]; e++) {
+    if (e == after.edge || g.edgeAccess[e] & profile.accessBit == 0) continue;
+    final v = g.edgeTarget[e];
+    final d = _normDelta(
+        _bearing(after.fromLat, after.fromLon, g.latOf(v), g.lonOf(v)) - heading);
+    final back = g.latOf(v) == before.fromLat && g.lonOf(v) == before.fromLon;
+    if (back || d.abs() > 178) continue;
+    others.add((delta: d, edge: e));
+  }
+
+  if (others.isEmpty) return renamed ? sign : null;
+  final speed = g.edgeSpeed[after.edge];
+  bool slowerBy(double factor) => others.every((o) => g.edgeSpeed[o.edge] * factor < speed);
+  if (sign.abs() > 1) {
+    // Jalan yang sama menikung, dan semua cabangnya jauh lebih kecil.
+    return !renamed && name == previousName && name.isNotEmpty && slowerBy(2) ? null : sign;
+  }
+
+  // Hampir lurus: hanya perlu dijelaskan di percabangan.
+  final fork = others.where((o) => o.delta.abs() < _forkDegrees).toList();
+  if (fork.isNotEmpty && !slowerBy(1)) {
+    final nearest = fork.reduce((a, b) => a.delta.abs() < b.delta.abs() ? a : b);
+    // Jalan lurus dengan cabang ke samping tetap lurus.
+    if (delta.abs() >= 6 || nearest.delta.abs() <= 9) {
+      return nearest.delta < delta ? TurnSign.keepRight : TurnSign.keepLeft;
+    }
+  }
+  return renamed ? sign : null;
+}
+
+const double _forkDegrees = 46;
+
+/// Klasifikasi belokan dari selisih bearing (derajat, +kanan / -kiri); batas sudut GraphHopper.
 int _signFor(double delta) {
   final a = delta.abs();
-  if (a > 160) return TurnSign.uTurn;
-  if (a < 20) return TurnSign.continueOnStreet;
   final right = delta > 0;
-  if (a <= 45) return right ? TurnSign.turnSlightRight : TurnSign.turnSlightLeft;
-  if (a <= 120) return right ? TurnSign.turnRight : TurnSign.turnLeft;
+  if (a < 11.5) return TurnSign.continueOnStreet;
+  if (a < 46) return right ? TurnSign.turnSlightRight : TurnSign.turnSlightLeft;
+  if (a < 103) return right ? TurnSign.turnRight : TurnSign.turnLeft;
+  if (a > 170) return TurnSign.uTurn;
   return right ? TurnSign.turnSharpRight : TurnSign.turnSharpLeft;
 }
 
@@ -106,6 +125,10 @@ String _text(int sign, String name, {required bool first}) {
       return 'Slight left$onto';
     case TurnSign.turnSlightRight:
       return 'Slight right$onto';
+    case TurnSign.keepLeft:
+      return 'Keep left$onto';
+    case TurnSign.keepRight:
+      return 'Keep right$onto';
     case TurnSign.turnRight:
       return 'Turn right$onto';
     case TurnSign.turnSharpRight:

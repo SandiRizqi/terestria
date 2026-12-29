@@ -443,9 +443,11 @@ class RoutingService {
       return false;
     }
     _isInitialized = await _iosEngine.initialize(osmPath, forceRebuild: forceRebuild);
-    logError((_isInitialized
-        ? '✅ RoutingService(iOS): Dart engine ready'
-        : '❌ RoutingService(iOS): Dart engine init failed').toString(), tag: 'ROUTING');
+    if (_isInitialized) {
+      logInfo('✅ RoutingService(iOS): Dart engine ready', tag: 'ROUTING');
+    } else {
+      logError('❌ RoutingService(iOS): Dart engine init failed', tag: 'ROUTING');
+    }
     return _isInitialized;
   }
 
@@ -455,7 +457,9 @@ class RoutingService {
     required String profile,
   }) async {
     if (!iosEngineEnabled) return null;
-    if (!_isInitialized) {
+    // Mesin bisa berhenti sendiri (memori habis); muat ulang saat rute diminta.
+    if (!_isInitialized || !_iosEngine.isInitialized) {
+      _isInitialized = false;
       final ok = await _initializeIos();
       if (!ok) return null;
     }

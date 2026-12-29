@@ -4,7 +4,8 @@ import 'graph.dart';
 
 /// Hasil snap sebuah titik query ke jaringan jalan.
 class SnapResult {
-  /// Node awal & akhir edge (terarah) tempat titik diproyeksikan.
+  /// Edge terarah (fromNode → toNode) tempat titik diproyeksikan.
+  final int edge;
   final int fromNode;
   final int toNode;
 
@@ -19,6 +20,7 @@ class SnapResult {
   final double t;
 
   const SnapResult({
+    required this.edge,
     required this.fromNode,
     required this.toNode,
     required this.snappedLat,
@@ -28,56 +30,50 @@ class SnapResult {
   });
 }
 
-/// Cari edge terdekat ke ([qLat],[qLon]) dan proyeksikan titik ke edge itu.
-/// Null bila graph tak punya edge. MVP: linear scan (cukup untuk one-shot;
-/// spatial index bisa ditambah bila skala menuntut).
-SnapResult? snap(RoadGraph g, double qLat, double qLon) {
-  // Proyeksi di ruang lokal ter-skala (lon dikali cos(lat)) agar mendekati
-  // planar meter; jarak final tetap dihitung haversine.
+/// Cari edge terdekat ke ([qLat],[qLon]) dan proyeksikan titik ke edge itu. Hanya edge yang boleh
+/// dilewati [accessBit]; [component] membatasi ke satu jaringan jalan (lihat
+/// [RoadGraph.componentsFor]). Null bila tidak ada.
+SnapResult? snap(RoadGraph g, double qLat, double qLon,
+    {int accessBit = RoadGraph.carBit | RoadGraph.footBit, int? component}) {
+  // Ruang lokal ter-skala (lon dikali cos(lat)), mendekati planar pada jarak pendek.
   final cosLat = math.cos(qLat * math.pi / 180.0);
-  final qx = qLon * cosLat, qy = qLat;
+  final components = component == null ? null : g.componentsFor(accessBit);
 
   var best = double.infinity;
-  var bu = -1, bv = -1;
-  var bLat = 0.0, bLon = 0.0, bt = 0.0;
-
+  var bu = -1, be = -1;
+  var bt = 0.0;
   for (var u = 0; u < g.nodeCount; u++) {
-    final aLat = g.latOf(u), aLon = g.lonOf(u);
-    final ax = aLon * cosLat, ay = aLat;
+    if (components != null && components[u] != component) continue;
+    final ax = (g.nodeLon[u] - qLon) * cosLat, ay = g.nodeLat[u] - qLat;
     for (var e = g.csrOffset[u]; e < g.csrOffset[u + 1]; e++) {
+      if (g.edgeAccess[e] & accessBit == 0) continue;
       final v = g.edgeTarget[e];
-      final vLat = g.latOf(v), vLon = g.lonOf(v);
-      final bx = vLon * cosLat, by = vLat;
-
-      final dx = bx - ax, dy = by - ay;
+      if (components != null && components[v] != component) continue;
+      final dx = (g.nodeLon[v] - qLon) * cosLat - ax, dy = g.nodeLat[v] - qLat - ay;
       final len2 = dx * dx + dy * dy;
-      var t = len2 > 0 ? ((qx - ax) * dx + (qy - ay) * dy) / len2 : 0.0;
-      if (t < 0) {
-        t = 0;
-      } else if (t > 1) {
-        t = 1;
-      }
-      final pLat = aLat + t * (vLat - aLat);
-      final pLon = aLon + t * (vLon - aLon);
-      final d = haversineMeters(qLat, qLon, pLat, pLon);
+      final t = len2 > 0 ? (-(ax * dx + ay * dy) / len2).clamp(0.0, 1.0) : 0.0;
+      final px = ax + t * dx, py = ay + t * dy;
+      final d = px * px + py * py;
       if (d < best) {
         best = d;
         bu = u;
-        bv = v;
-        bLat = pLat;
-        bLon = pLon;
+        be = e;
         bt = t;
       }
     }
   }
 
-  if (bu < 0) return null;
+  if (be < 0) return null;
+  final v = g.edgeTarget[be];
+  final lat = g.nodeLat[bu] + bt * (g.nodeLat[v] - g.nodeLat[bu]);
+  final lon = g.nodeLon[bu] + bt * (g.nodeLon[v] - g.nodeLon[bu]);
   return SnapResult(
+    edge: be,
     fromNode: bu,
-    toNode: bv,
-    snappedLat: bLat,
-    snappedLon: bLon,
-    distanceMeters: best,
+    toNode: v,
+    snappedLat: lat,
+    snappedLon: lon,
+    distanceMeters: haversineMeters(qLat, qLon, lat, lon),
     t: bt,
   );
 }

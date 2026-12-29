@@ -1,10 +1,17 @@
+import 'dart:typed_data';
+
 import 'graph.dart';
 
-/// Profil routing — SAMA dengan Android (GraphHopper): `car`/`foot` = fastest
-/// (murni waktu tempuh), `car_recommended` = recommended (waktu + prioritas
-/// kelas jalan). Prioritas di sini didekati dari kecepatan (proxy road_class)
-/// karena graph menyimpan speed, bukan road_class mentah.
+/// Profil routing, aturan GraphHopper 7: `car` = murni waktu tempuh, `car_recommended` = waktu
+/// dibagi prioritas kelas jalan, `foot` = waktu dibagi prioritas pejalan kaki.
 enum RouteProfile { car, carRecommended, foot }
+
+extension RouteProfileAccess on RouteProfile {
+  int get accessBit => this == RouteProfile.foot ? RoadGraph.footBit : RoadGraph.carBit;
+
+  /// Kecepatan nyata di ruas, untuk ETA.
+  double speedOn(double carKmh) => this == RouteProfile.foot ? footSpeedKmh : carKmh;
+}
 
 /// Peta string profil (dikirim RoutingService) → enum. Default: car.
 RouteProfile profileFromString(String? s) {
@@ -19,137 +26,114 @@ RouteProfile profileFromString(String? s) {
   }
 }
 
-/// Kecepatan jalan kaki (km/jam) — dipakai bersama route_builder.
+/// Kecepatan jalan kaki (km/jam).
 const double footSpeedKmh = 5.0;
-const double _hMaxCarKmh = 140.0; // heuristik admissible (tak ada jalan lebih cepat)
 
 /// A* dari [start] ke [goal] (indeks node) untuk [profile].
 /// Return urutan indeks node (termasuk start & goal), atau null bila tak ada jalur.
 List<int>? aStar(RoadGraph g, int start, int goal, RouteProfile profile) {
   final n = g.nodeCount;
   if (start < 0 || goal < 0 || start >= n || goal >= n) return null;
-  if (start == goal) return [start];
+  return aStarBetween(g, {start: 0}, {goal: 0}, profile)?.path;
+}
 
-  final gScore = List<double>.filled(n, double.infinity);
-  final cameFrom = List<int>.filled(n, -1);
-  final closed = List<bool>.filled(n, false);
-  final goalLat = g.latOf(goal), goalLon = g.lonOf(goal);
-  final hMax = profile == RouteProfile.foot ? footSpeedKmh : _hMaxCarKmh;
+/// A* dari salah satu node [starts] ke salah satu node [goals]. Nilainya = biaya dari titik
+/// pengguna ke node itu (detik), karena titik biasanya jatuh di tengah ruas.
+({List<int> path, double cost})? aStarBetween(
+    RoadGraph g, Map<int, double> starts, Map<int, double> goals, RouteProfile profile) {
+  if (starts.isEmpty || goals.isEmpty) return null;
+  final n = g.nodeCount; // indeks n = tujuan semu di belakang semua goal
+  final gScore = Float64List(n + 1)..fillRange(0, n + 1, double.infinity);
+  final cameFrom = Int32List(n + 1)..fillRange(0, n + 1, -1);
+  final closed = Uint8List(n + 1);
+  final bit = profile.accessBit;
+  final hMax = profile == RouteProfile.foot ? footSpeedKmh * maxFootPriority : maxCarKmh;
+  final targets = [for (final e in goals.entries) (g.latOf(e.key), g.lonOf(e.key), e.value)];
 
-  double heuristic(int node) =>
-      haversineMeters(g.latOf(node), g.lonOf(node), goalLat, goalLon) *
-      3.6 /
-      hMax;
+  double heuristic(int node) {
+    if (node == n) return 0;
+    var best = double.infinity;
+    for (final (lat, lon, extra) in targets) {
+      final h = haversineMeters(g.nodeLat[node], g.nodeLon[node], lat, lon) * 3.6 / hMax + extra;
+      if (h < best) best = h;
+    }
+    return best;
+  }
 
   final heap = _MinHeap();
-  gScore[start] = 0;
-  heap.push(heuristic(start), start);
+  void relax(int node, int from, double cost) {
+    if (closed[node] == 1 || cost >= gScore[node]) return;
+    gScore[node] = cost;
+    cameFrom[node] = from;
+    heap.push(cost + heuristic(node), node);
+  }
 
+  starts.forEach((node, cost) => relax(node, -1, cost));
   while (!heap.isEmpty) {
     final u = heap.pop();
-    if (closed[u]) continue;
-    if (u == goal) return _reconstruct(cameFrom, goal);
-    closed[u] = true;
-
+    if (closed[u] == 1) continue;
+    if (u == n) return (path: _reconstruct(cameFrom, cameFrom[n]), cost: gScore[n]);
+    closed[u] = 1;
+    final last = goals[u];
+    if (last != null) relax(n, u, gScore[u] + last);
     for (var e = g.csrOffset[u]; e < g.csrOffset[u + 1]; e++) {
-      if (profile != RouteProfile.foot && g.edgeCar[e] == 0) continue; // oneway
-      final v = g.edgeTarget[e];
-      if (closed[v]) continue;
-      final tentative = gScore[u] +
-          _edgeCost(profile, g.edgeLength[e], g.edgeSpeed[e], g.highwayOf(e));
-      if (tentative < gScore[v]) {
-        gScore[v] = tentative;
-        cameFrom[v] = u;
-        heap.push(tentative + heuristic(v), v);
-      }
+      if (g.edgeAccess[e] & bit == 0) continue;
+      relax(g.edgeTarget[e], u, gScore[u] + edgeCost(g, e, profile));
     }
   }
   return null;
 }
 
-/// Edge yang dipakai antara node [u]→[v] untuk [profile]: panjang, speed, nama.
-/// Bila ada beberapa edge paralel (jarang) ambil yang termurah waktunya.
-/// Fallback haversine + speed 30 bila tak ada edge (seharusnya tak terjadi pada
-/// path A* yang valid). Dipakai bersama route_builder & instructions.
-({double length, double speed, String name}) segmentBetween(
-    RoadGraph g, int u, int v, RouteProfile profile) {
-  double? bestLen;
-  var bestSpeed = 30.0;
-  var bestName = '';
-  var bestTime = double.infinity;
-  for (final e in g.edgesFrom(u)) {
-    if (e.to != v) continue;
-    if (profile != RouteProfile.foot && !e.car) continue;
-    final spd = profile == RouteProfile.foot ? footSpeedKmh : e.speed;
-    final t = e.length * 3.6 / spd;
-    if (t < bestTime) {
-      bestTime = t;
-      bestLen = e.length;
-      bestSpeed = e.speed;
-      bestName = e.name;
-    }
+/// Edge yang dipakai antara node [u]→[v] untuk [profile]; bila ada beberapa, yang termurah.
+/// -1 bila tidak ada.
+int edgeBetween(RoadGraph g, int u, int v, RouteProfile profile) {
+  var best = -1;
+  for (var e = g.csrOffset[u]; e < g.csrOffset[u + 1]; e++) {
+    if (g.edgeTarget[e] != v || g.edgeAccess[e] & profile.accessBit == 0) continue;
+    if (best < 0 || edgeCost(g, e, profile) < edgeCost(g, best, profile)) best = e;
   }
-  return (
-    length: bestLen ??
-        haversineMeters(g.latOf(u), g.lonOf(u), g.latOf(v), g.lonOf(v)),
-    speed: bestSpeed,
-    name: bestName,
-  );
+  return best;
 }
 
 /// Biaya edge (detik) sesuai profil.
-double _edgeCost(
-    RouteProfile profile, double lengthM, double speedKmh, String highway) {
+double edgeCost(RoadGraph g, int e, RouteProfile profile) {
+  final seconds = g.edgeLength[e] * 3.6 / profile.speedOn(g.edgeSpeed[e]);
   switch (profile) {
-    case RouteProfile.foot:
-      return lengthM * 3.6 / footSpeedKmh;
     case RouteProfile.car:
-      return lengthM * 3.6 / speedKmh;
+      return seconds;
     case RouteProfile.carRecommended:
-      // recommended: waktu dibagi prioritas KELAS JALAN (bukan speed) → jalan
-      // kelas rendah (track/service) biayanya naik walau speed-nya mirip.
-      return (lengthM * 3.6 / speedKmh) / roadClassPriority(highway);
+      return seconds / roadClassPriority(g.highwayOf(e));
+    case RouteProfile.foot:
+      return seconds / g.edgeFootPriority[e];
   }
 }
 
-/// Prioritas berdasarkan JENIS highway (1.0 = paling disukai; makin kecil makin
-/// dihindari). Dipakai profil recommended; nanti juga fondasi weight/obstacle.
+/// Prioritas berdasarkan JENIS highway (1.0 = paling disukai; makin kecil makin dihindari), sama
+/// dengan RecommendedWeighting di RoutingPlugin.kt.
 double roadClassPriority(String highway) {
-  switch (highway) {
+  switch (highway.endsWith('_link') ? highway.substring(0, highway.length - 5) : highway) {
     case 'motorway':
-    case 'motorway_link':
     case 'trunk':
-    case 'trunk_link':
-      return 1.0;
     case 'primary':
-    case 'primary_link':
-      return 0.95;
+      return 1.0;
     case 'secondary':
-    case 'secondary_link':
-      return 0.9;
+      return 0.85;
     case 'tertiary':
-    case 'tertiary_link':
-      return 0.8;
-    case 'road':
       return 0.7;
-    case 'residential':
-      return 0.6;
-    case 'living_street':
-    case 'service':
-      return 0.5;
-    case 'track':
-      return 0.35;
-    case 'path':
-    case 'footway':
-    case 'pedestrian':
     case 'unclassified':
-      return 0.3;
-    default:
       return 0.6;
+    case 'residential':
+      return 0.5;
+    case 'service':
+      return 0.3;
+    case 'track':
+      return 0.15;
+    default:
+      return 0.4;
   }
 }
 
-List<int> _reconstruct(List<int> cameFrom, int goal) {
+List<int> _reconstruct(Int32List cameFrom, int goal) {
   final path = <int>[goal];
   var cur = goal;
   while (cameFrom[cur] != -1) {

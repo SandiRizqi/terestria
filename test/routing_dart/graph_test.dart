@@ -47,7 +47,7 @@ void main() {
 
     test('speed dari maxspeed bila ada', () {
       final g = buildGraph(data(maxspeed: '55'));
-      expect(g.edgesFrom(g.indexOfOsmId(1)!).first.speed, 55);
+      expect(g.edgesFrom(g.indexOfOsmId(1)!).first.speed, closeTo(49.5, 0.01)); // 90% dari maxspeed, sama dengan Android
     });
 
     test('speed default per highway bila maxspeed kosong', () {

@@ -23,7 +23,7 @@ void main() {
     ));
     final e = g.edgesFrom(idx(g, 1)).first;
     expect(e.highway, 'residential'); // tipe dipertahankan
-    expect(e.speed, 60); // speed tetap dari maxspeed (untuk ETA)
+    expect(e.speed, 54); // 90% dari maxspeed (untuk ETA), sama dengan Android
   });
 
   test('recommended memilih kelas jalan lebih tinggi walau SPEED sama', () {
