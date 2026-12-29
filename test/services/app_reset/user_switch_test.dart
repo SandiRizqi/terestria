@@ -106,7 +106,7 @@ void main() {
     _touch('${dbs.path}/geoform.db-journal');
     _touch('${dbs.path}/com.google.android.datatransport.events');
     _touch('${support.path}/MapTiles/tiles_pdf-a.db');
-    _touch('${support.path}/gh-graph-cache-v2/nodes');
+    _touch('${support.path}/gh-graph-cache-v3/nodes');
     _touch('${support.path}/PersistedInstallation.json');
     TrackingSessionManager.instance.start(Project(
       id: 'p1',

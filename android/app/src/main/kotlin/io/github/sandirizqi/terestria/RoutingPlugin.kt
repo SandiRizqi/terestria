@@ -102,16 +102,16 @@ class RoutingPlugin(private val context: Context) : MethodCallHandler {
 
                 // Delete stale graph cache when a new PBF file has been imported,
                 // so GraphHopper is forced to rebuild from the new source data.
-                // NOTE: the "-v2" suffix bumps the cache version — adding the
-                // road_class encoded value + the car_recommended profile changes
-                // the graph layout, so every existing install must rebuild once.
-                val graphCacheDir = File(context.filesDir, "gh-graph-cache-v2")
-                // Clean up the legacy v1 cache (built without road_class) to
-                // reclaim space and avoid load mismatches.
-                val legacyCacheDir = File(context.filesDir, "gh-graph-cache")
-                if (legacyCacheDir.exists()) {
-                    legacyCacheDir.deleteRecursively()
-                    Log.i(TAG, "initGraphHopper: legacy graph cache removed")
+                // Naikkan akhiran versi setiap kali profil atau encoded value berubah:
+                // GraphHopper menolak memuat graf yang profilnya berbeda. Graf dibangun
+                // ulang satu kali dari file .pbf yang sudah ada di HP.
+                val graphCacheDir = File(context.filesDir, "gh-graph-cache-v3")
+                for (old in listOf("gh-graph-cache", "gh-graph-cache-v2")) {
+                    val dir = File(context.filesDir, old)
+                    if (dir.exists()) {
+                        dir.deleteRecursively()
+                        Log.i(TAG, "initGraphHopper: $old removed")
+                    }
                 }
                 if (forceRebuild && graphCacheDir.exists()) {
                     graphCacheDir.deleteRecursively()
@@ -164,7 +164,8 @@ class RoutingPlugin(private val context: Context) : MethodCallHandler {
                 gh.setProfiles(
                     Profile("car").setWeighting("fastest"),
                     Profile("car_recommended").setVehicle("car").setWeighting("recommended"),
-                    Profile("foot").setWeighting("fastest")
+                    // Tanpa setVehicle, GraphHopper memakai "car" untuk semua profil.
+                    Profile("foot").setVehicle("foot").setWeighting("fastest")
                 )
                 // CH intentionally NOT configured: without setCHProfiles() the handler
                 // stays disabled (isEnabled == false), so importOrLoad() skips CH
