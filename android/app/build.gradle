@@ -109,6 +109,9 @@ dependencies {
     }
     implementation 'org.locationtech.jts:jts-core:1.19.0'
 
+    // Camera view; opsional, lihat com.google.ar.core di manifest
+    implementation 'com.google.ar:core:1.58.0'
+
     // Unit test JVM untuk logika murni raw GNSS (rawgnss/*, SPEC.md)
     testImplementation 'junit:junit:4.13.2'
 }

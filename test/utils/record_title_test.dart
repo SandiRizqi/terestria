@@ -103,4 +103,29 @@ void main() {
       expect(recordValueText('Kondisi', 4, null), '4');
     });
   });
+
+  group('nama di gambar kamera', () {
+    final project = Project(
+      id: 'p',
+      name: 'Blok A',
+      description: '',
+      geometryType: GeometryType.point,
+      formFields: [
+        FormFieldModel(id: 'd', label: 'Date', type: FieldType.date),
+        FormFieldModel(id: 'k', label: 'Condition', type: FieldType.dropdown, options: ['Good', 'Bad']),
+        FormFieldModel(id: 'i', label: 'Tree ID', type: FieldType.text),
+        FormFieldModel(id: 'f', label: 'Photo', type: FieldType.photo),
+      ],
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    String label(Map<String, dynamic> form) => recordLabel(_geo(form), project);
+
+    test('teks atau angka dulu, lalu pilihan, tanggal paling akhir', () {
+      expect(label({'Date': '2026-12-29', 'Condition': 'Good', 'Tree ID': 'T-12'}), 'T-12');
+      expect(label({'Date': '2026-12-29', 'Condition': 'Good', 'Tree ID': ''}), 'Good');
+      expect(label({'Date': '2026-12-29'}), '2026-12-29');
+      expect(label({}), 'Survey Data #abcdef12');
+    });
+  });
 }

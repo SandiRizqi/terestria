@@ -42,7 +42,7 @@
 		<string>_dartobservatory._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Terestria needs camera access to capture field survey photos</string>
+	<string>Terestria uses the camera to take field photos and to show your route and data on the camera image. The live image is not saved or sent.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>App needs access to local network devices for RTK GPS connection.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

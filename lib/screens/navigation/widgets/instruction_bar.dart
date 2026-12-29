@@ -2,6 +2,24 @@ import 'package:flutter/material.dart';
 import '../../../models/route_result.dart';
 import '../../../theme/app_theme.dart';
 
+/// Jarak ke belokan untuk pejalan kaki: per 5 m, dan "Now" baru di 5 m terakhir.
+String walkingDistance(double meters) {
+  if (meters <= 5) return 'Now';
+  if (meters < 100) return '${(meters / 5).round() * 5} m';
+  return countdownDistance(meters);
+}
+
+/// Jarak ke belokan saat berkendara: per 10 m, "Now" di 30 m terakhir.
+String countdownDistance(double meters) {
+  if (meters <= 30) return 'Now';
+  if (meters < 1000) {
+    // Round to a friendly step (10 m) like turn-by-turn apps.
+    final rounded = (meters / 10).round() * 10;
+    return '$rounded m';
+  }
+  return '${(meters / 1000).toStringAsFixed(1)} km';
+}
+
 /// Top banner shown while navigation is active.
 ///
 /// Google-style turn-by-turn: it shows the UPCOMING maneuver with a distance
@@ -19,12 +37,16 @@ class InstructionBar extends StatelessWidget {
 
   final bool isOffRoute;
 
+  /// Cara menulis [distanceToNext].
+  final String Function(double meters) countdown;
+
   const InstructionBar({
     super.key,
     required this.instruction,
     required this.distanceToNext,
     this.following,
     this.isOffRoute = false,
+    this.countdown = countdownDistance,
   });
 
   @override
@@ -44,11 +66,11 @@ class InstructionBar extends StatelessWidget {
     if (instr == null) return const SizedBox.shrink();
 
     return _Banner(
-      icon: _signIcon(instr.sign),
+      icon: signIcon(instr.sign),
       color: _phaseColor(distanceToNext),
       action: instr.directionLabel,
       street: instr.streetName,
-      distStr: _formatDistance(distanceToNext),
+      distStr: countdown(distanceToNext),
       following: following,
     );
   }
@@ -59,18 +81,7 @@ class InstructionBar extends StatelessWidget {
     return AppTheme.primaryGreen;
   }
 
-  String _formatDistance(double meters) {
-    if (meters <= 0) return 'Now';
-    if (meters <= 30) return 'Now';
-    if (meters < 1000) {
-      // Round to a friendly step (10 m) like turn-by-turn apps.
-      final rounded = (meters / 10).round() * 10;
-      return '$rounded m';
-    }
-    return '${(meters / 1000).toStringAsFixed(1)} km';
-  }
-
-  static IconData _signIcon(int sign) {
+  static IconData signIcon(int sign) {
     switch (sign) {
       case TurnSign.uTurn:            return Icons.u_turn_left_rounded;
       case TurnSign.keepLeft:         return Icons.turn_slight_left_rounded;
@@ -195,7 +206,7 @@ class _Banner extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Icon(
-                    InstructionBar._signIcon(following!.sign),
+                    InstructionBar.signIcon(following!.sign),
                     color: Colors.white.withValues(alpha: 0.9),
                     size: 18,
                   ),

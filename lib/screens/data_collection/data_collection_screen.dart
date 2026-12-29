@@ -66,6 +66,12 @@ import '../../widgets/collection/accuracy_summary.dart';
 import '../../services/project_rules.dart';
 import '../../widgets/map/feature_pick_sheet.dart';
 import '../../widgets/map/project_feature_layers.dart';
+import '../../services/ar/nearby_source.dart';
+import '../../services/ar/record_scene.dart';
+import '../../services/navigation_progress.dart';
+import '../ar/camera_view_gate.dart';
+import '../ar/camera_view_screen.dart';
+import '../ar/camera_view_support.dart';
 import '../../services/map/viewport_records.dart';
 import '../../widgets/style/feature_style_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,7 +95,8 @@ class DataCollectionScreen extends StatefulWidget {
 
 class _DataCollectionScreenState extends State<DataCollectionScreen>
     with AutomaticKeepAliveClientMixin, WidgetsBindingObserver,
-        TickerProviderStateMixin, MapToolsHost<DataCollectionScreen> {
+        TickerProviderStateMixin, MapToolsHost<DataCollectionScreen>,
+        CameraViewSupport<DataCollectionScreen> {
   @override
   bool get wantKeepAlive => true;
   final LocationServiceV2 _locationService = LocationServiceV2();
@@ -2405,6 +2412,56 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   /// Menunggu user mengetuk record sebagai tujuan kompas (tasks/spec-locimap-port.md P1 K4).
   bool _pickingCompassTarget = false;
 
+  /// Record dan layer aktif di sekitar user, di atas gambar kamera (tasks/spec-locimap-131.md `camera-view`).
+  Future<void> _openCameraView() async {
+    NavigationProgress now() => NavigationProgress(
+        gps: _currentLocation, basemap: _selectedBasemap, overlay: _pdfOverlay.spec);
+    final progress = ValueNotifier(now());
+    void update() => progress.value = now();
+    _locationNotifier.addListener(update);
+    final type = widget.project.geometryType;
+    final source = NearbySource(
+      index: () => _records.index,
+      loadFull: _storageService.getGeoDataByIds,
+      toFeature: (r) {
+        final style = effectiveFeatureStyle(r, type, _settingsService.settings);
+        final points = featureLatLngs(r);
+        return FieldFeature(
+          id: r.id,
+          name: recordLabel(r, widget.project),
+          shape: switch (type) {
+            GeometryType.point => FieldShape.point,
+            GeometryType.line => FieldShape.line,
+            GeometryType.polygon => FieldShape.area,
+          },
+          parts: [points],
+          color: type == GeometryType.point ? style.fillColor : style.strokeColor,
+          source: r,
+        );
+      },
+      layers: [
+        for (final l in _layers)
+          if (_layerGeoJsonCache[l.id] case final json? when l.isActive) (l, json),
+      ],
+    );
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CameraViewGate(
+          builder: (_) => CameraViewScreen(
+            progress: progress,
+            data: CameraFieldData(
+              around: source.around,
+              revision: () => _records.index,
+              open: (r) async => _onExistingDataTap(r as GeoData),
+            ),
+          ),
+        ),
+      ),
+    );
+    _locationNotifier.removeListener(update);
+  }
+
   void _openCompass() => showCompassSheet(
         context,
         onPickRecord: () {
@@ -3928,6 +3985,14 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             iconColor: LightPalette.textPrimary,
             onPressed: _openCompass,
           ),
+
+          if (cameraSupported)
+            MapToolButton(
+              tooltip: 'Camera view',
+              icon: Icons.view_in_ar_outlined,
+              iconColor: LightPalette.textPrimary,
+              onPressed: _openCameraView,
+            ),
 
           // Mode Toggle (hanya line/polygon)
           if (widget.project.geometryType != GeometryType.point)

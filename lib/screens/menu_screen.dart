@@ -38,6 +38,7 @@ import '../widgets/home/home_status_section.dart';
 import '../widgets/home/needs_fixing_banner.dart';
 import 'fixes/needs_fixing_screen.dart';
 import '../services/auto_sync_service.dart';
+import 'ar/camera_view_setup.dart';
 import '../services/push_dispatcher.dart';
 import 'project/project_detail_screen.dart';
 import 'readiness/field_readiness_screen.dart';
@@ -362,6 +363,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   key: _fixesKey,
                   onOpen: () => _open(const NeedsFixingScreen()),
                 ),
+                const CameraViewSetupCard(),
                 const SizedBox(height: 18),
                 // Status lapangan (beranda = dasbor lapangan).
                 HomeStatusSection(

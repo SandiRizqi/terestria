@@ -15,6 +15,7 @@ import java.io.FileOutputStream
 class MainActivity: FlutterActivity() {
     private val CHANNEL = "io.github.sandirizqi.terestria/python"
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var arView: io.github.sandirizqi.terestria.ar.ArViewPlugin? = null
     private var rawGnss: io.github.sandirizqi.terestria.rawgnss.RawGnssPlugin? = null
 
     private class RenderOutcome(
@@ -74,6 +75,8 @@ class MainActivity: FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        arView?.dispose()
+        arView = null
         rawGnss?.dispose()
         rawGnss = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -90,6 +93,10 @@ class MainActivity: FlutterActivity() {
 
         // Basemap PDF per tile (tasks/spec-pdf-tiles.md)
         PdfTilesPlugin().register(flutterEngine.dartExecutor.binaryMessenger)
+
+        // Camera view (tasks/spec-locimap-131.md `camera-view`)
+        arView = io.github.sandirizqi.terestria.ar.ArViewPlugin(this)
+            .also { it.register(flutterEngine.dartExecutor.binaryMessenger, flutterEngine.renderer) }
 
         // Raw GNSS / Phone RTK (SPEC.md)
         rawGnss = io.github.sandirizqi.terestria.rawgnss.RawGnssPlugin(applicationContext)

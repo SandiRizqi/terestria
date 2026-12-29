@@ -33,6 +33,24 @@ String recordValueText(String fieldName, Object? value, Project? project) {
   return value?.toString() ?? '';
 }
 
+/// Nama record di atas gambar kamera: isian yang membedakannya dari record lain di sekitarnya. Teks dan
+/// angka dulu, lalu pilihan; tanggal hanya bila tidak ada yang lain, karena satu hari survei sama semua.
+String recordLabel(GeoData data, Project? project) {
+  int rank(String name) => switch (projectField(name, project)?.type) {
+        FieldType.text || FieldType.number || FieldType.decimal || null => 0,
+        FieldType.date || FieldType.time || FieldType.datetime => 2,
+        _ => 1,
+      };
+  for (final wanted in [0, 1]) {
+    for (final e in data.formData.entries) {
+      if (isPhotoFieldName(e.key, project) || rank(e.key) != wanted) continue;
+      final text = recordValueText(e.key, e.value, project).trim();
+      if (text.isNotEmpty && !text.startsWith('/')) return text;
+    }
+  }
+  return recordTitle(data, project);
+}
+
 /// Nilai terformat field non-foto pertama (maks 40 karakter + "..."); tidak
 /// ada, kosong, atau path file → "Survey Data #<8 karakter id>".
 String recordTitle(GeoData data, Project? project) {

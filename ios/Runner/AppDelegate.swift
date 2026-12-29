@@ -18,6 +18,10 @@ import Firebase
     }
     
     GeneratedPluginRegistrant.register(with: self)
+    // Camera view (tasks/spec-ar-view.md (LociMap))
+    if let registrar = self.registrar(forPlugin: "ArViewPlugin") {
+      ArViewPlugin.register(with: registrar)
+    }
     registerDeviceHealthChannel()
     if let controller = window?.rootViewController as? FlutterViewController {
       pdfTiles.register(messenger: controller.binaryMessenger)

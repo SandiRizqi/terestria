@@ -35,6 +35,11 @@ import '../../theme/app_theme.dart';
 import '../basemap/basemap_selector_sheet.dart';
 import '../data_collection/widgets/user_location_marker.dart';
 import 'widgets/instruction_bar.dart';
+import 'widgets/route_style.dart';
+import '../ar/camera_view_gate.dart';
+import '../ar/camera_view_screen.dart';
+import '../ar/camera_view_support.dart';
+import '../../services/navigation_progress.dart';
 import 'widgets/step_list_sheet.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/osm_tile_layer.dart';
@@ -49,7 +54,8 @@ class NavigationScreen extends StatefulWidget {
 
 class _NavigationScreenState extends State<NavigationScreen>
     with WidgetsBindingObserver, TickerProviderStateMixin,
-        RoutingDataManager<NavigationScreen>, MapToolsHost<NavigationScreen> {
+        RoutingDataManager<NavigationScreen>, MapToolsHost<NavigationScreen>,
+        CameraViewSupport<NavigationScreen> {
 
   // ─── Services ──────────────────────────────────────────────────────────────
   final _locationService  = LocationServiceV2();
@@ -179,6 +185,36 @@ class _NavigationScreenState extends State<NavigationScreen>
     await _startGps();
   }
 
+  /// Keadaan navigasi untuk Camera view yang dibuka di atas layar ini.
+  final _progress = ValueNotifier(const NavigationProgress());
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _progress.value = NavigationProgress(
+      gps: _currentGps,
+      route: _routeResult,
+      destination: _destinationPoint,
+      isNavigating: _isNavigating,
+      isCalculating: _isCalculating,
+      isOffRoute: _isOffRoute,
+      basemap: _selectedBasemap,
+      overlay: _pdfOverlay.spec,
+    );
+  }
+
+  void _openCameraView() {
+    if (_routeResult == null) {
+      _showSnackBar('Set a destination first. Camera view shows the route to it.');
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => CameraViewGate(builder: (_) => CameraViewScreen(progress: _progress))),
+    );
+  }
+
   @override
   void dispose() {
     _projectRecordsDebounce?.cancel();
@@ -190,6 +226,7 @@ class _NavigationScreenState extends State<NavigationScreen>
     _compassSub?.cancel();
     _recalcDebounce?.cancel();
     _markerAnim.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
@@ -919,6 +956,14 @@ class _NavigationScreenState extends State<NavigationScreen>
               // Map measure tools (launcher + live readout) — paling atas.
               buildMapToolsPanel(),
 
+              // Garis rute di atas gambar kamera (tasks/spec-locimap-131.md `camera-view`).
+              if (cameraSupported)
+                MapToolButton(
+                  tooltip: 'Camera view',
+                  icon: Icons.view_in_ar_outlined,
+                  onPressed: _openCameraView,
+                ),
+
               // Heading-up toggle — peta berputar mengikuti arah jalan
               MapToolButton(
                 tooltip: 'Heading up',
@@ -1490,43 +1535,18 @@ class _NavigationScreenState extends State<NavigationScreen>
     ];
   }
 
-  List<Polyline> _buildRoutePolylines() {
-    final route = _routeResult!;
-    final all   = route.latLngs;
-
-    if (_isNavigating && _currentSegment > 0 && _currentSegment < all.length) {
-      final passed    = all.sublist(0, _currentSegment + 1);
-      final remaining = all.sublist(_currentSegment);
-      return [
-        Polyline(points: passed,    color: AppTheme.textSecondary, strokeWidth: 5),
-        Polyline(
-          points:      remaining,
-          color:       Colors.blue.shade600,
-          strokeWidth: 6,
-          pattern:     _isOffRoute
-              ? StrokePattern.dashed(segments: const [12, 8])
-              : const StrokePattern.solid(),
-        ),
-      ];
-    }
-    return [
-      Polyline(
-        points:      all,
-        color:       _isOffRoute ? Colors.orange : Colors.blue.shade600,
-        strokeWidth: 6,
-        pattern:     _isOffRoute
-            ? StrokePattern.dashed(segments: const [12, 8])
-            : const StrokePattern.solid(),
-      ),
-    ];
-  }
+  List<Polyline> _buildRoutePolylines() => routePolylines(
+        points: _routeResult!.latLngs,
+        isNavigating: _isNavigating,
+        currentSegment: _currentSegment,
+        isOffRoute: _isOffRoute,
+      );
 
   Marker _buildDestinationMarker() => Marker(
         point:  _destinationPoint!,
         width:  36,
         height: 36,
-        child:  const Icon(Icons.location_on_rounded,
-            color: Colors.red, size: 36),
+        child:  const RouteDestinationPin(),
       );
 
   Marker _buildSnappedMarker() => Marker(

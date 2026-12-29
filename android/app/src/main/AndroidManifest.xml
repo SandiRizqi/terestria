@@ -68,6 +68,12 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- ARCore opsional: app tetap bisa dipasang di HP tanpa ARCore (tasks/spec-ar-view.md (LociMap)).
+             Jangan menambah uses-feature android.hardware.camera.ar. -->
+        <meta-data
+            android:name="com.google.ar.core"
+            android:value="optional" />
+
         <!-- FCM Default notification channel -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

@@ -8,6 +8,8 @@ import '../../theme/app_theme.dart';
 import '../../widgets/backup/backup_actions.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/settings/diagnostic_log_section.dart';
+import '../ar/camera_view_setup.dart';
+import 'ar_core_notice.dart';
 import 'gps_settings_screen.dart';
 import '../../widgets/common/modal_parts.dart';
 
@@ -405,6 +407,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const DiagnosticLogSection(),
 
             const SizedBox(height: 32),
+
+            // Wajib tampil di app yang memakai ARCore; iPhone memakai ARKit.
+            if (Platform.isAndroid) ...[
+              _buildSectionTitle('Camera view'),
+              const TemplateGroupCard(
+                margin: EdgeInsets.symmetric(horizontal: 16),
+                child: Column(children: [
+                  CameraViewSetupRow(),
+                  Divider(height: 1, indent: 16, endIndent: 16),
+                  ArCoreNotice(),
+                ]),
+              ),
+              const SizedBox(height: 24),
+            ],
 
             // Preview Card
             _buildSectionTitle('Preview'),
