@@ -244,7 +244,7 @@ class Basemap {
         type: BasemapType.builtin,
         urlTemplate: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
         maxZoom: 17,
-        attribution: '© OpenTopoMap',
+        attribution: '© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)',
       ),
     ];
   }

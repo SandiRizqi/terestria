@@ -22,6 +22,7 @@ import '../../services/routing_service.dart';
 import '../../services/settings_service.dart';
 import '../../mixins/routing_data_manager.dart';
 import '../../mixins/map_tools_host.dart';
+import '../../widgets/map/map_attribution.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
 import '../../widgets/map/road_network_layer.dart';
@@ -1898,6 +1899,14 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
               onPressed:       _showExportDialog,
               child: const Icon(Icons.ios_share, color: AppTheme.primaryColor),
             ),
+          ),
+
+          // Di bawah tombol kiri, yang mulai 16 px di atas bar navigasi.
+          MapAttribution(
+            basemap: _selectedBasemap,
+            roads: roadLayerOn && roadTileProvider != null,
+            left: 16,
+            bottom: navBarH,
           ),
 
           // ── RIGHT CONTROLS — satu kolom responsif (tak saling menumpuk) ──────

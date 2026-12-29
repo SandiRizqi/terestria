@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter_compass/flutter_compass.dart';
 import '../../widgets/map/compass_button.dart';
+import '../../widgets/map/map_attribution.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
 import '../../services/gps_settings_service.dart';
@@ -3876,6 +3877,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             ),
             ),
           ],
+        ),
+      ),
+
+      ValueListenableBuilder<double>(
+        valueListenable: _bottomControlsHeight,
+        builder: (context, panelHeight, _) => MapAttribution(
+          basemap: _selectedBasemap,
+          left: AppTheme.spacingMedium,
+          bottom: panelHeight + 4,
         ),
       ),
 

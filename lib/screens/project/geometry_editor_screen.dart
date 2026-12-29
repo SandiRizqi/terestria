@@ -18,6 +18,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/basemap_layers.dart';
+import '../../widgets/map/map_attribution.dart';
 import '../../widgets/map/osm_tile_layer.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/common/modal_parts.dart';
@@ -586,6 +587,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
                 ..._geometryLayers(),
               ],
             ),
+            if (widget.showBasemap) MapAttribution(basemap: _basemap),
             // Crosshair: posisi tujuan "Move here" / "Insert".
             IgnorePointer(
               child: Center(
