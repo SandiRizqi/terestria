@@ -167,9 +167,11 @@ class _RoadTileImage extends ImageProvider<_RoadTileImage> {
   @override
   bool operator ==(Object other) =>
       other is _RoadTileImage &&
+      // Data yang diperbarui memakai basemapId yang sama; gambar lama di memori tidak berlaku.
+      identical(other.index, index) &&
       other.basemapId == basemapId &&
       other.coordinates == coordinates;
 
   @override
-  int get hashCode => Object.hash(basemapId, coordinates);
+  int get hashCode => Object.hash(identityHashCode(index), basemapId, coordinates);
 }

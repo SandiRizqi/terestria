@@ -48,6 +48,8 @@ class RoadNetworkLayer extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return TileLayer(
+      // Data jalan berganti: tile yang sudah tampil dibuang, bukan dipakai lagi.
+      key: ObjectKey(p),
       // URL diabaikan — RoadTileProvider merender sendiri; placeholder agar
       // TileLayer valid tanpa jaringan.
       urlTemplate: 'roads://{z}/{x}/{y}',
