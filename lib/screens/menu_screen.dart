@@ -32,10 +32,12 @@ import '../utils/app_logger.dart';
 import '../utils/ui_feedback.dart';
 import '../widgets/backup/backup_actions.dart';
 import '../widgets/sync/sync_result_dialog.dart';
+import '../widgets/home/assignments_card.dart';
 import '../widgets/home/home_header.dart';
 import '../widgets/home/home_menu.dart';
 import '../widgets/home/home_status_section.dart';
 import '../widgets/home/needs_fixing_banner.dart';
+import 'assignments/assignments_screen.dart';
 import 'fixes/needs_fixing_screen.dart';
 import '../services/auto_sync_service.dart';
 import 'ar/camera_view_setup.dart';
@@ -64,6 +66,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
   int _unreadNotificationCount = 0;
   User? _currentUser;
   final GlobalKey<NeedsFixingBannerState> _fixesKey = GlobalKey<NeedsFixingBannerState>();
+  final GlobalKey<AssignmentsCardState> _assignmentsKey = GlobalKey<AssignmentsCardState>();
   final GlobalKey<HomeStatusSectionState> _statusKey =
       GlobalKey<HomeStatusSectionState>();
 
@@ -90,6 +93,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
     if (mounted) {
       _statusKey.currentState?.refresh();
       _fixesKey.currentState?.refresh();
+      _assignmentsKey.currentState?.refresh();
     }
   }
 
@@ -191,6 +195,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
       _syncNotifications();
       _statusKey.currentState?.refresh();
       _fixesKey.currentState?.refresh();
+      _assignmentsKey.currentState?.refresh();
     }
   }
 
@@ -333,6 +338,7 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
             onRefresh: () async {
               await _statusKey.currentState?.refresh();
               await _fixesKey.currentState?.refresh();
+              await _assignmentsKey.currentState?.refresh();
             },
             child: ListView(
               padding: EdgeInsets.fromLTRB(
@@ -373,6 +379,10 @@ class _MenuScreenState extends State<MenuScreen> with WidgetsBindingObserver {
                   onOpenReadiness: () => _open(const FieldReadinessScreen()),
                 ),
                 const HomeSectionLabel('Survey'),
+                AssignmentsCard(
+                  key: _assignmentsKey,
+                  onOpen: () => _open(const AssignmentsScreen()),
+                ),
                 HomeMenuGrid(children: [
                   HomeMenuCard(
                     icon: Icons.folder_rounded,

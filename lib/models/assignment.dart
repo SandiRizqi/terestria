@@ -142,3 +142,16 @@ class AssignmentTarget {
         cancelled: cancelled,
       );
 }
+
+/// Target yang sedang direkam lewat form project-nya.
+class RecordTarget {
+  const RecordTarget(this.target, this.codeField);
+
+  final AssignmentTarget target;
+
+  /// Label isian yang berisi kode target ([Assignment.codeField]).
+  final String codeField;
+
+  /// Isian yang terisi dan terkunci di form.
+  Map<String, dynamic> get lockedValues => codeField.isEmpty ? const {} : {codeField: target.code};
+}

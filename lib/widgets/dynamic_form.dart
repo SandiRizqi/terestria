@@ -42,6 +42,10 @@ class DynamicForm extends StatefulWidget {
   /// di [initialData]). Nilai pin tetap menang. Layar edit: false.
   final bool applyDefaults;
 
+  /// Isian yang nilainya sudah ditentukan (label → nilai), mis. ID target tugas: tampil sebagai
+  /// teks terkunci, dan menang atas draft, pin, dan default.
+  final Map<String, dynamic> lockedValues;
+
   const DynamicForm({
     Key? key,
     required this.formFields,
@@ -55,6 +59,7 @@ class DynamicForm extends StatefulWidget {
     this.locationProvider,
     this.controller,
     this.applyDefaults = false,
+    this.lockedValues = const {},
   }) : super(key: key);
 
   @override
@@ -86,6 +91,7 @@ class _DynamicFormState extends State<DynamicForm>
     _formData = widget.initialData != null
         ? Map<String, dynamic>.from(widget.initialData!)
         : {};
+    _formData.addAll(widget.lockedValues);
     if (widget.applyDefaults) _applyDefaults();
     widget.controller?._state = this;
     _loadPinnedValues();
@@ -192,6 +198,7 @@ class _DynamicFormState extends State<DynamicForm>
       // field ter-pin read-only & menampilkan nilai pin, jadi yang disimpan
       // harus sama dengan yang terlihat.
       for (final entry in values.entries) {
+        if (widget.lockedValues.containsKey(entry.key)) continue;
         _formData[entry.key] = entry.value;
         // Sync controller teks jika sudah dibuat
         final ctrl = _textControllers[entry.key];
@@ -305,7 +312,20 @@ class _DynamicFormState extends State<DynamicForm>
     );
   }
 
+  Widget _buildLockedField(FormFieldModel field) => InputDecorator(
+        decoration: InputDecoration(
+          labelText: field.label,
+          border: const OutlineInputBorder(),
+          filled: true,
+          suffixIcon: Icon(Icons.lock_outline_rounded, size: 20, color: AppTheme.textSecondary),
+        ),
+        child: Text('${widget.lockedValues[field.label]}',
+            style: TextStyle(
+                fontSize: 16, fontWeight: FontWeight.w600, color: AppTheme.textPrimary)),
+      );
+
   Widget _buildFieldWidget(FormFieldModel field) {
+    if (widget.lockedValues.containsKey(field.label)) return _buildLockedField(field);
     switch (field.type) {
       case FieldType.text:
         return _buildTextField(field);

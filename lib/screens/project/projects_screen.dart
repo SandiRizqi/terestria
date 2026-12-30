@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/project_model.dart';
+import '../../services/assignments/assignment_source.dart';
 import '../../services/storage_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/connectivity_service.dart';
@@ -88,7 +89,12 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   Future<void> _loadProjects() async {
     setState(() => _isLoading = true);
     try {
-      final projects = await _storageService.loadProjects();
+      // Project tugas tampil di Assignments, tidak dobel di sini.
+      final assigned = await const AssignmentSource().projectIds();
+      final projects = [
+        for (final p in await _storageService.loadProjects())
+          if (!assigned.contains(p.id)) p,
+      ];
       var stats = const <String, ProjectDataStats>{};
       try {
         stats = await _storageService.getProjectDataStats();

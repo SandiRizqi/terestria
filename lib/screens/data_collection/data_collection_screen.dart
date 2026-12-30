@@ -53,7 +53,10 @@ import '../../widgets/offline_download_dialog.dart';
 import '../../utils/lat_lng_bounds.dart' as custom_bounds;
 import '../../models/layer_model.dart';
 import '../../services/layer_service.dart';
+import '../../models/assignment.dart';
+import '../../services/assignments/assignment_rules.dart';
 import '../../services/collection_draft_service.dart';
+import '../assignments/widgets/assignment_parts.dart';
 import '../../services/device_health_service.dart';
 import '../../services/geometry_validation.dart';
 import '../../utils/record_title.dart';
@@ -86,7 +89,10 @@ enum CollectionMode { tracking, drawing }
 class DataCollectionScreen extends StatefulWidget {
   final Project project;
 
-  const DataCollectionScreen({Key? key, required this.project})
+  /// Target tugas yang direkam; null = pengumpulan data biasa.
+  final RecordTarget? target;
+
+  const DataCollectionScreen({Key? key, required this.project, this.target})
       : super(key: key);
 
   @override
@@ -169,7 +175,16 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   StreamSubscription<GeoPoint>? _unifiedLocationSubscription;
   bool _isSaving = false;
   late final PdfOverlayController _pdfOverlay;
-  Map<String, dynamic> _formData = {};
+  late Map<String, dynamic> _formData = _blankForm();
+
+  Map<String, dynamic> get _lockedValues => widget.target?.lockedValues ?? const {};
+
+  Map<String, dynamic> _blankForm() => Map<String, dynamic>.of(_lockedValues);
+
+  /// Draft terpisah per target: titik dan isian satu target tidak boleh terbawa ke target lain.
+  String get _draftKey => widget.target == null
+      ? widget.project.id
+      : '${widget.project.id}@${widget.target!.target.id}';
 
   /// Style feature yang sedang diisi (null = default Settings). Bertahan
   /// antar "Save & next" dalam sesi layar ini; ikut draft.
@@ -1974,16 +1989,19 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // Titik sesi tracking dicadangkan terpisah oleh koordinator persistensi;
     // draft cukup menyimpan titik manual + isian form.
     unawaited(_draftService.save(
-      widget.project.id,
+      _draftKey,
       points: _session == null ? List.of(_manualPoints) : const [],
-      formData: _formData,
+      formData: {
+        for (final e in _formData.entries)
+          if (!_lockedValues.containsKey(e.key)) e.key: e.value,
+      },
       style: _featureStyle,
     ));
   }
 
   /// Pulihkan draft yang tertinggal (mis. app dibunuh saat kamera terbuka).
   Future<void> _restoreDraft() async {
-    final draft = await _draftService.load(widget.project.id);
+    final draft = await _draftService.load(_draftKey);
     if (draft == null || !mounted) return;
     final restorePoints = _session == null && draft.points.isNotEmpty;
     setState(() {
@@ -1992,7 +2010,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
           ..clear()
           ..addAll(draft.points);
       }
-      _formData = Map<String, dynamic>.of(draft.formData);
+      _formData = {...draft.formData, ..._lockedValues};
       _featureStyle = draft.style;
     });
     logInfo(
@@ -2018,11 +2036,11 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     if (!mounted) return;
     setState(() {
       if (_session == null) _manualPoints.clear();
-      _formData = {};
+      _formData = _blankForm();
       _featureStyle = null;
     });
     _draftDebounce?.cancel();
-    unawaited(_draftService.clear(widget.project.id));
+    unawaited(_draftService.clear(_draftKey));
     logInfo('Collection draft discarded by user', tag: 'DRAFT');
   }
 
@@ -2339,7 +2357,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       final geoData = GeoData(
         id: _uuid.v4(),
         projectId: widget.project.id,
-        formData: Map<String, dynamic>.of(_formData),
+        formData: {..._formData, ..._lockedValues},
+        targetId: widget.target?.target.id,
         // Salinan: list sesi dilepas setelah simpan (manager.stop).
         points: List.of(_collectedPoints),
         createdAt: DateTime.now(),
@@ -2356,7 +2375,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       _manualPoints.clear();
       _recordSaved = !continueCollecting;
       _draftDebounce?.cancel();
-      await _draftService.clear(widget.project.id);
+      await _draftService.clear(_draftKey);
       HapticFeedback.mediumImpact();
       logInfo(
           'Saved record ${geoData.id} (${geoData.points.length} point(s)) '
@@ -2369,7 +2388,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       if (continueCollecting) {
         // Tutup form, kosongkan isian (nilai pin dimuat ulang saat form
         // dibuka lagi), tetap di peta untuk record berikutnya.
-        _formData = {};
+        _formData = _blankForm();
         Navigator.pop(context);
         await _loadExistingData();
         if (mounted) {
@@ -3141,6 +3160,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                         child: ListView(
                           padding: const EdgeInsets.all(AppTheme.spacingMedium),
                           children: [
+                            if (widget.target != null)
+                              if (farWarning(widget.target!.target, _collectedPoints)
+                                  case final warning?)
+                                _buildWarningLine('$warning You can still save it.'),
                             AccuracySummary(
                               geometryType: widget.project.geometryType,
                               points: _collectedPoints,
@@ -3160,6 +3183,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                               // "Save & next" mengosongkan _formData → default
                               // diterapkan lagi.
                               applyDefaults: true,
+                              lockedValues: _lockedValues,
                               controller: _formController,
                               onSaved: (data) => _formData = data,
                               // Pass watermark info to PhotoFieldWidget
@@ -3207,7 +3231,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                           top: false,
                           child: Row(
                             children: [
-                              Expanded(
+                              // Satu target satu data: berikutnya dipilih dari daftar target.
+                              if (widget.target == null) Expanded(
                                 child: OutlinedButton.icon(
                                   onPressed: localIsSaving
                                       ? null
@@ -3223,7 +3248,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 12),
+                              if (widget.target == null) const SizedBox(width: 12),
                               Expanded(
                                 child: ElevatedButton.icon(
                                   onPressed: localIsSaving
@@ -3377,11 +3402,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                widget.project.geometryType
-                    .toString()
-                    .split('.')
-                    .last
-                    .toUpperCase(),
+                widget.target?.target.code ??
+                    widget.project.geometryType
+                        .toString()
+                        .split('.')
+                        .last
+                        .toUpperCase(),
                 style: TextStyle(
                   color: AppTheme.textPrimary,
                   fontSize: 14,
@@ -3778,6 +3804,17 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                         ],
                       ),
                     ],
+
+                    // Letak target yang sedang direkam.
+                    if (widget.target?.target case final t? when t.hasPosition)
+                      MarkerLayer(rotate: true, markers: [
+                        Marker(
+                          point: LatLng(t.latitude!, t.longitude!),
+                          width: 36,
+                          height: 36,
+                          child: IgnorePointer(child: TargetDot(t, size: 36, selected: true)),
+                        ),
+                      ]),
 
                     // Ring akurasi di sekitar posisi: radius = akurasi (meter),
                     // warna = confidence. Biru = fix bagus (recordable), amber =

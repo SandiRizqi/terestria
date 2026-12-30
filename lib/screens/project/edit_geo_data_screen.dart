@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../models/assignment.dart';
 import '../../models/feature_style.dart';
 import '../../models/geo_data_model.dart';
 import '../../models/layer_model.dart';
 import '../../models/project_model.dart';
+import '../../services/assignments/assignment_source.dart';
 import '../../services/geometry_edit.dart';
 import '../../services/project_rules.dart';
 import '../../services/photo_sync_service.dart';
@@ -31,11 +33,15 @@ class EditGeoDataScreen extends StatefulWidget {
   /// Untuk test; default [StorageService].
   final StorageService? storageService;
 
+  /// Untuk test; default [AssignmentSource.byProject].
+  final Future<Assignment?> Function(String projectId)? loadAssignment;
+
   const EditGeoDataScreen({
     Key? key,
     required this.geoData,
     required this.project,
     this.storageService,
+    this.loadAssignment,
   }) : super(key: key);
 
   @override
@@ -54,6 +60,9 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
   LayerStyle? _style;
   bool _isSaving = false;
 
+  /// ID target tugas yang dikerjakan titik ini: tidak bisa diganti dari form.
+  Map<String, dynamic> _locked = const {};
+
   bool get _geometryChanged =>
       !GeometryEditSession.samePositions(_points, widget.geoData.points);
 
@@ -63,6 +72,15 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
     _formData = Map<String, dynamic>.from(widget.geoData.formData);
     _points = List.of(widget.geoData.points);
     _style = widget.geoData.style;
+    _lockTargetCode();
+  }
+
+  Future<void> _lockTargetCode() async {
+    if (widget.geoData.targetId == null) return;
+    final assignment = await (widget.loadAssignment ??
+        const AssignmentSource().byProject)(widget.project.id);
+    final code = _formData[assignment?.codeField];
+    if (code != null && mounted) setState(() => _locked = {assignment!.codeField: code});
   }
 
   Future<void> _editGeometry() async {
@@ -344,6 +362,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                     DynamicForm(
                       formFields: widget.project.formFields,
                       initialData: _formData,
+                      lockedValues: _locked,
                       controller: _formController,
                       onSaved: (data) => _formData = data,
                       onChanged: () {

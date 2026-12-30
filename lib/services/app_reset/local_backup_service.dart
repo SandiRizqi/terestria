@@ -133,7 +133,8 @@ class LocalBackupService {
         drafts = {};
       }
       if (onlyProjectId != null) {
-        drafts.removeWhere((key, _) => key != onlyProjectId);
+        // Draft target tugas berkunci `idProject@idTarget`.
+        drafts.removeWhere((key, _) => key.split('@').first != onlyProjectId);
       }
       final draftCount = drafts.length;
       final photoSync = PhotoSyncService();

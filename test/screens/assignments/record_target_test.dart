@@ -1,0 +1,248 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geoform_app/models/assignment.dart';
+import 'package:geoform_app/models/form_field_model.dart';
+import 'package:geoform_app/models/geo_data_model.dart';
+import 'package:geoform_app/models/project_model.dart';
+import 'package:geoform_app/screens/assignments/assignment_detail_screen.dart';
+import 'package:geoform_app/screens/data_collection/data_collection_screen.dart';
+import 'package:geoform_app/screens/project/edit_geo_data_screen.dart';
+import 'package:geoform_app/services/assignments/assignment_rules.dart';
+import 'package:geoform_app/services/assignments/assignment_source.dart';
+import 'package:geoform_app/services/assignments/assignment_sync.dart';
+import 'package:geoform_app/services/collection_draft_service.dart';
+import 'package:geoform_app/services/connectivity_service.dart';
+import 'package:geoform_app/services/database_service.dart';
+import 'package:geoform_app/services/pinned_values_service.dart';
+import 'package:geoform_app/widgets/dynamic_form.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../support/assignment_fakes.dart';
+import '../../support/geo_fixtures.dart';
+import '../../support/sqlite_db.dart';
+
+final _now = DateTime.utc(2027, 1, 10, 3);
+
+final _project = Project(
+  id: 'p1',
+  name: 'Cek plot',
+  description: '',
+  geometryType: GeometryType.point,
+  formFields: [
+    FormFieldModel(
+        id: 'a', label: 'Plot ID', type: FieldType.dropdown, options: ['P1', 'P2'], required: true),
+    FormFieldModel(id: 'b', label: 'Catatan', type: FieldType.text),
+  ],
+  createdAt: DateTime(2027),
+  updatedAt: DateTime(2027),
+  isSynced: true,
+);
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('jarak ke target', () {
+    final target = testTarget('P1', latitude: 0, longitude: 100);
+    GeoPoint at(double lat) => GeoPoint(latitude: lat, longitude: 100, timestamp: _now);
+
+    test('peringatan hanya di atas 30 m, memakai titik terdekat', () {
+      expect(farWarning(target, [at(0.0002)]), isNull); // 22 m
+      expect(farWarning(target, [at(0.000764)]), 'You are 85 m from this target.');
+      expect(farWarning(target, [at(0.02)]), 'You are 2.2 km from this target.');
+      expect(farWarning(target, [at(0.02), at(0)]), isNull);
+    });
+
+    test('tanpa titik atau tanpa letak target: tidak ada peringatan', () {
+      expect(farWarning(target, const []), isNull);
+      expect(farWarning(testTarget('P1'), [at(1)]), isNull);
+    });
+  });
+
+  testWidgets('form: ID terkunci, menang atas pin, dan ikut tersimpan', (tester) async {
+    await PinnedValuesService().savePinnedValue('p1', 'Plot ID', 'P2');
+    var saved = <String, dynamic>{};
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: Form(
+                    child: DynamicForm(
+                        formFields: _project.formFields,
+                        projectId: 'p1',
+                        applyDefaults: true,
+                        lockedValues: const {'Plot ID': 'P1'},
+                        onSaved: (d) => saved = Map.of(d)))))));
+    await tester.pumpAndSettle();
+    expect(find.text('P1'), findsOneWidget);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(saved['Plot ID'], 'P1');
+  });
+
+  testWidgets('edit titik tugas: ID tetap terkunci; titik biasa tidak', (tester) async {
+    Future<void> open(GeoData record) async {
+      await tester.pumpWidget(MaterialApp(
+          key: UniqueKey(),
+          home: EditGeoDataScreen(
+              geoData: record, project: _project, loadAssignment: (_) async => testAssignment('a'))));
+      await tester.pumpAndSettle();
+    }
+
+    final record = testRecord('g1', formData: {'Plot ID': 'P1'});
+    await open(record.copyWith(targetId: 'id-P1'));
+    expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+    await open(record);
+    expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
+  });
+
+  group('tombol Record', () {
+    late FakeAssignmentSource source;
+    RecordTarget? recorded;
+
+    void target(AssignmentTarget t, {AssignmentStatus status = AssignmentStatus.active}) =>
+        source.views = [
+          AssignmentView(testAssignment('a', status: status), [t], username: 'budi')
+        ];
+
+    setUp(() {
+      recorded = null;
+      source = FakeAssignmentSource([]);
+    });
+
+    Future<void> tapRecord(WidgetTester tester, {void Function()? beforeRecord}) async {
+      await tester.pumpWidget(MaterialApp(
+          key: UniqueKey(),
+          home: AssignmentDetailScreen(
+              assignmentId: 'a',
+              source: source,
+              refresh: () async => AssignmentRefresh.done,
+              changes: ValueNotifier(0),
+              locations: () => const Stream.empty(),
+              mapBuilder: (_, __) => const SizedBox(),
+              loadProject: (_) async => _project,
+              recordScreen: (_, t) {
+                recorded = t;
+                return const Text('form');
+              },
+              now: () => _now)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Show list'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('P1'));
+      await tester.pumpAndSettle();
+      beforeRecord?.call();
+      await tester.tap(find.text('Record'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('membuka form dengan kode di isian yang ditentukan server', (tester) async {
+      target(testTarget('P1'));
+      await tapRecord(tester);
+      expect(recorded!.target.id, 'id-P1');
+      expect(recorded!.lockedValues, {'Plot ID': 'P1'});
+    });
+
+    testWidgets('ditolak: langsung bisa direkam lagi', (tester) async {
+      target(testTarget('P1', status: TargetStatus.rejected, doneBy: 'budi'));
+      await tapRecord(tester);
+      expect(recorded, isNotNull);
+    });
+
+    testWidgets('sudah direkam rekan: dikonfirmasi dulu', (tester) async {
+      target(testTarget('P1', status: TargetStatus.submitted, doneBy: 'siti'));
+      await tapRecord(tester);
+      expect(find.textContaining('siti already recorded this target'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(recorded, isNull);
+
+      await tapRecord(tester);
+      await tester.tap(find.text('Record again'));
+      await tester.pumpAndSettle();
+      expect(recorded, isNotNull);
+    });
+
+    testWidgets('ditutup saat info target terbuka: tidak bisa direkam', (tester) async {
+      target(testTarget('P1'));
+      await tapRecord(tester,
+          beforeRecord: () => target(testTarget('P1'), status: AssignmentStatus.completed));
+      expect(recorded, isNull);
+      expect(find.text('This assignment is closed.'), findsWidgets);
+    });
+  });
+
+  group('layar pengumpulan data', () {
+    const permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
+    const compass = MethodChannel('hemanthraj/flutter_compass');
+
+    setUp(() {
+      final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      m.setMockMethodCallHandler(compass, (_) async => null);
+      m.setMockMethodCallHandler(
+          permissions,
+          (c) async => c.method == 'requestPermissions'
+              ? {for (final p in c.arguments as List) p: 0}
+              : 0);
+    });
+
+    String draft(String note) => jsonEncode(CollectionDraft(
+            points: [testPoint(0)], formData: {'Catatan': note}, savedAt: _now)
+        .toJson());
+
+    Future<void> settle(WidgetTester tester, [int rounds = 4]) async {
+      for (var i = 0; i < rounds; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump(const Duration(seconds: 1));
+        final cont = find.widgetWithText(TextButton, 'Continue');
+        if (cont.evaluate().isNotEmpty) await tester.tap(cont.last);
+      }
+      await tester.pump();
+    }
+
+    testWidgets('titik tersimpan dengan target dan ID-nya; draft target lain tidak terbawa',
+        (tester) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({
+        'bg_location_rationale_declined': true,
+        'collection_draft_p1': draft('milik project'),
+        'collection_draft_p1@id-P2': draft('milik P2'),
+        'collection_draft_p1@id-P1': draft('milik P1'),
+      });
+      await tester.runAsync(() async {
+        await useTestSqlite();
+        await DatabaseService().saveProject(_project);
+      });
+      await tester.pumpWidget(MaterialApp(
+          home: DataCollectionScreen(
+              project: _project,
+              target: RecordTarget(
+                  testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID'))));
+      await settle(tester, 16);
+      await tester.tap(find.byTooltip('Save data'));
+      await settle(tester);
+
+      expect(find.textContaining('from this target. You can still save it.'), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      expect(find.text('milik P1'), findsOneWidget);
+      expect(find.text('Save & next'), findsNothing);
+
+      await settle(tester, 8); // pemberitahuan draft hilang sendiri, tombol Save bisa ditekan
+      await tester.tap(find.text('Save'));
+      await settle(tester, 12);
+      final records = await tester.runAsync(() => DatabaseService().loadGeoData('p1'));
+      expect(records!.single.targetId, 'id-P1');
+      expect(records.single.formData, {'Plot ID': 'P1', 'Catatan': 'milik P1'});
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.containsKey('collection_draft_p1@id-P1'), isFalse);
+      expect(prefs.containsKey('collection_draft_p1@id-P2'), isTrue);
+
+      await tester.pumpWidget(const SizedBox());
+      ConnectivityService().stopMonitoring();
+      await tester.pump(const Duration(seconds: 20));
+    });
+  });
+}

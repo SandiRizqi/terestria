@@ -46,7 +46,10 @@ import '../../widgets/map/osm_tile_layer.dart';
 import '../../widgets/common/modal_parts.dart';
 
 class NavigationScreen extends StatefulWidget {
-  const NavigationScreen({super.key});
+  const NavigationScreen({super.key, this.destination});
+
+  /// Tujuan yang sudah dipilih di layar lain (target tugas); pilihan rutenya langsung dibuka.
+  final LatLng? destination;
 
   @override
   State<NavigationScreen> createState() => _NavigationScreenState();
@@ -156,6 +159,7 @@ class _NavigationScreenState extends State<NavigationScreen>
     // Overlay PDF disiapkan sekali per ganti basemap (bukan di build).
     _pdfOverlay = PdfOverlayController(onProblem: _showBasemapProblem)
       ..addListener(_onPdfOverlayChanged);
+    _destinationPoint = widget.destination;
     _initCompass(); // Start compass independently — must not wait for GPS
     _init();
   }
@@ -183,6 +187,8 @@ class _NavigationScreenState extends State<NavigationScreen>
     ]);
     await loadRoadLayerState(); // basemap jaringan jalan (setelah osm state siap)
     await _startGps();
+    final destination = widget.destination;
+    if (destination != null && mounted) _showRouteTarget(destination);
   }
 
   /// Keadaan navigasi untuk Camera view yang dibuka di atas layar ini.
@@ -1132,6 +1138,10 @@ class _NavigationScreenState extends State<NavigationScreen>
 
   void _onMapLongPress(TapPosition tap, LatLng point) {
     HapticFeedback.mediumImpact();
+    _showRouteTarget(point);
+  }
+
+  void _showRouteTarget(LatLng point) {
     showModalBottomSheet(
       context: context,
       builder: (_) => _RouteTargetSheet(

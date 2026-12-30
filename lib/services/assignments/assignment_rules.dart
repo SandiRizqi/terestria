@@ -1,5 +1,6 @@
 import '../../models/assignment.dart';
 import '../../models/geo_data_model.dart';
+import '../../widgets/map/tools/measure_math.dart' show haversineMeters;
 
 /// Aturan penugasan di HP. Salinan `assignments/rules.py` di server untuk dipakai offline;
 /// `test/fixtures/assignment_status_cases.json` sama dengan milik server.
@@ -72,6 +73,24 @@ String? recordAgainWarning(AssignmentTarget target, String? username) {
     TargetStatus.approved => 'The record for this target is already approved.',
     TargetStatus.reportedElsewhere => 'This target was already reported on the web.',
   };
+}
+
+/// Jarak meter dari [from] ke target; null bila salah satunya belum punya posisi.
+double? distanceTo(AssignmentTarget t, GeoPoint? from) => from == null || !t.hasPosition
+    ? null
+    : haversineMeters(from.latitude, from.longitude, t.latitude!, t.longitude!);
+
+/// Peringatan bila titik yang direkam jauh dari target; null = cukup dekat. Data tetap bisa
+/// disimpan, dan pemeriksa melihat tanda yang sama.
+String? farWarning(AssignmentTarget target, List<GeoPoint> points) {
+  double? nearest;
+  for (final p in points) {
+    final d = distanceTo(target, p);
+    if (d != null && (nearest == null || d < nearest)) nearest = d;
+  }
+  if (nearest == null || nearest <= farMeters) return null;
+  final far = nearest < 1000 ? '${nearest.round()} m' : '${(nearest / 1000).toStringAsFixed(1)} km';
+  return 'You are $far from this target.';
 }
 
 /// Target dengan status yang memperhitungkan titik di HP ini ([records]). Titik dicocokkan lewat
