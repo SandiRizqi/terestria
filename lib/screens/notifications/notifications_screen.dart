@@ -711,6 +711,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                   const SizedBox(height: 8),
                 ],
+                if (PushDispatcher.assignmentId(notification.data!) != null) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        PushDispatcher.instance.onOpened(notification.data!);
+                      },
+                      icon: const Icon(Icons.assignment_rounded),
+                      label: const Text('Open assignment'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 if (PushDispatcher.groupProjectId(notification.data!) != null) ...[
                   SizedBox(
                     width: double.infinity,

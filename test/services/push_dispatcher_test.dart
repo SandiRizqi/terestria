@@ -293,6 +293,55 @@ void main() {
       });
     });
 
+    group('notifikasi tugas', () {
+      const data = {'type': 'assignment_changed', 'assignment_id': 'a1', 'project_id': 'p1'};
+      var ready = true;
+      late PushDispatcher d;
+
+      setUp(() {
+        ready = true;
+        d = PushDispatcher(
+          refresh: (id) async => RecordRefresh.updated,
+          openRecord: (projectId, id) async => calls.add('open $id'),
+          recordExists: (id) async => true,
+          canNavigate: () => ready,
+          isLoggedIn: () async => true,
+          refreshAssignments: () async => calls.add('tugas'),
+          openAssignment: (id) async => calls.add('buka $id'),
+        );
+      });
+
+      test('foreground: hanya menyegarkan daftar tugas', () async {
+        await d.onForeground(data);
+        expect(calls, ['tugas']);
+      });
+
+      test('di-tap: membuka tugasnya', () async {
+        await d.onOpened(data);
+        expect(calls, ['buka a1']);
+      });
+
+      test('app mati: tugas dibuka sekali setelah layar siap', () async {
+        ready = false;
+        await d.onOpened(data);
+        expect(calls, isEmpty);
+        ready = true;
+        await d.flushPending();
+        await d.flushPending();
+        expect(calls, ['buka a1']);
+      });
+
+      test('titik ditolak: titiknya dibuka dan target tugas ikut disegarkan', () async {
+        await d.onOpened({'type': 'record_rejected', 'project_id': 'p1', 'geodata_id': 'g1'});
+        expect(calls, ['tugas', 'open g1']);
+      });
+
+      test('tanpa id tugas: diabaikan', () async {
+        await d.onOpened({'type': 'assignment_changed'});
+        expect(calls, isEmpty);
+      });
+    });
+
     test('payload notifikasi lokal dibaca kembali', () {
       final data = {'type': 'record_rejected', 'geodata_id': 'g1'};
       expect(PushDispatcher.decodePayload(PushDispatcher.encodePayload(data)), data);

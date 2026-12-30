@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../screens/assignments/assignment_detail_screen.dart';
 import '../screens/fixes/needs_fixing_screen.dart';
 import '../screens/project/project_detail_screen.dart';
 import '../utils/app_logger.dart';
+import 'assignments/assignment_sync.dart';
 import 'auth_service.dart';
 import 'group_requests/group_request_sync.dart';
 import 'storage_service.dart';
@@ -14,6 +16,7 @@ import 'sync_service.dart';
 /// Notifikasi tentang titik (tasks/spec-sync-notify-refresh.md): unduh titiknya saat
 /// notifikasi tiba di foreground atau dibuka, lalu buka titik itu saat di-tap.
 /// Notifikasi keputusan project group: segarkan statusnya, lalu buka project-nya saat di-tap.
+/// Notifikasi tugas: segarkan daftar tugas, lalu buka tugasnya saat di-tap.
 class PushDispatcher {
   PushDispatcher({
     Future<RecordRefresh> Function(String id)? refresh,
@@ -24,12 +27,16 @@ class PushDispatcher {
     Future<bool> Function()? isLoggedIn,
     Future<void> Function()? refreshGroupRequests,
     Future<void> Function(String projectId)? openProject,
+    Future<void> Function()? refreshAssignments,
+    Future<void> Function(String assignmentId)? openAssignment,
   })  : _refresh = refresh ?? SyncService().refreshRecordFromServer,
         _canNavigate = canNavigate,
         _isLoggedIn = isLoggedIn ?? (() async => await AuthService().getUser() != null),
         _refreshGroupRequests = refreshGroupRequests ??
             (() => GroupRequestSync.instance.refreshMine(force: true)),
         _openProject = openProject,
+        _refreshAssignments = refreshAssignments ?? AssignmentSync.instance.refresh,
+        _openAssignment = openAssignment,
         _openRecord = openRecord,
         _openNeedsFixing = openNeedsFixing,
         _recordExists =
@@ -46,6 +53,8 @@ class PushDispatcher {
   final Future<bool> Function(String id) _recordExists;
   final Future<void> Function() _refreshGroupRequests;
   final Future<void> Function(String projectId)? _openProject;
+  final Future<void> Function() _refreshAssignments;
+  final Future<void> Function(String assignmentId)? _openAssignment;
   final bool Function()? _canNavigate;
   final Future<bool> Function() _isLoggedIn;
 
@@ -72,6 +81,13 @@ class PushDispatcher {
     return id is String && id.isNotEmpty ? id : null;
   }
 
+  /// Id tugas dari notifikasi perubahan tugas; null bila jenis lain.
+  static String? assignmentId(Map data) {
+    if (data['type'] != 'assignment_changed') return null;
+    final id = data['assignment_id'];
+    return id is String && id.isNotEmpty ? id : null;
+  }
+
   static String encodePayload(Map<String, dynamic> data) => jsonEncode(data);
 
   /// Payload notifikasi lokal → data; null bila bukan JSON (notifikasi versi lama).
@@ -88,8 +104,11 @@ class PushDispatcher {
   /// Notifikasi tiba saat app terbuka: unduh titiknya (offline → auto-sync berikutnya).
   Future<void> onForeground(Map data) async {
     if (groupProjectId(data) != null) return _refreshGroupRequests();
+    if (assignmentId(data) != null) return _refreshAssignments();
     final id = recordId(data);
     if (id == null) return;
+    // Titik yang ditolak bisa milik tugas: targetnya kembali perlu dikerjakan.
+    unawaited(_refreshAssignments());
     final outcome = await _refresh(id);
     logInfo('Notification for $id: $outcome', tag: 'PUSH');
   }
@@ -105,8 +124,15 @@ class PushDispatcher {
       _pending = Map.of(data);
       return;
     }
+    final assignment = assignmentId(data);
+    if (assignment != null) {
+      if (_navigatorReady) return (_openAssignment ?? _defaultOpenAssignment)(assignment);
+      _pending = Map.of(data);
+      return;
+    }
     final id = recordId(data);
     if (id == null) return;
+    unawaited(_refreshAssignments());
     final projectId = data['project_id']?.toString();
     if (!_navigatorReady) {
       _pending = Map.of(data);
@@ -139,6 +165,8 @@ class PushDispatcher {
     _pending = null;
     final groupProject = groupProjectId(data);
     if (groupProject != null) return (_openProject ?? _defaultOpenProject)(groupProject);
+    final assignment = assignmentId(data);
+    if (assignment != null) return (_openAssignment ?? _defaultOpenAssignment)(assignment);
     final id = recordId(data);
     if (id == null) return;
     final projectId = data['project_id']?.toString();
@@ -172,6 +200,12 @@ class PushDispatcher {
       return;
     }
     await nav.push(MaterialPageRoute(builder: (_) => ProjectDetailScreen(project: project)));
+  }
+
+  /// Layar tugas menyegarkan diri saat dibuka, dan menjelaskan bila tugasnya sudah tidak ada.
+  Future<void> _defaultOpenAssignment(String assignmentId) async {
+    await navigatorKey?.currentState?.push(MaterialPageRoute(
+        builder: (_) => AssignmentDetailScreen(assignmentId: assignmentId)));
   }
 
   Future<void> _defaultOpenNeedsFixing(String? message) async {
