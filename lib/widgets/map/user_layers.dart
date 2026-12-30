@@ -40,10 +40,7 @@ List<Widget> buildUserLayer(LayerModel layer, Map<String, dynamic> geoJson,
     if (outer.length < 3) return;
     polygons.add(Polygon(
         points: [for (final c in outer) _latLng(c as List)],
-        holePointsList: [
-          for (final hole in rings.skip(1).cast<List>())
-            if (hole.length >= 3) [for (final c in hole) _latLng(c as List)],
-        ],
+        holePointsList: polygonHoles(rings),
         color: style.fillColor.withValues(alpha: style.fillOpacity),
         borderColor: style.strokeColor,
         borderStrokeWidth: style.strokeWidth));
@@ -89,5 +86,11 @@ List<Widget> buildUserLayer(LayerModel layer, Map<String, dynamic> geoJson,
     if (labels.isNotEmpty) MarkerLayer(markers: labels),
   ];
 }
+
+/// Lubang polygon GeoJSON (cincin kedua dst.); yang kurang dari 3 titik dilewati.
+List<List<LatLng>> polygonHoles(List rings) => [
+      for (final hole in rings.skip(1).cast<List>())
+        if (hole.length >= 3) [for (final c in hole) _latLng(c as List)],
+    ];
 
 LatLng _latLng(List c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble());

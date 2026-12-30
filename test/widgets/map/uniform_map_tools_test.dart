@@ -9,6 +9,7 @@ import 'package:geoform_app/models/project_model.dart';
 import 'package:geoform_app/screens/assignments/widgets/target_map.dart';
 import 'package:geoform_app/screens/project/geometry_editor_screen.dart';
 import 'package:geoform_app/theme/app_theme.dart';
+import 'package:geoform_app/screens/notifications/notification_map_screen.dart';
 import 'package:geoform_app/widgets/map/layers_sheet.dart';
 import 'package:geoform_app/widgets/map/user_layers.dart';
 
@@ -146,6 +147,16 @@ void main() {
         .polygons;
     expect([for (final p in polygons) p.holePointsList?.length ?? 0], [1, 0, 1]);
     expect(polygons.first.holePointsList!.single.first, const LatLng(0.1, 100.1));
+  });
+
+  test('ekspor KML peta notifikasi menyertakan lubang', () {
+    final kml = kmlPolygon([
+      [[100, 0], [101, 0], [101, 1, 7]],
+      [[100.2, 0.2], [100.3, 0.2], [100.3, 0.3]],
+    ]);
+    expect(kml, contains('<outerBoundaryIs><LinearRing><coordinates>100,0,0 101,0,0 101,1,7<'));
+    expect(kml, contains('<innerBoundaryIs><LinearRing><coordinates>100.2,0.2,0 '));
+    expect('<innerBoundaryIs>'.allMatches(kml), hasLength(1));
   });
 
   testWidgets('peta tugas: saat mengukur, mengetuk target menambah titik ukur', (tester) async {

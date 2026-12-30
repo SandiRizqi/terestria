@@ -22,6 +22,7 @@ import '../../services/routing_service.dart';
 import '../../services/settings_service.dart';
 import '../../mixins/routing_data_manager.dart';
 import '../../mixins/map_tools_host.dart';
+import '../../widgets/map/user_layers.dart' show polygonHoles;
 import '../../widgets/map/map_attribution.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
@@ -44,6 +45,17 @@ import '../../utils/share_origin.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/osm_tile_layer.dart';
 import '../../widgets/common/modal_parts.dart';
+
+/// `<Polygon>` KML dari cincin GeoJSON: yang pertama batas luar, sisanya lubang.
+String kmlPolygon(List rings) {
+  String ring(List points) => '<LinearRing><coordinates>'
+      '${points.map((c) => '${c[0]},${c[1]},${(c as List).length > 2 ? c[2] : 0}').join(' ')}'
+      '</coordinates></LinearRing>';
+  return '<Polygon><outerBoundaryIs>${ring(rings.first as List)}</outerBoundaryIs>'
+      '${[for (final r in rings.skip(1)) '<innerBoundaryIs>${ring(r as List)}</innerBoundaryIs>'].join()}'
+      '</Polygon>';
+}
+
 /// Fullscreen map viewer for notification GeoJSON data.
 /// Supports basemap switching, user GeoJSON layers, click-to-inspect,
 /// notification overlay, and GraphHopper turn-by-turn routing.
@@ -904,7 +916,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           final rings = geom['coordinates'] as List<dynamic>;
           final outer = _coordsToLatLng(rings[0] as List<dynamic>);
           if (outer.length >= 3) {
-            polygons.add(Polygon(points: outer, color: fillColor.withValues(alpha: fillOpacity), borderColor: strokeColor, borderStrokeWidth: strokeWidth));
+            polygons.add(Polygon(points: outer, holePointsList: polygonHoles(rings), color: fillColor.withValues(alpha: fillOpacity), borderColor: strokeColor, borderStrokeWidth: strokeWidth));
             if (label != null) labelMarkers.add(_buildLabelMarker(_centroid(outer), label));
           }
           break;
@@ -913,7 +925,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
             final rings = poly as List<dynamic>;
             final outer = _coordsToLatLng(rings[0] as List<dynamic>);
             if (outer.length >= 3) {
-              polygons.add(Polygon(points: outer, color: fillColor.withValues(alpha: fillOpacity), borderColor: strokeColor, borderStrokeWidth: strokeWidth));
+              polygons.add(Polygon(points: outer, holePointsList: polygonHoles(rings), color: fillColor.withValues(alpha: fillOpacity), borderColor: strokeColor, borderStrokeWidth: strokeWidth));
               if (label != null) labelMarkers.add(_buildLabelMarker(_centroid(outer), label));
             }
           }
@@ -1467,10 +1479,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
             buffer.writeln('</coordinates></LineString>');
             break;
           case 'Polygon':
-            buffer.writeln('<Polygon><outerBoundaryIs><LinearRing><coordinates>');
-            final rings = geom['coordinates'] as List;
-            for (final c in rings[0] as List) buffer.write('${c[0]},${c[1]},${(c as List).length > 2 ? c[2] : 0} ');
-            buffer.writeln('</coordinates></LinearRing></outerBoundaryIs></Polygon>');
+            buffer.writeln(kmlPolygon(geom['coordinates'] as List));
             break;
           case 'MultiPoint':
             buffer.writeln('<MultiGeometry>');
@@ -1490,9 +1499,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
           case 'MultiPolygon':
             buffer.writeln('<MultiGeometry>');
             for (final poly in geom['coordinates'] as List) {
-              buffer.writeln('<Polygon><outerBoundaryIs><LinearRing><coordinates>');
-              for (final c in (poly as List)[0] as List) buffer.write('${c[0]},${c[1]},${(c as List).length > 2 ? c[2] : 0} ');
-              buffer.writeln('</coordinates></LinearRing></outerBoundaryIs></Polygon>');
+              buffer.writeln(kmlPolygon(poly as List));
             }
             buffer.writeln('</MultiGeometry>');
             break;
