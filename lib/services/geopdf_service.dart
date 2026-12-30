@@ -158,6 +158,22 @@ class GeoPdfService {
     }
   }
 
+  static final _geoMarker = RegExp(r'/(?:LGIDict|Measure|GEO|GEOGCS|PROJCS|GCS|Projection)\b');
+  static final _drawingMarker =
+      RegExp(r'/(?:Form|XObject|PatternType|ShadingType|Viewport|VP)\b');
+
+  /// Objek PDF yang memuat posisi [at] adalah objek georeferensi, bukan gambar, pola, atau
+  /// bingkai peta (yang satuannya pt halaman)?
+  static bool _isGeoObject(String content, int at) {
+    final start = at == 0 ? 0 : math.max(0, content.lastIndexOf('endobj', at - 1));
+    var end = content.indexOf('endobj', at);
+    if (end < 0) end = content.length;
+    final stream = content.indexOf('stream', at);
+    if (stream >= 0 && stream < end) end = stream;
+    final object = content.substring(start, end);
+    return _geoMarker.hasMatch(object) && !_drawingMarker.hasMatch(object);
+  }
+
   /// Extract geographic coordinates (neatline bounds) dari GeoPDF.
   ///
   /// Mengembalikan bounds GPTS yang merupakan area neatline/map-frame, bukan
@@ -232,7 +248,8 @@ class GeoPdfService {
 
       // ─── Pattern 2: BBox geografis ────────────────────────────────────────
       // PENTING: /VP BBox adalah koordinat halaman dalam pts (mis. 29..812),
-      // BUKAN koordinat geografis. Filter hanya BBox dengan nilai dalam ±180.
+      // BUKAN koordinat geografis. Gambar dan pola juga punya /BBox berangka kecil, jadi
+      // selain nilainya dalam ±180, objeknya harus objek georeferensi.
       if (bounds == null) {
         final bboxPat = RegExp(
           r'/BBox\s*\[\s*([-.\d]+)\s+([-.\d]+)\s+([-.\d]+)\s+([-.\d]+)\s*\]',
@@ -243,6 +260,7 @@ class GeoPdfService {
             logDebug('⏩ BBox skipped (bukan geo coords): $v', tag: 'PDF');
             continue;
           }
+          if (!_isGeoObject(content, bm.start)) continue;
           bounds = {
             'min_lat': math.min(v[1], v[3]),
             'max_lat': math.max(v[1], v[3]),
