@@ -173,14 +173,21 @@ class _SqliteTileImage extends ImageProvider<_SqliteTileImage> {
       }
 
       // ── 5. Offline / download failed → parent tile fallback ───────────────
+      _forget(key);
       return await _tryParentFallback(z, x, y, decode) ??
           await _createPlaceholder(decode);
     } catch (e) {
       logDebug('❌ Tile error z=$z,x=$x,y=$y: $e', tag: 'TILE');
+      _forget(key);
       return await _tryParentFallback(z, x, y, decode) ??
           await _createPlaceholder(decode);
     }
   }
+
+  /// Gambar pengganti tidak boleh menetap di cache memori: tanpa ini tile yang sekali gagal
+  /// tetap abu-abu sampai app dibuka ulang, walau sinyal sudah kembali.
+  static void _forget(_SqliteTileImage key) =>
+      PaintingBinding.instance.imageCache.evict(key);
 
   // ── Parent tile fallback ──────────────────────────────────────────────────
 

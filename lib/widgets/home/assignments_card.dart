@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../services/assignments/assignment_rules.dart';
 import '../../services/assignments/assignment_source.dart';
 import '../../services/assignments/assignment_store.dart';
 import '../../services/assignments/assignment_sync.dart';
+import '../../services/connectivity_service.dart';
 import '../../theme/app_theme.dart';
 import '../common/template_parts.dart';
 
@@ -15,6 +18,7 @@ class AssignmentsCard extends StatefulWidget {
       this.source = const AssignmentSource(),
       this.refresh,
       this.changes,
+      this.online,
       this.now = DateTime.now});
 
   final VoidCallback onOpen;
@@ -25,6 +29,9 @@ class AssignmentsCard extends StatefulWidget {
 
   /// Untuk test; default [AssignmentStore.changes].
   final ValueNotifier<int>? changes;
+
+  /// Untuk test; default [ConnectivityService.connectivityStream].
+  final Stream<bool>? online;
   final DateTime Function() now;
 
   @override
@@ -34,16 +41,22 @@ class AssignmentsCard extends StatefulWidget {
 class AssignmentsCardState extends State<AssignmentsCard> {
   late final _changes = widget.changes ?? AssignmentStore.instance.changes;
   String? _summary;
+  StreamSubscription<bool>? _onlineSub;
 
   @override
   void initState() {
     super.initState();
     _changes.addListener(_load);
+    // Saat app baru dibuka status koneksi belum diketahui, jadi pengecekan pertama dilewati.
+    _onlineSub = (widget.online ?? ConnectivityService().connectivityStream).listen((online) {
+      if (online) refresh();
+    });
     refresh();
   }
 
   @override
   void dispose() {
+    _onlineSub?.cancel();
     _changes.removeListener(_load);
     super.dispose();
   }

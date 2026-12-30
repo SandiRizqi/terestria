@@ -102,6 +102,28 @@ void main() {
       expect(find.text('2 active · 1 target left · 1 overdue'), findsOneWidget);
     });
 
+    testWidgets('diperiksa lagi begitu HP online', (tester) async {
+      final online = StreamController<bool>();
+      var checks = 0;
+      await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+              body: AssignmentsCard(
+                  onOpen: () {},
+                  source: source,
+                  refresh: () async => checks++,
+                  changes: ValueNotifier(0),
+                  online: online.stream))));
+      await tester.pumpAndSettle();
+      expect(checks, 1);
+      online.add(false);
+      await tester.pumpAndSettle();
+      expect(checks, 1);
+      online.add(true);
+      await tester.pumpAndSettle();
+      expect(checks, 2);
+      await online.close();
+    });
+
     testWidgets('server belum mendukung: kartu tidak tampil', (tester) async {
       source.fetched = null;
       await pump(tester);
