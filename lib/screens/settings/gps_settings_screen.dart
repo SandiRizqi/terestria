@@ -113,6 +113,17 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
               ),
               _divider(),
               _sliderTile(
+                title: 'Averaging time per point',
+                subtitle: 'Point projects only. Hold still this long and positions that jump are '
+                    'left out. 0 = off.',
+                value: _s.phoneAverageSeconds.toDouble(),
+                min: 0,
+                max: GpsSettings.phoneAverageMax.toDouble(),
+                unit: 's',
+                onChanged: (v) => _save(_s.copyWith(phoneAverageSeconds: v.round())),
+              ),
+              _divider(),
+              _sliderTile(
                 title: 'Smoothing (Kalman Q)',
                 subtitle: 'Lower = smoother track, higher = more responsive',
                 value: _s.kalmanQMetersPerSecond,

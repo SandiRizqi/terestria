@@ -162,7 +162,7 @@ class RawGnssReprocessor {
     for (final record in await _loadRecords(from, to)) {
       for (final (i, p) in record.points.indexed) {
         final n = p.samples;
-        if (n == null) continue;
+        if (n == null || p.fixQuality == null) continue; // null = rata-rata GPS HP biasa
         final end = p.timestamp.add(const Duration(seconds: 1));
         final start = p.timestamp
             .subtract(Duration(seconds: math.max(n, averageSeconds)));

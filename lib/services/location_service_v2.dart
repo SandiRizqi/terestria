@@ -12,6 +12,7 @@ import 'background/notification_service.dart';
 import 'background/permission_service.dart';
 import 'background/background_tracking_service.dart';
 import 'background/phone_gps_service.dart';
+import 'gps/phone_average.dart';
 import 'gps/emlid_parsers.dart';
 import 'gps/phone_rtk_controller.dart';
 import 'gps_logger_service.dart';
@@ -381,6 +382,11 @@ Future<bool> initialize({bool requestBackground = true}) async {
   // ============================================================================
   
   /// Get current location (single shot)
+  /// Fix GPS HP untuk satu titik, dikumpulkan selama [window] atau sampai [stop].
+  Future<List<GeoPoint>> collectPhonePositions(
+          {required Duration window, required Future<void> stop}) =>
+      collectPhoneFixes(read: _phoneGps.freshFix, window: window, stop: stop);
+
   Future<GeoPoint?> getCurrentLocation() async {
     // Emlid live: kembalikan titik Emlid terakhir yang lolos filter — BUKAN
     // prefs `last_lat` (yang hanya ditulis isolate phone GPS, sumber salah).

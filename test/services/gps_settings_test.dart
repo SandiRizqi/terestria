@@ -87,6 +87,13 @@ void main() {
           greaterThanOrEqualTo(GpsSettings.outlierKMin));
     });
 
+    test('rata-rata GPS HP: bawaan 10 dtk, 0 mematikan, nilai liar dijepit', () {
+      int of(Map<String, dynamic> json) => GpsSettings.fromJson(json).phoneAverageSeconds;
+      expect(of({}), 10);
+      expect(of(GpsSettings.defaults().copyWith(phoneAverageSeconds: 0).toJson()), 0);
+      expect(of({'phoneAverageSeconds': 999}), 60);
+    });
+
     test('setelan mengalir ke pipeline: maxAccuracy kustom menyaring record', () {
       final s = GpsSettings.defaults().copyWith(maxAccuracyMeters: 15);
       final p = GpsFilterPipeline(s.toFilterConfig());

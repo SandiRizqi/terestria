@@ -116,6 +116,19 @@ class PhoneGpsService {
     }
   }
 
+  /// Satu fix baru dari GPS, tanpa posisi terakhir sebagai pengganti; null bila tidak didapat.
+  /// Permintaannya terpisah dari stream tracking, yang diam selama HP tidak bergerak.
+  Future<GeoPoint?> freshFix() async {
+    try {
+      return _toGeoPoint(await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.best, timeLimit: Duration(seconds: 10))));
+    } catch (e) {
+      logDebug('PhoneGpsService: no fresh fix ($e)');
+      return null;
+    }
+  }
+
   /// Konversi [Position] geolocator → [GeoPoint] dengan pembulatan koordinat.
   GeoPoint _toGeoPoint(Position position) {
     final speedMs = position.speed;

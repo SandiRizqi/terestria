@@ -7,6 +7,7 @@ import 'package:geoform_app/models/assignment.dart';
 import 'package:geoform_app/models/form_field_model.dart';
 import 'package:geoform_app/models/geo_data_model.dart';
 import 'package:geoform_app/models/project_model.dart';
+import 'package:geoform_app/models/settings/gps_settings.dart';
 import 'package:geoform_app/screens/assignments/assignment_detail_screen.dart';
 import 'package:geoform_app/screens/data_collection/data_collection_screen.dart';
 import 'package:geoform_app/screens/project/edit_geo_data_screen.dart';
@@ -16,6 +17,7 @@ import 'package:geoform_app/services/assignments/assignment_sync.dart';
 import 'package:geoform_app/services/collection_draft_service.dart';
 import 'package:geoform_app/services/connectivity_service.dart';
 import 'package:geoform_app/services/database_service.dart';
+import 'package:geoform_app/services/gps_settings_service.dart';
 import 'package:geoform_app/services/pinned_values_service.dart';
 import 'package:geoform_app/services/sync_service.dart';
 import 'package:geoform_app/widgets/dynamic_form.dart';
@@ -265,7 +267,12 @@ void main() {
       });
 
       Future<void> openAt(WidgetTester tester, double latitude,
-          {int maxDistance = 30, Map<String, Object> prefs = const {}}) async {
+          {int maxDistance = 30,
+          Map<String, Object> prefs = const {},
+          bool withTarget = true,
+          double speed = 0,
+          Duration age = Duration.zero}) async {
+        var asked = 0;
         SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true, ...prefs});
         messenger.setMockMethodCallHandler(
             permissions,
@@ -281,7 +288,12 @@ void main() {
                       'latitude': latitude,
                       'longitude': 106.81,
                       'accuracy': 5.0,
-                      'timestamp': DateTime.now().millisecondsSinceEpoch,
+                      'speed': speed,
+                      // Fix pertama bisa sudah lama; setiap permintaan berikutnya fix baru.
+                      'timestamp': DateTime.now()
+                              .subtract(asked == 0 ? age : Duration.zero)
+                              .millisecondsSinceEpoch +
+                          asked++,
                     },
                 });
         await tester.runAsync(() async {
@@ -291,10 +303,19 @@ void main() {
         await tester.pumpWidget(MaterialApp(
             home: DataCollectionScreen(
                 project: _project,
-                target: RecordTarget(
-                    testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID',
-                    maxDistance: maxDistance))));
+                target: !withTarget
+                    ? null
+                    : RecordTarget(
+                        testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID',
+                        maxDistance: maxDistance))));
         await settle(tester, 16);
+      }
+
+      /// Sampai pemberitahuan berikutnya tampil (yang ini hanya 1 detik).
+      Future<void> flash(WidgetTester tester) async {
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
       }
 
       Future<void> close(WidgetTester tester) async {
@@ -336,6 +357,49 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.containsKey('collection_draft_p1@id-P1'), isFalse);
         expect(prefs.containsKey('collection_draft_p1@id-P2'), isTrue);
+        await close(tester);
+      });
+
+      testWidgets('tanpa target: titik dirata-rata; Use now memakai yang sudah ada',
+          (tester) async {
+        await openAt(tester, -6.6, withTarget: false);
+        await tester.tap(find.text('Add point'));
+        await tester.pump();
+        expect(find.textContaining('Averaging GPS for 10 s'), findsOneWidget);
+        await settle(tester, 3);
+        await tester.tap(find.text('Use now'));
+        await flash(tester);
+        expect(find.textContaining(RegExp(r'added from GPS \(average of [2-5] fixes, ±5\.0 m\)')),
+            findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('tanpa target: HP lama diam tetap mengukur ulang, bukan titik manual',
+          (tester) async {
+        await openAt(tester, -6.6, withTarget: false, age: const Duration(minutes: 2));
+        await tester.tap(find.text('Add point'));
+        await settle(tester, 11);
+        expect(find.textContaining('added from GPS (average of'), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('tanpa target: sambil berjalan titik tidak ditambahkan', (tester) async {
+        await openAt(tester, -6.6, withTarget: false, speed: 1.4); // m/s
+        await tester.tap(find.text('Add point'));
+        await settle(tester, 11);
+        expect(find.textContaining('The phone was moving'), findsOneWidget);
+        expect(find.textContaining('added from GPS'), findsNothing);
+        await close(tester);
+      });
+
+      testWidgets('tanpa target: rata-rata dimatikan di setelan', (tester) async {
+        await openAt(tester, -6.6, withTarget: false);
+        await GpsSettingsService().update(
+            GpsSettingsService().settings.copyWith(phoneAverageSeconds: 0));
+        addTearDown(() => GpsSettingsService().update(GpsSettings.defaults()));
+        await tester.tap(find.text('Add point'));
+        await flash(tester);
+        expect(find.textContaining('added from GPS (±5.0 m)'), findsOneWidget);
         await close(tester);
       });
 

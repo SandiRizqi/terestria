@@ -31,6 +31,7 @@ class GpsSettings {
   static const int phoneRtkMinSatsDefault = 5;
   static const int phoneRtkAverageMin = 5, phoneRtkAverageMax = 120;
   static const int phoneRtkAverageDefault = 30;
+  static const int phoneAverageMax = 60, phoneAverageDefault = 10;
 
   // ─── Field ───────────────────────────────────────────────────────────────
   final double maxAccuracyMeters;
@@ -61,6 +62,9 @@ class GpsSettings {
   /// Phone RTK: lama rata-rata satu titik (detik).
   final int phoneRtkAverageSeconds;
 
+  /// GPS HP biasa: lama rata-rata satu titik di project point (detik); 0 = mati.
+  final int phoneAverageSeconds;
+
   /// Phone RTK: rekam data mentah + koreksi untuk diolah ulang.
   final bool phoneRtkRecord;
 
@@ -86,6 +90,7 @@ class GpsSettings {
     this.recordRawPositions = LocationConfig.recordRawPositions,
     this.phoneRtkMinSatellites = phoneRtkMinSatsDefault,
     this.phoneRtkAverageSeconds = phoneRtkAverageDefault,
+    this.phoneAverageSeconds = phoneAverageDefault,
     this.phoneRtkRecord = true,
   });
 
@@ -135,6 +140,7 @@ class GpsSettings {
     bool? recordRawPositions,
     int? phoneRtkMinSatellites,
     int? phoneRtkAverageSeconds,
+    int? phoneAverageSeconds,
     bool? phoneRtkRecord,
   }) =>
       GpsSettings(
@@ -173,6 +179,7 @@ class GpsSettings {
             phoneRtkMinSatellites ?? this.phoneRtkMinSatellites,
         phoneRtkAverageSeconds:
             phoneRtkAverageSeconds ?? this.phoneRtkAverageSeconds,
+        phoneAverageSeconds: phoneAverageSeconds ?? this.phoneAverageSeconds,
         phoneRtkRecord: phoneRtkRecord ?? this.phoneRtkRecord,
       );
 
@@ -198,6 +205,7 @@ class GpsSettings {
         'recordRawPositions': recordRawPositions,
         'phoneRtkMinSatellites': phoneRtkMinSatellites,
         'phoneRtkAverageSeconds': phoneRtkAverageSeconds,
+        'phoneAverageSeconds': phoneAverageSeconds,
         'phoneRtkRecord': phoneRtkRecord,
       };
 
@@ -268,6 +276,8 @@ class GpsSettings {
       phoneRtkAverageSeconds: _clampI(
           integer('phoneRtkAverageSeconds', d.phoneRtkAverageSeconds),
           phoneRtkAverageMin, phoneRtkAverageMax),
+      phoneAverageSeconds: _clampI(
+          integer('phoneAverageSeconds', d.phoneAverageSeconds), 0, phoneAverageMax),
       phoneRtkRecord: (j['phoneRtkRecord'] as bool?) ?? d.phoneRtkRecord,
     );
   }

@@ -30,6 +30,7 @@ import '../../models/basemap_model.dart';
 import '../../utils/map_center.dart';
 import '../../models/form_field_model.dart';
 import '../../services/location_service_v2.dart';
+import '../../services/gps/phone_average.dart';
 import '../../services/gps/phone_rtk_controller.dart' show PhoneRtkState;
 import '../../services/storage_service.dart';
 import '../../services/tracking/tracking_engine.dart';
@@ -1244,6 +1245,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       _draftDebounce!.cancel();
       _persistDraftNow();
     }
+    if (_stopAveraging case final stop? when !stop.isCompleted) stop.complete();
     _locationNotifier.dispose();
     _bearingNotifier.dispose();
     _centerNotifier.dispose();
@@ -1980,6 +1982,27 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   bool _averaging = false;
 
+  Completer<void>? _stopAveraging;
+
+  Future<({GeoPoint? point, bool moved})> _averagePhoneGps(Duration window) async {
+    final stop = _stopAveraging = Completer<void>();
+    void finish() {
+      if (!stop.isCompleted) stop.complete();
+    }
+
+    setState(() => _averaging = true);
+    showInfoFeedback(context, 'Averaging GPS for ${window.inSeconds} s. Hold still…',
+        duration: window, action: SnackBarAction(label: 'Use now', onPressed: finish));
+    try {
+      final fixes =
+          await _locationService.collectPhonePositions(window: window, stop: stop.future);
+      return (point: averagePhoneFixes(fixes), moved: movedWhileAveraging(fixes));
+    } finally {
+      _averaging = false;
+      if (mounted) setState(() {});
+    }
+  }
+
   void _addCurrentPoint() async {
     if (_averaging) return;
     // Untuk point geometry, hanya bisa add 1 point
@@ -2035,6 +2058,34 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         now: DateTime.now(),
       );
     }
+    // GPS HP biasa: titik project point dirata-rata selama HP diam.
+    // Stream-nya berhenti selama HP tidak bergerak, jadi posisi terakhir yang sudah lama juga
+    // diukur ulang di sini.
+    final seconds = GpsSettingsService().settings.phoneAverageSeconds;
+    final last = _currentLocation;
+    final stale = _followMe && last != null && freshFix(last, DateTime.now()) == null;
+    if ((capture is GpsPointCapture || stale) &&
+        widget.project.geometryType == GeometryType.point &&
+        _locationService.currentProvider == LocationProvider.phone &&
+        seconds > 0) {
+      final averaged = await _averagePhoneGps(Duration(seconds: seconds));
+      if (!mounted) return;
+      if (averaged.moved) {
+        HapticFeedback.heavyImpact();
+        showInfoFeedback(
+            context, 'The phone was moving. Stand still at the point, then tap Add point again.',
+            warning: true, duration: const Duration(seconds: 4));
+        return;
+      }
+      // Tanpa fix baru: posisi terakhir, seperti tanpa rata-rata.
+      capture = decidePointCapture(
+        followGps: true,
+        fix: averaged.point ?? _currentLocation,
+        geometryType: widget.project.geometryType,
+        minAccuracy: widget.project.minAccuracy,
+        now: DateTime.now(),
+      );
+    }
     switch (capture) {
       case RejectedPointCapture(:final message):
         HapticFeedback.heavyImpact();
@@ -2058,7 +2109,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         showInfoFeedback(
             context,
             'Point ${_collectedPoints.length} added from GPS '
-            '(±${point.accuracy?.toStringAsFixed(1) ?? '?'} m)',
+            '(${point.samples == null ? '' : 'average of ${point.samples} fixes, '}'
+            '±${point.accuracy?.toStringAsFixed(1) ?? '?'} m)',
             duration: const Duration(seconds: 1));
       case ManualPointCapture():
         final center = crosshairCenter(_mapController, _centerNotifier.value);
