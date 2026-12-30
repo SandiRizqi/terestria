@@ -1,0 +1,159 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geoform_app/models/layer_model.dart';
+import 'package:geoform_app/models/project_model.dart';
+import 'package:geoform_app/screens/assignments/widgets/target_map.dart';
+import 'package:geoform_app/screens/project/geometry_editor_screen.dart';
+import 'package:geoform_app/theme/app_theme.dart';
+import 'package:geoform_app/widgets/map/layers_sheet.dart';
+import 'package:geoform_app/widgets/map/user_layers.dart';
+
+import '../../support/assignment_fakes.dart';
+import '../../support/geo_fixtures.dart';
+
+LayerModel _layer(String id, {bool active = false, String? label}) => LayerModel.fromJson({
+      'id': id,
+      'name': 'Layer $id',
+      'filePath': '$id.geojson',
+      'geometryType': 'Polygon',
+      'isActive': active,
+      'labelField': label,
+      'style': const LayerStyle(
+              fillColor: Colors.green,
+              fillOpacity: 0.3,
+              strokeColor: Colors.black,
+              strokeWidth: 2,
+              pointSize: 6)
+          .toJson(),
+      'createdAt': '2027-01-01T00:00:00Z',
+      'updatedAt': '2027-01-01T00:00:00Z',
+    });
+
+/// Alat peta sama di semua layar berpeta.
+void main() {
+  // Peta kecil di dalam Camera view hanya penunjuk arah, tanpa alat.
+  const withoutTools = ['camera_inset_map.dart'];
+  const tools = {
+    'Measure': r'buildMapToolsPanel\(\)',
+    'North': r'CompassButton\(',
+    'Compass': r'CompassMapButton\(',
+    'Layers': r'LayersMapButton\(|buildLayersButton\(\)',
+    'Basemap': r'BasemapMapButton\(',
+    'My location': r'MyLocationMapButton\(',
+  };
+
+  test('setiap peta punya alat yang sama dengan urutan yang sama', () {
+    var maps = 0;
+    for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
+      final name = f.uri.pathSegments.last;
+      final source = f.path.endsWith('.dart') ? f.readAsStringSync() : '';
+      if (!source.contains('FlutterMap(\n') && !source.contains('FlutterMap(\r\n')) continue;
+      if (withoutTools.contains(name)) continue;
+      maps++;
+      final column = source.substring(source.indexOf(RegExp(r'\bMapControlsColumn\(')));
+      final at = [for (final t in tools.values) column.indexOf(RegExp(t))];
+      expect(at.every((i) => i >= 0), isTrue, reason: '$name: ${tools.keys} $at');
+      expect(at, [...at]..sort(), reason: '$name: urutan alat berbeda');
+    }
+    expect(maps, 5);
+  });
+
+  testWidgets('panel Layers: nyalakan layer, lalu tambah layer dari peta', (tester) async {
+    final toggled = <String, bool>{};
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: LayersSheet(
+            layers: [_layer('A')],
+            onToggle: (l, active) async => toggled[l.id] = active,
+            onAdd: () async => [_layer('A', active: true), _layer('B')])));
+    expect(find.text('0 of 1 active'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(toggled, {'A': true});
+    expect(find.text('1 of 1 active'), findsOneWidget);
+    await tester.tap(find.text('Add layer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Layer B'), findsOneWidget);
+  });
+
+  test('layer user: satu fitur rusak dilewati, label ikut digambar', () {
+    final layers = buildUserLayer(
+        _layer('A', label: 'nama'),
+        {
+          'features': [
+            {
+              'properties': {'nama': 'Blok 1'},
+              'geometry': {
+                'type': 'Polygon',
+                'coordinates': [
+                  [[100.0, 0.0], [100.1, 0.0], [100.1, 0.1]]
+                ]
+              }
+            },
+            {
+              'properties': {'nama': 'rusak'},
+              'geometry': {'type': 'Point', 'coordinates': ['x']}
+            },
+          ]
+        },
+        textScaler: TextScaler.noScaling);
+    expect(layers.whereType<PolygonLayer>().single.polygons, hasLength(1));
+    expect(layers.whereType<MarkerLayer>().single.markers, hasLength(1));
+  });
+
+  testWidgets('peta tugas: saat mengukur, mengetuk target menambah titik ukur', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: Scaffold(
+            body: TargetMap(
+                targets: [testTarget('P1', latitude: 0, longitude: 100)],
+                location: null,
+                onTap: (t) => opened.add(t.code),
+                loadBasemap: () async => null))));
+    await tester.pump(const Duration(milliseconds: 300));
+    final target = find.bySemanticsLabel(RegExp('^P1, '));
+    await tester.tap(target);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(opened, ['P1']);
+
+    await tester.tap(find.byTooltip('Measure'));
+    await tester.pump();
+    await tester.tap(find.text('Coordinate'));
+    await tester.pump();
+    await tester.tap(target);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(opened, ['P1']);
+    expect(find.text('0.000000, 100.000000'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('My location'));
+    await tester.pump();
+    expect(find.text('Waiting for your location.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  for (final size in const [Size(360, 640), Size(740, 360)]) {
+    testWidgets('editor geometri: alat muat dan bisa ditekan di $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: GeometryEditorScreen(
+              type: GeometryType.line,
+              points: [testPoint(0), testPoint(1)],
+              showBasemap: false)));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      for (final tip in ['Measure', 'Compass', 'Layers', 'Basemap', 'My location']) {
+        expect(find.byTooltip(tip).hitTestable(), findsOneWidget, reason: tip);
+      }
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 2));
+    });
+  }
+}

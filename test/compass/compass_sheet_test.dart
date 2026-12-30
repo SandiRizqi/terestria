@@ -49,9 +49,10 @@ void main() {
       'lib/screens/navigation/navigation_screen.dart',
     ]) {
       final src = File(path).readAsStringSync();
-      expect(src.contains("tooltip: 'Compass'"), isTrue, reason: path);
-      expect(RegExp(r'showCompassSheet\(\s*context').hasMatch(src), isTrue, reason: path);
+      expect(src.contains('CompassMapButton('), isTrue, reason: path);
     }
+    expect(File('lib/widgets/map/map_buttons.dart').readAsStringSync(),
+        contains('showCompassSheet(context)'));
   });
 
   // tasks/spec-locimap-port.md P1 K4/K5: dari layar collect, record di peta bisa jadi tujuan dan

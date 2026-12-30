@@ -9,6 +9,21 @@ import '../../widgets/common/modal_parts.dart';
 /// Bottom sheet untuk memilih basemap aktif (gaya template: kartu, yang aktif
 /// bergaris hijau + "Active"). Dipakai layar koleksi data, navigasi, dan
 /// peta notifikasi.
+/// Pilih basemap dari peta mana pun; pilihannya berlaku di semua peta.
+Future<void> showBasemapSelector(BuildContext context,
+        {required Basemap? current, required ValueChanged<Basemap> onChanged}) =>
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => BasemapSelectorSheet(
+        currentBasemap: current,
+        onBasemapSelected: (basemap) async {
+          await BasemapService().setSelectedBasemap(basemap.id);
+          onChanged(basemap);
+        },
+      ),
+    );
+
 class BasemapSelectorSheet extends StatefulWidget {
   final Basemap? currentBasemap;
   final ValueChanged<Basemap> onBasemapSelected;

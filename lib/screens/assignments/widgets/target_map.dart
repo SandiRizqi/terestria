@@ -5,18 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../mixins/map_tools_host.dart';
+import '../../../mixins/user_layers_host.dart';
 import '../../../models/assignment.dart';
 import '../../../models/basemap_model.dart';
 import '../../../models/geo_data_model.dart';
 import '../../../services/basemap/pdf_overlay_controller.dart';
 import '../../../services/basemap_service.dart';
-import '../../../theme/app_theme.dart';
 import '../../../utils/map_center.dart';
 import '../../../widgets/map/basemap_layers.dart';
+import '../../../utils/ui_feedback.dart';
+import '../../../widgets/map/compass_button.dart';
 import '../../../widgets/map/map_attribution.dart';
+import '../../../widgets/map/map_buttons.dart';
 import '../../../widgets/map/map_controls_column.dart';
 import '../../../widgets/map/map_tool_button.dart';
 import '../../../widgets/map/osm_tile_layer.dart';
+import '../../basemap/basemap_selector_sheet.dart';
 import '../../data_collection/widgets/user_location_marker.dart';
 import 'assignment_parts.dart';
 
@@ -40,7 +45,8 @@ class TargetMap extends StatefulWidget {
   State<TargetMap> createState() => _TargetMapState();
 }
 
-class _TargetMapState extends State<TargetMap> {
+class _TargetMapState extends State<TargetMap>
+    with MapToolsHost<TargetMap>, UserLayersHost<TargetMap> {
   /// Di atas jumlah ini, target digambar sebagai bulatan tanpa ikon sampai peta diperbesar.
   static const _maxIcons = 200;
 
@@ -50,16 +56,22 @@ class _TargetMapState extends State<TargetMap> {
   double _zoom = overviewZoom;
   LatLngBounds? _visible;
   Timer? _settle;
+  bool _following = false;
+
+  @override
+  MapController get mapToolsMapController => _controller;
 
   @override
   void initState() {
     super.initState();
     _loadBasemap();
+    if (widget.loadBasemap == null) loadUserLayers();
   }
 
   @override
   void didUpdateWidget(TargetMap old) {
     super.didUpdateWidget(old);
+    if (_following && widget.location != old.location) _centerOnMe();
     // Target baru terunduh atau baru ditemukan pencarian: tunjukkan letaknya.
     if (!old.targets.any((t) => t.hasPosition) && _points.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -89,13 +101,34 @@ class _TargetMapState extends State<TargetMap> {
     if (basemap != null) _overlay.show(basemap);
   }
 
+  void _centerOnMe() {
+    final at = widget.location;
+    final camera = cameraOrNull(_controller);
+    if (at == null || camera == null) return;
+    _controller.move(LatLng(at.latitude, at.longitude), math.max(camera.zoom, locationZoom));
+  }
+
+  void _toggleFollow() {
+    if (!_following && widget.location == null) {
+      showInfoFeedback(context, 'Waiting for your location.', warning: true);
+      return;
+    }
+    setState(() => _following = !_following);
+    if (_following) _centerOnMe();
+  }
+
+  /// Mengetuk target saat mengukur menambah titik ukur di target itu.
+  void _open(AssignmentTarget t) {
+    if (!handleMapToolsTap(_point(t))) widget.onTap(t);
+  }
+
   static LatLng _point(AssignmentTarget t) => LatLng(t.latitude!, t.longitude!);
 
   List<LatLng> get _points =>
       [for (final t in widget.targets) if (t.hasPosition) _point(t)];
 
   static CameraFit _fit(List<LatLng> points) => CameraFit.coordinates(
-      coordinates: points, padding: const EdgeInsets.fromLTRB(40, 40, 72, 48), maxZoom: 17);
+      coordinates: points, padding: const EdgeInsets.fromLTRB(40, 40, 88, 48), maxZoom: 17);
 
   /// Menunggu peta berhenti, supaya menggeser peta tetap ringan.
   void _moved(MapCamera camera) {
@@ -141,7 +174,7 @@ class _TargetMapState extends State<TargetMap> {
               label: '${t.code}, ${targetLook(t).label}',
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => widget.onTap(t),
+                onTap: () => _open(t),
                 child: Center(child: TargetDot(t)),
               ),
             ),
@@ -176,6 +209,7 @@ class _TargetMapState extends State<TargetMap> {
 
   /// Ketukan pada bulatan kecil: target terdekat dalam jangkauan jari.
   void _tapped(LatLng at) {
+    if (handleMapToolsTap(at)) return;
     final camera = _controller.camera;
     final finger = camera.latLngToScreenPoint(at);
     AssignmentTarget? nearest;
@@ -199,7 +233,7 @@ class _TargetMapState extends State<TargetMap> {
         ? null
         : LatLng(widget.location!.latitude, widget.location!.longitude);
     final basemap = _basemap;
-    return Stack(
+    return LayoutBuilder(builder: (context, box) => Stack(
       children: [
         FlutterMap(
           mapController: _controller,
@@ -208,7 +242,10 @@ class _TargetMapState extends State<TargetMap> {
             initialZoom: here == null ? overviewZoom : locationZoom,
             initialCameraFit: points.isEmpty ? null : _fit(points),
             onMapReady: () => _moved(_controller.camera),
-            onPositionChanged: (camera, _) => _moved(camera),
+            onPositionChanged: (camera, byUser) {
+              if (byUser && _following) setState(() => _following = false);
+              _moved(camera);
+            },
             onTap: (_, at) => _tapped(at),
           ),
           children: [
@@ -216,7 +253,9 @@ class _TargetMapState extends State<TargetMap> {
               osmTileLayer()
             else
               ...buildBasemapLayers(basemap, overlay: _overlay.spec, fallback: osmTileLayer),
+            ...userLayerWidgets,
             ..._targetLayers(),
+            ...buildMapToolsLayers(),
             if (here != null)
               MarkerLayer(markers: [
                 Marker(
@@ -228,21 +267,28 @@ class _TargetMapState extends State<TargetMap> {
           ],
         ),
         MapAttribution(basemap: basemap),
-        MapControlsColumn(topInset: 260, children: [
-          if (points.isNotEmpty)
-            MapToolButton(
-                icon: Icons.zoom_out_map_rounded,
-                tooltip: 'Show all targets',
-                onPressed: () => _controller.fitCamera(_fit(points))),
-          MapToolButton(
-              icon: Icons.my_location_rounded,
-              tooltip: 'My location',
-              iconColor: here == null ? AppTheme.borderColor : null,
-              onPressed: here == null
-                  ? null
-                  : () => _controller.move(here, math.max(_controller.camera.zoom, locationZoom))),
-        ]),
+        MapControlsColumn(
+            // Kolom tombol mengukur tinggi layar; peta ini hanya sebagian darinya.
+            topInset: MediaQuery.sizeOf(context).height - box.maxHeight + 16,
+            children: [
+              buildMapToolsPanel(),
+              CompassButton(mapController: _controller, size: 44),
+              const CompassMapButton(),
+              buildLayersButton(),
+              BasemapMapButton(
+                  onPressed: () => showBasemapSelector(context,
+                      current: basemap, onChanged: (_) => _loadBasemap())),
+              if (points.isNotEmpty)
+                MapToolButton(
+                    icon: Icons.zoom_out_map_rounded,
+                    tooltip: 'Show all targets',
+                    onPressed: () {
+                      setState(() => _following = false);
+                      _controller.fitCamera(_fit(points));
+                    }),
+              MyLocationMapButton(following: _following, onPressed: _toggleFollow),
+            ]),
       ],
-    );
+    ));
   }
 }

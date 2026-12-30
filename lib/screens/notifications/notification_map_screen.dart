@@ -27,10 +27,12 @@ import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
 import '../../widgets/map/road_network_layer.dart';
 import '../../widgets/map/basemap_layers.dart';
+import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/layer_label_marker.dart';
+import '../../widgets/map/layers_sheet.dart';
+import '../../widgets/map/map_buttons.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../theme/app_theme.dart';
-import '../../theme/raised_surface.dart';
 import '../basemap/basemap_selector_sheet.dart';
 import '../data_collection/widgets/user_location_marker.dart';
 import '../navigation/widgets/instruction_bar.dart';
@@ -88,7 +90,6 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
   DateTime? _lastCompassUpdate;
 
   // ─── Map state ─────────────────────────────────────────────────────────────
-  double _currentBearing     = 0; // map rotation (compass widget + listener)
   LatLng _centerCoordinates  = indonesiaOverview;
 
   /// Kamera sudah dipusatkan ke geometri notifikasi atau rute: posisi user tidak menimpanya.
@@ -1032,17 +1033,13 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
   // Panels
   // ═══════════════════════════════════════════════════════════
 
-  void _showLayersPanel() {
-    showModalBottomSheet(
-      context:            context,
-      backgroundColor:    Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _LayersPanelSheet(
-        layers:   _layers,
-        onToggle: (layer, active) => _toggleLayerActive(layer, active),
-      ),
-    );
-  }
+  void _showLayersPanel() => showLayersSheet(context,
+      layers: _layers,
+      onToggle: _toggleLayerActive,
+      reload: () async {
+        await _loadActiveLayers();
+        return _layers;
+      });
 
   void _showBasemapSelector() {
     showModalBottomSheet(
@@ -1722,10 +1719,6 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                     _centerCoordinates.longitude != c.longitude) {
                   setState(() => _centerCoordinates = c);
                 }
-                if (hasGesture) {
-                  final bearing = _mapController.camera.rotation;
-                  if (bearing != _currentBearing) setState(() => _currentBearing = bearing);
-                }
               },
             ),
             children: [
@@ -1865,40 +1858,12 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
 
           // ── LEFT FABs (bottom-left column) ────────────────────────────────
 
-          // My Location
-          Positioned(
-            bottom: navBarH + 16,
-            left:   16,
-            child: FloatingActionButton(
-              heroTag:         'nmapUserLocation',
-              mini:            true,
-              backgroundColor: _isFollowingUser ? AppTheme.primaryGreen : Colors.white,
-              elevation:       6,
-              tooltip: _isFollowingUser
-                  ? 'Following your location (tap to stop)'
-                  : 'My location',
-              onPressed: _toggleFollow,
-              child: Icon(
-                _isFollowingUser
-                    ? (_isNavigating ? Icons.navigation_rounded : Icons.gps_fixed_rounded)
-                    : Icons.my_location,
-                color: _isFollowingUser ? Colors.white : AppTheme.primaryColor,
-              ),
-            ),
-          ),
-
           // Export
           Positioned(
-            bottom: navBarH + 76,
-            left:   16,
-            child: FloatingActionButton(
-              heroTag:         'nmapExport',
-              mini:            true,
-              backgroundColor: Colors.white,
-              elevation:       6,
-              onPressed:       _showExportDialog,
-              child: const Icon(Icons.ios_share, color: AppTheme.primaryColor),
-            ),
+            bottom: navBarH + 24,
+            left: 16,
+            child: MapToolButton(
+                tooltip: 'Export', icon: Icons.ios_share, onPressed: _showExportDialog),
           ),
 
           // Di bawah tombol kiri, yang mulai 16 px di atas bar navigasi.
@@ -1916,56 +1881,11 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
               // Map measure tools — paling atas.
               buildMapToolsPanel(),
 
-              // Compass / reset north (needle kustom; disamakan 44px kotak-membulat)
-              GestureDetector(
-                onTap: () {
-                  _mapController.rotate(0);
-                  setState(() => _currentBearing = 0);
-                },
-                child: Container(
-                  width:  44,
-                  height: 44,
-                  decoration: ShapeDecoration(
-                    color:  Colors.white,
-                    shape: RaisedBorder(14, strength: 0.14),
-                    shadows: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 6, offset: const Offset(0, 3))],
-                  ),
-                  child: Transform.rotate(
-                    angle: -_currentBearing * (math.pi / 180),
-                    child: CustomPaint(size: const Size(44, 44), painter: _CompassPainter()),
-                  ),
-                ),
-              ),
-
-              // Layers panel (badge = jumlah layer aktif)
-              MapToolButton(
-                tooltip: 'Layers',
-                icon: Icons.layers_outlined,
-                active: _layers.any((l) => l.isActive),
-                activeColor: AppTheme.primaryGreen,
-                iconColor: AppTheme.primaryGreen,
-                onPressed: _showLayersPanel,
-                badge: _layers.any((l) => l.isActive)
-                    ? Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(color: AppTheme.warningFill, shape: BoxShape.circle),
-                        child: Center(
-                          child: Text(
-                            '${_layers.where((l) => l.isActive).length}',
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-
-              // Basemap selector
-              MapToolButton(
-                tooltip: 'Change Basemap',
-                icon: Icons.map_outlined,
-                onPressed: _showBasemapSelector,
-              ),
+              CompassButton(mapController: _mapController, size: 44),
+              const CompassMapButton(),
+              LayersMapButton(
+                  active: _layers.where((l) => l.isActive).length, onPressed: _showLayersPanel),
+              BasemapMapButton(onPressed: _showBasemapSelector),
 
               // Basemap jaringan jalan (on/off) — hanya berguna bila ada data.
               MapToolButton(
@@ -1974,6 +1894,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
                 active: roadLayerOn && roadTileProvider != null,
                 onPressed: toggleRoadLayer,
               ),
+              MyLocationMapButton(following: _isFollowingUser, onPressed: _toggleFollow),
             ],
           ),
 
@@ -2061,162 +1982,6 @@ class _OverlayBtn extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(10),
           child:   Icon(icon, color: color, size: 22),
-        ),
-      ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════
-// Compass Painter
-// ═══════════════════════════════════════════════════════════
-
-class _CompassPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final r  = size.width / 2;
-
-    final northPaint = Paint()..color = Colors.red..style = PaintingStyle.fill;
-    final northPath  = Path()
-      ..moveTo(cx, cy - r * 0.68)
-      ..lineTo(cx - r * 0.18, cy)
-      ..lineTo(cx, cy - r * 0.12)
-      ..lineTo(cx + r * 0.18, cy)
-      ..close();
-    canvas.drawPath(northPath, northPaint);
-
-    final southPaint = Paint()..color = AppTheme.textSecondary..style = PaintingStyle.fill;
-    final southPath  = Path()
-      ..moveTo(cx, cy + r * 0.68)
-      ..lineTo(cx - r * 0.18, cy)
-      ..lineTo(cx, cy + r * 0.12)
-      ..lineTo(cx + r * 0.18, cy)
-      ..close();
-    canvas.drawPath(southPath, southPaint);
-
-    canvas.drawCircle(Offset(cx, cy), r * 0.12, Paint()..color = Colors.white);
-    canvas.drawCircle(Offset(cx, cy), r * 0.12, Paint()..color = AppTheme.textSecondary..style = PaintingStyle.stroke..strokeWidth = 1);
-
-    final tp = TextPainter(
-      text: const TextSpan(text: 'N', style: TextStyle(color: Colors.red, fontSize: 8, fontWeight: FontWeight.bold)),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, Offset(cx - tp.width / 2, cy - r * 0.68 - tp.height - 1));
-  }
-
-  @override
-  bool shouldRepaint(_CompassPainter oldDelegate) => false;
-}
-
-// ═══════════════════════════════════════════════════════════
-// Layers Panel Sheet
-// ═══════════════════════════════════════════════════════════
-
-class _LayersPanelSheet extends StatefulWidget {
-  final List<LayerModel> layers;
-  final Future<void> Function(LayerModel, bool) onToggle;
-
-  const _LayersPanelSheet({required this.layers, required this.onToggle});
-
-  @override
-  State<_LayersPanelSheet> createState() => _LayersPanelSheetState();
-}
-
-class _LayersPanelSheetState extends State<_LayersPanelSheet> {
-  late List<LayerModel> _layers;
-  final Map<String, bool> _loading = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _layers = List.from(widget.layers);
-  }
-
-  Future<void> _toggle(LayerModel layer, bool value) async {
-    setState(() => _loading[layer.id] = true);
-    await widget.onToggle(layer, value);
-    setState(() {
-      _loading.remove(layer.id);
-      final idx = _layers.indexWhere((l) => l.id == layer.id);
-      if (idx >= 0) _layers[idx] = _layers[idx].copyWith(isActive: value);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.45,
-      maxChildSize:     0.85,
-      minChildSize:     0.25,
-      builder: (_, scrollCtrl) => Container(
-        decoration: BoxDecoration(
-          color:        AppTheme.scaffoldBackground,
-          borderRadius: sheetBorderRadius,
-        ),
-        child: Column(
-          children: [
-            SheetHeader(
-              icon: Icons.layers_outlined,
-              title: 'Layers',
-              subtitle: '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
-              trailing: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Done'),
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: _layers.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.layers_outlined, size: 48, color: AppTheme.textSecondary),
-                          const SizedBox(height: 12),
-                          Text('No layers available', style: TextStyle(color: AppTheme.textSecondary, fontSize: 14)),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      controller:       scrollCtrl,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      itemCount:        _layers.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1, indent: 56),
-                      itemBuilder: (_, i) {
-                        final layer     = _layers[i];
-                        final isLoading = _loading[layer.id] == true;
-                        final color     = layer.style.fillColor;
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                          leading: Container(
-                            width:  40, height: 40,
-                            decoration: BoxDecoration(
-                              color:        color.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                              border:       Border.all(color: color.withValues(alpha: 0.5), width: 2),
-                            ),
-                            child: Icon(layer.geometryIcon, color: color, size: 20),
-                          ),
-                          title: Text(layer.name,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600,
-                                  color: layer.isActive ? AppTheme.textPrimary : AppTheme.textSecondary)),
-                          subtitle: Text(layer.geometryType.toUpperCase(),
-                              style: TextStyle(fontSize: 11, color: AppTheme.textSecondary)),
-                          trailing: isLoading
-                              ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primaryText))
-                              : Switch(
-                                  value:                 layer.isActive,
-                                  activeColor:           AppTheme.primaryGreen,
-                                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                  onChanged:             (v) => _toggle(layer, v),
-                                ),
-                        );
-                      },
-                    ),
-            ),
-          ],
         ),
       ),
     );

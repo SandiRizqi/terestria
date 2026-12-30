@@ -18,7 +18,9 @@ import '../../services/compass/compass_target.dart';
 import '../../widgets/compass/compass_panel.dart' show CompassFormTarget;
 import '../../widgets/compass/compass_sheet.dart';
 import '../../widgets/map/basemap_layers.dart';
-import '../../widgets/map/layer_label_marker.dart';
+import '../../widgets/map/layers_sheet.dart';
+import '../../widgets/map/map_buttons.dart';
+import '../../widgets/map/user_layers.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../mixins/map_tools_host.dart';
 import '../../models/project_model.dart';
@@ -845,195 +847,19 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     }
   }
 
-  void _showLayersPanel() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _LayersPanelSheet(
-        layers: _layers,
-        onToggle: (layer, active) => _toggleLayerActive(layer, active),
-      ),
-    );
-  }
+  void _showLayersPanel() => showLayersSheet(context,
+      layers: _layers,
+      onToggle: _toggleLayerActive,
+      reload: () async {
+        await _loadActiveLayers();
+        return _layers;
+      });
 
-  List<Widget> _buildGeoJsonLayers() {
-    final result = <Widget>[];
-    for (final layer in _layers) {
-      if (!layer.isActive) continue;
-      final geoJson = _layerGeoJsonCache[layer.id];
-      if (geoJson == null) continue;
-
-      final features = geoJson['features'] as List<dynamic>? ?? [];
-      final polylines = <Polyline>[];
-      final polygons  = <Polygon>[];
-      final markers   = <Marker>[];
-      final labelMarkers = <Marker>[];
-
-      var badFeatures = 0;
-      for (final f in features) {
-        // Satu fitur rusak tak boleh menggagalkan build seluruh peta.
-        try {
-          final feature = f as Map<String, dynamic>;
-          final geom = feature['geometry'] as Map<String, dynamic>?;
-          final props = feature['properties'] as Map<String, dynamic>? ?? {};
-          if (geom == null) continue;
-
-          final type = geom['type'] as String? ?? '';
-          final label = layer.labelField != null
-              ? props[layer.labelField]?.toString()
-              : null;
-
-          switch (type) {
-            case 'Point':
-              final coords = geom['coordinates'] as List<dynamic>;
-              final latlng = LatLng(
-                (coords[1] as num).toDouble(),
-                (coords[0] as num).toDouble(),
-              );
-              markers.add(_buildPointMarker(latlng, layer));
-              if (label != null) labelMarkers.add(_buildLabelMarker(latlng, label));
-              break;
-
-            case 'MultiPoint':
-              for (final c in geom['coordinates'] as List<dynamic>) {
-                final coords = c as List<dynamic>;
-                final latlng = LatLng(
-                  (coords[1] as num).toDouble(),
-                  (coords[0] as num).toDouble(),
-                );
-                markers.add(_buildPointMarker(latlng, layer));
-                if (label != null) labelMarkers.add(_buildLabelMarker(latlng, label));
-              }
-              break;
-
-            case 'LineString':
-              final pts = _coordsToLatLng(geom['coordinates'] as List<dynamic>);
-              if (pts.length >= 2) {
-                polylines.add(Polyline(
-                  points: pts,
-                  color: layer.style.strokeColor
-                      .withOpacity(layer.style.fillOpacity),
-                  strokeWidth: layer.style.strokeWidth,
-                ));
-                if (label != null) {
-                  final mid = pts[pts.length ~/ 2];
-                  labelMarkers.add(_buildLabelMarker(mid, label));
-                }
-              }
-              break;
-
-            case 'MultiLineString':
-              for (final line in geom['coordinates'] as List<dynamic>) {
-                final pts = _coordsToLatLng(line as List<dynamic>);
-                if (pts.length >= 2) {
-                  polylines.add(Polyline(
-                    points: pts,
-                    color: layer.style.strokeColor
-                        .withOpacity(layer.style.fillOpacity),
-                    strokeWidth: layer.style.strokeWidth,
-                  ));
-                  if (label != null) {
-                    labelMarkers.add(_buildLabelMarker(pts[pts.length ~/ 2], label));
-                  }
-                }
-              }
-              break;
-
-            case 'Polygon':
-              final rings = geom['coordinates'] as List<dynamic>;
-              final outer = _coordsToLatLng(rings[0] as List<dynamic>);
-              if (outer.length >= 3) {
-                polygons.add(Polygon(
-                  points: outer,
-                  color: layer.style.fillColor
-                      .withOpacity(layer.style.fillOpacity),
-                  borderColor: layer.style.strokeColor,
-                  borderStrokeWidth: layer.style.strokeWidth,
-                  isFilled: true,
-                ));
-                if (label != null) {
-                  double sumLat = 0, sumLng = 0;
-                  for (final p in outer) { sumLat += p.latitude; sumLng += p.longitude; }
-                  final centroid = LatLng(sumLat / outer.length, sumLng / outer.length);
-                  labelMarkers.add(_buildLabelMarker(centroid, label));
-                }
-              }
-              break;
-
-            case 'MultiPolygon':
-              for (final poly in geom['coordinates'] as List<dynamic>) {
-                final rings = poly as List<dynamic>;
-                final outer = _coordsToLatLng(rings[0] as List<dynamic>);
-                if (outer.length >= 3) {
-                  polygons.add(Polygon(
-                    points: outer,
-                    color: layer.style.fillColor
-                        .withOpacity(layer.style.fillOpacity),
-                    borderColor: layer.style.strokeColor,
-                    borderStrokeWidth: layer.style.strokeWidth,
-                    isFilled: true,
-                  ));
-                  if (label != null) {
-                    double sumLat = 0, sumLng = 0;
-                    for (final p in outer) { sumLat += p.latitude; sumLng += p.longitude; }
-                    final centroid = LatLng(sumLat / outer.length, sumLng / outer.length);
-                    labelMarkers.add(_buildLabelMarker(centroid, label));
-                  }
-                }
-              }
-              break;
-          }
-        } catch (_) {
-          badFeatures++;
-        }
-      }
-      if (badFeatures > 0) {
-        logWarn('Layer "${layer.name}": skipped $badFeatures invalid feature(s)',
-            tag: 'COLLECT');
-      }
-
-      if (polylines.isNotEmpty) result.add(PolylineLayer(polylines: polylines));
-      if (polygons.isNotEmpty)  result.add(PolygonLayer(polygons: polygons));
-      if (markers.isNotEmpty)   result.add(MarkerLayer(markers: markers));
-      if (labelMarkers.isNotEmpty) result.add(MarkerLayer(markers: labelMarkers));
-    }
-    return result;
-  }
-
-  Marker _buildPointMarker(LatLng latlng, LayerModel layer) {
-    final size = layer.style.pointSize * 2;
-    return Marker(
-      point: latlng,
-      width: size,
-      height: size,
-      child: Container(
-        decoration: BoxDecoration(
-          color: layer.style.fillColor.withOpacity(layer.style.fillOpacity),
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: layer.style.strokeColor,
-            width: layer.style.strokeWidth.clamp(0.5, 3.0),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Label layer: lebar mengikuti teks, maks 2 baris (widget bersama).
-  Marker _buildLabelMarker(LatLng latlng, String label) =>
-      buildLayerLabelMarker(latlng, label,
-          textScaler: MediaQuery.textScalerOf(context));
-
-  List<LatLng> _coordsToLatLng(List<dynamic> coords) {
-    return coords.map((c) {
-      final pair = c as List<dynamic>;
-      return LatLng(
-        (pair[1] as num).toDouble(),
-        (pair[0] as num).toDouble(),
-      );
-    }).toList();
-  }
+  List<Widget> _buildGeoJsonLayers() => [
+        for (final layer in _layers)
+          if (_layerGeoJsonCache[layer.id] case final json? when layer.isActive)
+            ...buildUserLayer(layer, json, textScaler: MediaQuery.textScalerOf(context)),
+      ];
 
   Future<void> _loadExistingData() async {
     try {
@@ -4020,15 +3846,6 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             },
           ),
 
-          // Kompas lapangan: azimuth, posisi, dan kualitas GPS (tasks/spec-locimap-port.md P1 K3).
-          MapToolButton(
-            tooltip: 'Compass',
-            icon: Icons.navigation_outlined,
-            // Tombol peta selalu putih: ikon tetap gelap di mode gelap.
-            iconColor: LightPalette.textPrimary,
-            onPressed: _openCompass,
-          ),
-
           if (cameraSupported)
             MapToolButton(
               tooltip: 'Camera view',
@@ -4066,35 +3883,10 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     },
             ),
 
-          // Layers Panel (badge = jumlah layer aktif)
-          MapToolButton(
-            tooltip: 'Layers',
-            icon: Icons.layers_outlined,
-            active: _layers.any((l) => l.isActive),
-            activeColor: AppTheme.primaryGreen,
-            iconColor: AppTheme.primaryGreen,
-            onPressed: _showLayersPanel,
-            badge: _layers.any((l) => l.isActive)
-                ? Container(
-                    width: 18,
-                    height: 18,
-                    decoration: const BoxDecoration(
-                      color: AppTheme.warningFill,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${_layers.where((l) => l.isActive).length}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  )
-                : null,
-          ),
+          CompassMapButton(onPressed: _openCompass),
+          LayersMapButton(
+              active: _layers.where((l) => l.isActive).length, onPressed: _showLayersPanel),
+          BasemapMapButton(onPressed: _showBasemapSelector),
 
           // Offline Download
           MapToolButton(
@@ -4104,23 +3896,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
             onPressed: _showOfflineDownloadDialog,
           ),
 
-          // Basemap Selector
-          MapToolButton(
-            tooltip: 'Basemap',
-            icon: Icons.map_outlined,
-            onPressed: _showBasemapSelector,
-          ),
-
           // Lokasi saya + mode ikuti: peta mengikuti posisi GPS (crosshair =
           // posisi sekarang) sampai peta digeser; ketuk lagi untuk berhenti.
-          MapToolButton(
-            tooltip: _followMe
-                ? 'Following your location (tap to stop)'
-                : 'My location',
-            icon: _followMe ? Icons.gps_fixed_rounded : Icons.my_location,
-            active: _followMe,
-            onPressed: _toggleFollowMe,
-          ),
+          MyLocationMapButton(following: _followMe, onPressed: _toggleFollowMe),
         ],
       ),
       ),
@@ -4437,222 +4215,6 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       onHeightChanged: (h) {
         if (mounted) _bottomControlsHeight.value = h;
       },
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════
-// Layers Panel Sheet – toggle GeoJSON layers on/off from map
-// ═══════════════════════════════════════════════════════════
-
-class _LayersPanelSheet extends StatefulWidget {
-  final List<LayerModel> layers;
-  final Future<void> Function(LayerModel, bool) onToggle;
-
-  const _LayersPanelSheet({
-    required this.layers,
-    required this.onToggle,
-  });
-
-  @override
-  State<_LayersPanelSheet> createState() => _LayersPanelSheetState();
-}
-
-class _LayersPanelSheetState extends State<_LayersPanelSheet> {
-  late List<LayerModel> _layers;
-  final Map<String, bool> _loading = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _layers = List.from(widget.layers);
-  }
-
-  Color _geomColor(String type) {
-    switch (type) {
-      case 'Point':
-      case 'MultiPoint':
-        return Colors.red;
-      case 'LineString':
-      case 'MultiLineString':
-        return Colors.blue;
-      default:
-        return Colors.green;
-    }
-  }
-
-  IconData _geomIcon(String type) {
-    switch (type) {
-      case 'Point':
-      case 'MultiPoint':
-        return Icons.place;
-      case 'LineString':
-      case 'MultiLineString':
-        return Icons.timeline;
-      default:
-        return Icons.crop_square;
-    }
-  }
-
-  Future<void> _toggle(LayerModel layer, bool value) async {
-    setState(() => _loading[layer.id] = true);
-    await widget.onToggle(layer, value);
-    setState(() {
-      _loading.remove(layer.id);
-      final idx = _layers.indexWhere((l) => l.id == layer.id);
-      if (idx >= 0) _layers[idx] = _layers[idx].copyWith(isActive: value);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.45,
-      maxChildSize: 0.85,
-      minChildSize: 0.25,
-      builder: (_, scrollCtrl) => Container(
-        decoration: BoxDecoration(
-          color: AppTheme.cardBackground,
-          borderRadius: sheetBorderRadius,
-        ),
-        child: Column(
-          children: [
-            SheetHeader(
-              icon: Icons.layers_outlined,
-              title: 'Layers',
-              subtitle: '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
-              trailing: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Done'),
-              ),
-            ),
-            const Divider(height: 1),
-            // List
-            Expanded(
-              child: _layers.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.layers_outlined,
-                              size: 48, color: AppTheme.textSecondary),
-                          const SizedBox(height: 12),
-                          Text('No layers available',
-                              style: TextStyle(
-                                  color: AppTheme.textSecondary, fontSize: 14)),
-                          const SizedBox(height: 4),
-                          Text('Import layers from the Layers menu',
-                              style: TextStyle(
-                                  color: AppTheme.textSecondary, fontSize: 12)),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      controller: scrollCtrl,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      itemCount: _layers.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1, indent: 56),
-                      itemBuilder: (_, i) {
-                        final layer = _layers[i];
-                        final isLoading =
-                            _loading[layer.id] == true;
-                        final color = layer.style.fillColor;
-                        final geomColor = _geomColor(layer.geometryType);
-
-                        return ListTile(
-                          contentPadding:
-                              const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 4),
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: color.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                  color: color.withOpacity(0.5),
-                                  width: 2),
-                            ),
-                            child: Icon(
-                              _geomIcon(layer.geometryType),
-                              color: color,
-                              size: 20,
-                            ),
-                          ),
-                          title: Text(
-                            layer.name,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: layer.isActive
-                                  ? AppTheme.textPrimary
-                                  : AppTheme.textSecondary,
-                            ),
-                          ),
-                          subtitle: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 1),
-                                decoration: BoxDecoration(
-                                  color:
-                                      geomColor.withOpacity(0.1),
-                                  borderRadius:
-                                      BorderRadius.circular(3),
-                                ),
-                                child: Text(
-                                  layer.geometryType.toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: geomColor,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              if (layer.labelField != null) ...
-                                [
-                                  const SizedBox(width: 6),
-                                  Icon(Icons.label_outline,
-                                      size: 11,
-                                      color: AppTheme.textSecondary),
-                                  const SizedBox(width: 2),
-                                  Flexible(
-                                    child: Text(
-                                      layer.labelField!,
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: AppTheme.textSecondary),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                            ],
-                          ),
-                          trailing: isLoading
-                              ? SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppTheme.primaryText,
-                                  ),
-                                )
-                              : Switch(
-                                  value: layer.isActive,
-                                  activeColor: AppTheme.primaryGreen,
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  onChanged: (v) => _toggle(layer, v),
-                                ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

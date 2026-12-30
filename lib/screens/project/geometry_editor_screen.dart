@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../mixins/map_tools_host.dart';
+import '../../mixins/user_layers_host.dart';
 import '../../models/basemap_model.dart';
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
@@ -18,7 +20,11 @@ import '../../theme/app_theme.dart';
 import '../../utils/app_logger.dart';
 import '../../utils/ui_feedback.dart';
 import '../../widgets/map/basemap_layers.dart';
+import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/map_attribution.dart';
+import '../../widgets/map/map_buttons.dart';
+import '../../widgets/map/map_controls_column.dart';
+import '../basemap/basemap_selector_sheet.dart';
 import '../../widgets/map/osm_tile_layer.dart';
 import '../../widgets/common/template_parts.dart';
 import '../../widgets/common/modal_parts.dart';
@@ -52,13 +58,17 @@ class GeometryEditorScreen extends StatefulWidget {
   State<GeometryEditorScreen> createState() => _GeometryEditorScreenState();
 }
 
-class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
+class _GeometryEditorScreenState extends State<GeometryEditorScreen>
+    with MapToolsHost<GeometryEditorScreen>, UserLayersHost<GeometryEditorScreen> {
   late final GeometryEditSession _session =
       GeometryEditSession(widget.type, widget.points);
   final MapController _map = MapController();
   final PdfOverlayController _pdfOverlay = PdfOverlayController();
   Basemap? _basemap;
   bool _locating = false;
+
+  @override
+  MapController get mapToolsMapController => _map;
 
   /// Di atas jumlah ini vertex digambar sebagai titik kecil tanpa nomor.
   static const _numberedLimit = 60;
@@ -67,7 +77,10 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
   void initState() {
     super.initState();
     _pdfOverlay.addListener(_onOverlay);
-    if (widget.showBasemap) _loadBasemap();
+    if (widget.showBasemap) {
+      _loadBasemap();
+      loadUserLayers();
+    }
   }
 
   @override
@@ -176,6 +189,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
 
   /// Ketuk peta: pilih vertex terdekat dalam ±32 px.
   void _onMapTap(TapPosition _, LatLng at) {
+    if (handleMapToolsTap(at)) return;
     final zoom = _map.camera.zoom;
     final metersPerPixel = 156543.03392 *
         math.cos(at.latitude * math.pi / 180) /
@@ -356,7 +370,9 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
       height: selected ? 44 : math.max(size, 28),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _select(i, center: false),
+        onTap: () {
+          if (!handleMapToolsTap(at)) _select(i, center: false);
+        },
         child: Center(
           child: Container(
             width: size,
@@ -569,7 +585,7 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
             ),
           ],
         ),
-        body: Stack(
+        body: LayoutBuilder(builder: (context, box) => Stack(
           children: [
             FlutterMap(
               mapController: _map,
@@ -584,7 +600,9 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
                     )
                   else
                     _osmLayer(),
+                ...userLayerWidgets,
                 ..._geometryLayers(),
+                ...buildMapToolsLayers(),
               ],
             ),
             if (widget.showBasemap) MapAttribution(basemap: _basemap),
@@ -600,25 +618,22 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen> {
                 ),
               ),
             ),
-            Positioned(
-              right: 12,
-              bottom: 16,
-              child: FloatingActionButton.small(
-                heroTag: 'geometry-editor-location',
-                tooltip: 'Go to my location',
-                backgroundColor: AppTheme.cardBackground,
-                foregroundColor: AppTheme.primaryColor,
-                onPressed: _goToMyLocation,
-                child: _locating
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.my_location_rounded),
-              ),
+            MapControlsColumn(
+              // Kolom tombol mengukur tinggi layar; peta ini hanya sebagian darinya.
+              topInset: MediaQuery.sizeOf(context).height - box.maxHeight + 16,
+              children: [
+                buildMapToolsPanel(),
+                CompassButton(mapController: _map, size: 44),
+                const CompassMapButton(),
+                buildLayersButton(),
+                BasemapMapButton(
+                    onPressed: () => showBasemapSelector(context,
+                        current: _basemap, onChanged: (_) => _loadBasemap())),
+                MyLocationMapButton(busy: _locating, onPressed: _goToMyLocation),
+              ],
             ),
           ],
-        ),
+        )),
         bottomNavigationBar: _toolbar(),
       ),
     );

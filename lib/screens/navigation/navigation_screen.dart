@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
-import '../../widgets/compass/compass_sheet.dart';
 import '../../widgets/map/compass_button.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -28,7 +27,9 @@ import '../../widgets/map/map_tool_button.dart';
 import '../../widgets/map/road_network_layer.dart';
 import '../../widgets/map/basemap_layers.dart';
 import '../../widgets/map/project_feature_layers.dart';
-import '../../widgets/map/layer_label_marker.dart';
+import '../../widgets/map/layers_sheet.dart';
+import '../../widgets/map/map_buttons.dart';
+import '../../widgets/map/user_layers.dart';
 import '../../services/basemap/pdf_overlay_controller.dart';
 import '../../services/map/viewport_records.dart';
 import '../../theme/app_theme.dart';
@@ -768,17 +769,13 @@ class _NavigationScreenState extends State<NavigationScreen>
     setState(() => _isFollowingUser = true);
   }
 
-  void _showLayersPanel() {
-    showModalBottomSheet(
-      context:            context,
-      backgroundColor:    Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _LayersPanelSheet(
-        layers:   _layers,
-        onToggle: _toggleLayerActive,
-      ),
-    );
-  }
+  void _showLayersPanel() => showLayersSheet(context,
+      layers: _layers,
+      onToggle: _toggleLayerActive,
+      reload: () async {
+        await _loadActiveLayers();
+        return _layers;
+      });
 
   void _showBasemapSelector() {
     showModalBottomSheet(
@@ -899,51 +896,15 @@ class _NavigationScreenState extends State<NavigationScreen>
 
           // ── LEFT FABs ─────────────────────────────────────────────────────
 
-          // My Location / Follow mode toggle
-          Positioned(
-            bottom: navBarH + 16,
-            left:   16,
-            child: FloatingActionButton(
-              heroTag:         'navMyLocation',
-              mini:            true,
-              backgroundColor: _isFollowingUser
-                  ? AppTheme.primaryGreen   // follow mode ON → green
-                  : Colors.white,
-              elevation:       6,
-              tooltip: _isFollowingUser
-                  ? 'Following your location (tap to stop)'
-                  : 'My location',
-              onPressed: _toggleFollow,
-              child: Icon(
-                _isFollowingUser
-                    ? (_isNavigating ? Icons.navigation_rounded : Icons.gps_fixed_rounded)
-                    : Icons.my_location,
-                color: _isFollowingUser
-                    ? Colors.white
-                    : AppTheme.primaryColor,
-              ),
-            ),
-          ),
-
           // Project Data selector
           Positioned(
-            bottom: navBarH + 76,
-            left:   16,
-            child: FloatingActionButton(
-              heroTag:         'navProject',
-              mini:            true,
-              backgroundColor: _selectedProject != null
-                  ? AppTheme.primaryGreen
-                  : Colors.white,
-              elevation:       6,
-              tooltip:         'Project Data',
-              onPressed:       _showProjectSelectorSheet,
-              child: Icon(
-                Icons.folder_open_rounded,
-                color: _selectedProject != null
-                    ? Colors.white
-                    : AppTheme.primaryGreen,
-              ),
+            bottom: navBarH + 24,
+            left: 16,
+            child: MapToolButton(
+              tooltip: 'Project Data',
+              icon: Icons.folder_open_rounded,
+              active: _selectedProject != null,
+              onPressed: _showProjectSelectorSheet,
             ),
           ),
 
@@ -990,48 +951,10 @@ class _NavigationScreenState extends State<NavigationScreen>
                 },
               ),
 
-              // Kompas lapangan: azimuth, posisi, dan kualitas GPS (tasks/spec-locimap-port.md P1 K3).
-              MapToolButton(
-                tooltip: 'Compass',
-                icon: Icons.navigation_outlined,
-                // Tombol peta selalu putih: ikon tetap gelap di mode gelap.
-                iconColor: LightPalette.textPrimary,
-                onPressed: () => showCompassSheet(context),
-              ),
-
-              // Layers with active-count badge
-              MapToolButton(
-                tooltip: 'Layers',
-                icon: Icons.layers_outlined,
-                active: _layers.any((l) => l.isActive),
-                activeColor: AppTheme.primaryGreen,
-                iconColor: AppTheme.primaryGreen,
-                onPressed: _showLayersPanel,
-                badge: _layers.any((l) => l.isActive)
-                    ? Container(
-                        width: 18,
-                        height: 18,
-                        decoration: const BoxDecoration(
-                            color: AppTheme.warningFill, shape: BoxShape.circle),
-                        child: Center(
-                          child: Text(
-                            '${_layers.where((l) => l.isActive).length}',
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-
-              // Basemap selector
-              MapToolButton(
-                tooltip: 'Change Basemap',
-                icon: Icons.map_outlined,
-                onPressed: _showBasemapSelector,
-              ),
+              const CompassMapButton(),
+              LayersMapButton(
+                  active: _layers.where((l) => l.isActive).length, onPressed: _showLayersPanel),
+              BasemapMapButton(onPressed: _showBasemapSelector),
 
               // Basemap jaringan jalan (on/off) — hanya berguna bila ada data.
               MapToolButton(
@@ -1040,6 +963,7 @@ class _NavigationScreenState extends State<NavigationScreen>
                 active: roadLayerOn && roadTileProvider != null,
                 onPressed: toggleRoadLayer,
               ),
+              MyLocationMapButton(following: _isFollowingUser, onPressed: _toggleFollow),
             ],
           ),
 
@@ -1388,116 +1312,11 @@ class _NavigationScreenState extends State<NavigationScreen>
 
   TileLayer _osmFallback() => osmTileLayer();
 
-  List<Widget> _buildGeoJsonLayers() {
-    final widgets = <Widget>[];
-    for (final layer in _layers) {
-      if (!layer.isActive) continue;
-      final gj = _layerCache[layer.id];
-      if (gj == null) continue;
-
-      final features  = gj['features'] as List<dynamic>? ?? [];
-      final polylines = <Polyline>[];
-      final polygons  = <Polygon>[];
-      final markers   = <Marker>[];
-      final labels    = <Marker>[];
-
-      for (final f in features) {
-        final feature = f as Map<String, dynamic>;
-        final geom    = feature['geometry'] as Map<String, dynamic>?;
-        if (geom == null) continue;
-        final type    = geom['type'] as String? ?? '';
-
-        // Label atribut, sama seperti peta koleksi data.
-        final props = feature['properties'] as Map<String, dynamic>? ?? const {};
-        final label = layer.labelField != null
-            ? props[layer.labelField]?.toString()
-            : null;
-        if (label != null) {
-          for (final at in layerLabelAnchors(geom)) {
-            labels.add(buildLayerLabelMarker(at, label,
-                textScaler: MediaQuery.textScalerOf(context)));
-          }
-        }
-
-        switch (type) {
-          case 'Point':
-            final c = geom['coordinates'] as List;
-            markers.add(_layerPointMarker(
-              LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()),
-              layer,
-            ));
-            break;
-          case 'MultiPoint':
-            for (final c in geom['coordinates'] as List) {
-              final coords = c as List;
-              markers.add(_layerPointMarker(
-                LatLng((coords[1] as num).toDouble(), (coords[0] as num).toDouble()),
-                layer,
-              ));
-            }
-            break;
-          case 'LineString':
-            final pts = _coordsToLatLng(geom['coordinates'] as List);
-            if (pts.length >= 2) {
-              polylines.add(Polyline(
-                points:      pts,
-                color:       layer.style.strokeColor
-                    .withValues(alpha: layer.style.fillOpacity),
-                strokeWidth: layer.style.strokeWidth,
-              ));
-            }
-            break;
-          case 'MultiLineString':
-            for (final line in geom['coordinates'] as List) {
-              final pts = _coordsToLatLng(line as List);
-              if (pts.length >= 2) {
-                polylines.add(Polyline(
-                  points:      pts,
-                  color:       layer.style.strokeColor
-                      .withValues(alpha: layer.style.fillOpacity),
-                  strokeWidth: layer.style.strokeWidth,
-                ));
-              }
-            }
-            break;
-          case 'Polygon':
-            final rings = geom['coordinates'] as List;
-            final outer = _coordsToLatLng(rings[0] as List);
-            if (outer.length >= 3) {
-              polygons.add(Polygon(
-                points:            outer,
-                color:             layer.style.fillColor
-                    .withValues(alpha: layer.style.fillOpacity),
-                borderColor:       layer.style.strokeColor,
-                borderStrokeWidth: layer.style.strokeWidth,
-              ));
-            }
-            break;
-          case 'MultiPolygon':
-            for (final poly in geom['coordinates'] as List) {
-              final rings = poly as List;
-              final outer = _coordsToLatLng(rings[0] as List);
-              if (outer.length >= 3) {
-                polygons.add(Polygon(
-                  points:            outer,
-                  color:             layer.style.fillColor
-                      .withValues(alpha: layer.style.fillOpacity),
-                  borderColor:       layer.style.strokeColor,
-                  borderStrokeWidth: layer.style.strokeWidth,
-                ));
-              }
-            }
-            break;
-        }
-      }
-
-      if (polylines.isNotEmpty) widgets.add(PolylineLayer(polylines: polylines));
-      if (polygons.isNotEmpty)  widgets.add(PolygonLayer(polygons: polygons));
-      if (markers.isNotEmpty)   widgets.add(MarkerLayer(markers: markers));
-      if (labels.isNotEmpty)    widgets.add(MarkerLayer(markers: labels));
-    }
-    return widgets;
-  }
+  List<Widget> _buildGeoJsonLayers() => [
+        for (final layer in _layers)
+          if (_layerCache[layer.id] case final json? when layer.isActive)
+            ...buildUserLayer(layer, json, textScaler: MediaQuery.textScalerOf(context)),
+      ];
 
   /// Render project data using SettingsService colors — identical to DataCollectionScreen.
   List<Widget> _buildProjectDataLayers() {
@@ -1572,26 +1391,9 @@ class _NavigationScreenState extends State<NavigationScreen>
         ),
       );
 
-  Marker _layerPointMarker(LatLng pos, LayerModel layer) => Marker(
-        point:  pos,
-        width:  22,
-        height: 22,
-        child:  Container(
-          decoration: BoxDecoration(
-            color:  layer.style.fillColor.withValues(alpha: 0.9),
-            shape:  BoxShape.circle,
-            border: Border.all(color: layer.style.strokeColor, width: 1.5),
-          ),
-        ),
-      );
-
   // ─────────────────────────────────────────────────────────────────────────
   // HELPERS
   // ─────────────────────────────────────────────────────────────────────────
-
-  List<LatLng> _coordsToLatLng(List coords) => coords
-      .map((c) => LatLng((c[1] as num).toDouble(), (c[0] as num).toDouble()))
-      .toList();
 
   void _showSnackBar(String msg) {
     if (!mounted) return;
@@ -1924,145 +1726,3 @@ class _ProjectSelectorSheet extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Layers Panel Sheet
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _LayersPanelSheet extends StatefulWidget {
-  final List<LayerModel>                       layers;
-  final Future<void> Function(LayerModel, bool) onToggle;
-
-  const _LayersPanelSheet({required this.layers, required this.onToggle});
-
-  @override
-  State<_LayersPanelSheet> createState() => _LayersPanelSheetState();
-}
-
-class _LayersPanelSheetState extends State<_LayersPanelSheet> {
-  late List<LayerModel> _layers;
-  final Map<String, bool> _loading = {};
-
-  @override
-  void initState() {
-    super.initState();
-    _layers = List.from(widget.layers);
-  }
-
-  Future<void> _toggle(LayerModel layer, bool value) async {
-    setState(() => _loading[layer.id] = true);
-    await widget.onToggle(layer, value);
-    setState(() {
-      _loading.remove(layer.id);
-      final idx = _layers.indexWhere((l) => l.id == layer.id);
-      if (idx >= 0) _layers[idx] = _layers[idx].copyWith(isActive: value);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return DraggableScrollableSheet(
-      initialChildSize: 0.45,
-      maxChildSize:     0.85,
-      minChildSize:     0.25,
-      builder: (_, scrollCtrl) => Container(
-        decoration: BoxDecoration(
-          color:        AppTheme.cardBackground,
-          borderRadius: sheetBorderRadius,
-        ),
-        child: Column(
-          children: [
-            SheetHeader(
-              icon: Icons.layers_outlined,
-              title: 'Layers',
-              subtitle: '${_layers.where((l) => l.isActive).length} of ${_layers.length} active',
-              trailing: TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Done'),
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: _layers.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.layers_outlined,
-                              size: 48, color: AppTheme.textSecondary),
-                          const SizedBox(height: 12),
-                          Text('No layers available',
-                              style: TextStyle(
-                                  color: AppTheme.textSecondary, fontSize: 14)),
-                        ],
-                      ),
-                    )
-                  : ListView.separated(
-                      controller:       scrollCtrl,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 8),
-                      itemCount:        _layers.length,
-                      separatorBuilder: (_, __) =>
-                          const Divider(height: 1, indent: 56),
-                      itemBuilder: (_, i) {
-                        final layer     = _layers[i];
-                        final isLoading = _loading[layer.id] == true;
-                        final color     = layer.style.fillColor;
-                        return ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 4),
-                          leading: Container(
-                            width:  40, height: 40,
-                            decoration: BoxDecoration(
-                              color:        color.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8),
-                              border:       Border.all(
-                                  color: color.withValues(alpha: 0.5),
-                                  width: 2),
-                            ),
-                            child: Icon(layer.geometryIcon,
-                                color: color, size: 20),
-                          ),
-                          title: Text(
-                            layer.name,
-                            style: TextStyle(
-                              fontSize:   13,
-                              fontWeight: FontWeight.w600,
-                              color: layer.isActive
-                                  ? AppTheme.textPrimary
-                                  : AppTheme.textSecondary,
-                            ),
-                          ),
-                          subtitle: Text(
-                            layer.geometryType.toUpperCase(),
-                            style: TextStyle(
-                                fontSize: 11, color: AppTheme.textSecondary),
-                          ),
-                          trailing: isLoading
-                              ? SizedBox(
-                                  width:  20, height: 20,
-                                  child:  CircularProgressIndicator(
-                                      strokeWidth: 2, color: AppTheme.primaryText),
-                                )
-                              : Switch(
-                                  value:                 layer.isActive,
-                                  activeColor:           AppTheme.primaryGreen,
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  onChanged:             (v) => _toggle(layer, v),
-                                ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Compass Painter
-// ─────────────────────────────────────────────────────────────────────────────
-
