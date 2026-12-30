@@ -1959,8 +1959,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   // ─── Draft (titik manual + isian form) ───────────────────────────────────
 
+  /// Titik sudah tersimpan dan layar akan ditutup. Form yang dibangun ulang saat itu masih
+  /// melaporkan isiannya; tanpa penanda ini isian lama jadi draft untuk titik berikutnya.
+  bool _recordSaved = false;
+
   /// Simpan draft sesaat setelah perubahan terakhir (debounce).
   void _scheduleDraftSave() {
+    if (_recordSaved) return;
     _draftDebounce?.cancel();
     _draftDebounce = Timer(const Duration(milliseconds: 800), _persistDraftNow);
   }
@@ -2349,6 +2354,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       // Sesi project ini selesai → lepas dari manajer multi-project.
       TrackingSessionManager.instance.stop(widget.project.id);
       _manualPoints.clear();
+      _recordSaved = !continueCollecting;
       _draftDebounce?.cancel();
       await _draftService.clear(widget.project.id);
       HapticFeedback.mediumImpact();

@@ -121,5 +121,7 @@ void showInfoFeedback(
       behavior: SnackBarBehavior.floating,
       duration: duration,
       action: action,
+      // Bawaan Flutter: pemberitahuan bertombol tidak hilang sendiri, dan menutupi tombol Save.
+      persist: false,
     ));
 }
