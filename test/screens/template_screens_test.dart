@@ -296,6 +296,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Notifications: daftar sampai tepi bawah layar, baris terakhir di atas garis home iPhone',
+      (tester) async {
+    tester.view.padding = const FakeViewPadding(bottom: 34);
+    tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+    await _push(
+        tester,
+        NotificationsScreen(
+          loadNotifications: () async => [
+            for (var i = 0; i < 20; i++)
+              NotificationModel(
+                  id: 'n$i', title: 'Judul $i', body: 'Isi', receivedAt: DateTime.now(), isRead: true),
+          ],
+          loadUnreadCount: () async => 0,
+          syncInbox: () async => 0,
+        ));
+    expect(tester.getRect(find.byType(ListView)).bottom, 740);
+    // Panjang daftar lazy masih perkiraan pada geseran pertama.
+    for (var i = 0; i < 3; i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, -5000));
+      await tester.pumpAndSettle();
+    }
+    final last = find.ancestor(of: find.text('Judul 19'), matching: find.byType(TemplateCard));
+    expect(tester.getRect(last).bottom, lessThanOrEqualTo(740 - 34));
+  });
+
   group('T21 Analysis', () {
     AnalysisReportService service(Object Function(String endpoint) body) =>
         AnalysisReportService(

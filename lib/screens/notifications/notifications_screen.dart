@@ -347,11 +347,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ],
                   ),
                 )
+              // Bawah tidak dipotong SafeArea: daftar bergulir sampai tepi layar, dan padding
+              // bawahnya menjaga baris terakhir tetap di atas garis home iPhone.
               : SafeArea(
+                  bottom: false,
                   child: RefreshIndicator(
                     onRefresh: _syncAndReload,
                     child: ListView.builder(
-                      padding: const EdgeInsets.only(top: 4, bottom: 8),
+                      padding: EdgeInsets.only(
+                          top: 4, bottom: 8 + MediaQuery.paddingOf(context).bottom),
                       itemCount: _notifications.length + 1,
                       itemBuilder: (context, index) {
                         if (index == 0) {
