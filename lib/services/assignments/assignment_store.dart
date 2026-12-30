@@ -158,4 +158,25 @@ class AssignmentStore {
     });
     changes.value++;
   }
+
+  /// Titik untuk target [targetId] sudah diterima server. Versi target dikosongkan supaya
+  /// pengambilan berikutnya mengganti tebakan ini dengan status dari server.
+  Future<void> markSubmitted(String targetId, String? doneBy) async {
+    final db = await _db.database;
+    await db.transaction((txn) async {
+      for (final row in await txn.query(_targets, where: 'id = ?', whereArgs: [targetId])) {
+        final json = Map<String, dynamic>.from(jsonDecode(row['json'] as String) as Map);
+        if (Assignment.targetStatus(json['status']) == TargetStatus.approved) continue;
+        final key = [row['username'], row['assignmentId']];
+        await txn.update(
+            _targets,
+            {'json': jsonEncode({...json, 'status': TargetStatus.submitted.name, 'doneBy': doneBy})},
+            where: 'username = ? AND assignmentId = ? AND id = ?',
+            whereArgs: [...key, targetId]);
+        await txn.update(_assignments, {'targetsVersion': null},
+            where: 'username = ? AND id = ?', whereArgs: key);
+      }
+    });
+    changes.value++;
+  }
 }

@@ -16,6 +16,7 @@ import 'crashlytics_service.dart';
 import 'connectivity_service.dart';
 import 'sync_watermark_service.dart';
 import 'pull_preflight.dart';
+import 'assignments/assignment_store.dart';
 import 'assignments/assignment_sync.dart';
 import 'group_requests/group_request_sync.dart';
 
@@ -126,12 +127,17 @@ class SyncService {
       final response = await _apiService.post(projectAccessEndpoint,
           body: {'ids': [for (final p in projects.take(500)) p.id]});
       if (response.statusCode != 200) return const [];
-      final data = _decodeObject(response.body)?['data'];
+      final body = _decodeObject(response.body);
+      final data = body?['data'];
       if (data is! Map) return const [];
+      // Server lama tidak mengirimnya.
+      final sendOnly = body?['send_only'];
       final lost = <Project>[];
       for (final p in projects) {
-        final status = data[p.id];
-        if (status == 'not_member' || status == 'deleted') {
+        final status = data[p.id] == 'not_member' && sendOnly is List && sendOnly.contains(p.id)
+            ? Project.sendOnlyAccess
+            : data[p.id];
+        if (status == 'not_member' || status == 'deleted' || status == Project.sendOnlyAccess) {
           if (await _storageService.setProjectAccessLost(p.id, status as String)) {
             lost.add(p.copyWith(accessLost: status));
           }
@@ -442,6 +448,14 @@ class SyncService {
     final result = await _pushGeoData(geoData, project, force: force, restore: restore);
     await _recordSyncError(geoData.id, result.success ? null : result.message,
         code: result.success ? null : result.errorCode);
+    if (result.success && geoData.targetId != null) {
+      // Tidak menunggu daftar tugas disegarkan: sinyal bisa putus tepat sesudah ini.
+      try {
+        await AssignmentStore.instance.markSubmitted(geoData.targetId!, geoData.collectedBy);
+      } catch (e) {
+        logWarn('Could not update the target of record ${geoData.id}: $e', tag: _tag);
+      }
+    }
     return result;
   }
 
@@ -920,7 +934,7 @@ class SyncService {
     }
 
     // Project lihat-saja (akses hilang): tidak ada yang dikirim.
-    String? inactiveMessage = project.isViewOnly ? viewOnlyMessage : null;
+    String? inactiveMessage = project.canSend ? null : viewOnlyMessage;
     for (var i = 0; i < geoDataList.length; i++) {
       final geoData = geoDataList[i];
       if (inactiveMessage != null) {

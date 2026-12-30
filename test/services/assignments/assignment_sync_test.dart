@@ -257,6 +257,30 @@ void main() {
       expect(server.calls, contains('GET $_list'));
     });
 
+    test('terkirim lalu sinyal putus: target tidak kembali menjadi To do', () async {
+      await sync.refresh();
+      Future<Map<String, (TargetStatus, String?)>> states() async => {
+            for (final t in await store.targets('budi', 'a1')) t.id: (t.status, t.doneBy),
+          };
+      server.replies[_list] = ApiException('putus');
+      await db.saveGeoData(testRecord('g1').copyWith(targetId: 't1'));
+      await service.syncAllUnsyncedData();
+      expect(await states(),
+          {'t1': (TargetStatus.submitted, 'budi'), 't2': (TargetStatus.todo, null)});
+
+      // Server tetap yang menentukan, walau isinya tidak berubah sejak terakhir diambil.
+      server.replies.clear();
+      await sync.refresh();
+      expect((await states())['t1'], (TargetStatus.todo, null));
+    });
+
+    test('target yang sudah disetujui tidak mundur', () async {
+      server.targets['a1'] = [_target('t1', status: 'approved')];
+      await sync.refresh();
+      await store.markSubmitted('t1', 'budi');
+      expect((await store.targets('budi', 'a1')).single.status, TargetStatus.approved);
+    });
+
     test('titik biasa tidak membawa key baru', () async {
       await db.saveGeoData(testRecord('g1'));
       await service.syncAllUnsyncedData();

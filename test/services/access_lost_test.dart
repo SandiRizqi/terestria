@@ -139,6 +139,41 @@ void main() {
     });
   });
 
+  group('dikeluarkan dari tugas (`send_only`)', () {
+    void reply(Map<String, String> data, List<String> sendOnly) =>
+        api.responses[SyncService.projectAccessEndpoint] = http.Response(
+            jsonEncode({'success': true, 'data': data, 'send_only': sendOnly}), 200);
+
+    test('titik lama tetap terkirim, titik baru tidak bisa dibuat', () async {
+      await db.saveProject(_p('p1', lost: 'not_member'));
+      await db.saveGeoData(testRecord('g1'));
+      reply({'p1': 'not_member'}, ['p1']);
+      api.responses[SyncService.geoDataPushEndpoint] =
+          http.Response(jsonEncode({'success': true, 'data': {}}), 201);
+
+      await sync.checkProjectAccess();
+      final p = (await db.getProjectById('p1'))!;
+      expect((p.accessLost, p.isViewOnly, p.canSend), ('send_only', true, true));
+      expect((await sync.syncProjectAndData(p)).successCount, 1);
+      expect((await db.getGeoDataById('g1'))!.isSynced, isTrue);
+    });
+
+    test('project yang dihapus tetap tidak dikirim', () async {
+      await db.saveProject(_p('p1'));
+      reply({'p1': 'deleted'}, ['p1']);
+      await sync.checkProjectAccess();
+      final p = (await db.getProjectById('p1'))!;
+      expect((p.accessLost, p.canSend), ('deleted', false));
+    });
+
+    test('ditugaskan lagi: akses pulih', () async {
+      await db.saveProject(_p('p1', lost: 'send_only'));
+      reply({'p1': 'member'}, []);
+      await sync.checkProjectAccess();
+      expect((await db.getProjectById('p1'))!.accessLost, isNull);
+    });
+  });
+
   group('push', () {
     test('403 not_a_member menandai project dan melewati sisa batch', () async {
       final project = _p('p1');

@@ -7,9 +7,11 @@ import '../common/modal_parts.dart';
 /// Akses ke project dicabut (tasks/spec-sync-access-lost.md): banner, dialog sekali per
 /// kejadian, dan konfirmasi hapus dari HP. Warna hanya dari [AppTheme].
 
-String accessLostTitle(Project project) => project.accessLost == 'deleted'
-    ? 'This project was deleted on the server'
-    : 'You no longer have access to this project';
+String accessLostTitle(Project project) => switch (project.accessLost) {
+      'deleted' => 'This project was deleted on the server',
+      Project.sendOnlyAccess => 'You were removed from this assignment',
+      _ => 'You no longer have access to this project',
+    };
 
 /// Pilihan user di [showAccessLostDialog].
 enum AccessLostChoice { export, remove, keep }
@@ -51,7 +53,9 @@ class AccessLostBanner extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             hasUnsent
-                ? 'View only. Points not sent yet can no longer be uploaded; export them to keep a copy.'
+                ? project.canSend
+                    ? 'You cannot record new points. Points not sent yet will still be sent.'
+                    : 'View only. Points not sent yet can no longer be uploaded; export them to keep a copy.'
                 : 'View only. You can still look at and export the points on this phone.',
             style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
           ),
@@ -61,11 +65,13 @@ class AccessLostBanner extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton(
-                onPressed: onRemove,
-                style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorText),
-                child: const Text('Remove from this phone'),
-              ),
+              // Titik yang masih akan dikirim jangan sampai ikut terhapus.
+              if (!(hasUnsent && project.canSend))
+                OutlinedButton(
+                  onPressed: onRemove,
+                  style: OutlinedButton.styleFrom(foregroundColor: AppTheme.errorText),
+                  child: const Text('Remove from this phone'),
+                ),
               FilledButton(
                 onPressed: onExport,
                 child: Text(hasUnsent ? 'Export unsent data' : 'Export data'),

@@ -184,6 +184,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   Future<void> _maybeShowAccessLost() async {
     final project = _currentProject;
     if (!mounted || !project.isViewOnly) return;
+    // Tidak ada yang perlu dipilih selama titiknya masih akan dikirim; banner menjelaskannya.
+    if (project.canSend && _hasUnsent) return;
     final prefs = await SharedPreferences.getInstance();
     final key = 'access_lost_seen_${project.id}_${project.accessLost}';
     if (prefs.getBool(key) == true || !mounted) return;
@@ -1763,7 +1765,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         ),
       ],
       // Antrean sync + satu tombol (project → record → foto sekaligus).
-      if (!_currentProject.isViewOnly && (!_currentProject.isSynced || unsyncedCount > 0)) ...[
+      if (_currentProject.canSend && (!_currentProject.isSynced || unsyncedCount > 0)) ...[
         const SizedBox(height: 8),
         SyncPendingBanner(
           unsyncedCount: unsyncedCount,

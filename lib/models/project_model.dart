@@ -76,11 +76,18 @@ class Project {
   int? get formVersionForNewRecord => isSynced ? formVersion : null;
 
   /// Akses ke project ini hilang (tasks/spec-sync-access-lost.md): `not_member` (dikeluarkan
-  /// dari project) atau `deleted` (project dihapus di server). null = akses normal.
+  /// dari project), [sendOnlyAccess], atau `deleted` (project dihapus di server). null = akses
+  /// normal.
   final String? accessLost;
 
-  /// Project hanya bisa dilihat: tidak bisa menambah, mengedit, atau mengirim data.
+  /// Dikeluarkan dari tugas: titik yang sudah direkam masih diterima server.
+  static const sendOnlyAccess = 'send_only';
+
+  /// Project hanya bisa dilihat: tidak bisa menambah atau mengedit data.
   bool get isViewOnly => accessLost != null;
+
+  /// Titik yang belum terkirim masih boleh dikirim.
+  bool get canSend => accessLost == null || accessLost == sendOnlyAccess;
 
   Project({
     required this.id,

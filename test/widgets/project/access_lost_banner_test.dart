@@ -55,6 +55,22 @@ void main() {
     expect(choice, AccessLostChoice.keep);
   });
 
+  testWidgets('masih bisa dikirim: tidak menawarkan hapus sampai semuanya terkirim', (tester) async {
+    Future<void> show(bool unsent) => tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: AccessLostBanner(
+                project: _p('send_only'), hasUnsent: unsent, onExport: () {}, onRemove: () {}),
+          ),
+        ));
+    await show(true);
+    expect(find.text('You were removed from this assignment'), findsOneWidget);
+    expect(find.textContaining('will still be sent'), findsOneWidget);
+    expect(find.textContaining('no longer be uploaded'), findsNothing);
+    expect(find.text('Remove from this phone'), findsNothing);
+    await show(false);
+    expect(find.text('Remove from this phone'), findsOneWidget);
+  });
+
   testWidgets('konfirmasi hapus', (tester) async {
     bool? ok;
     await tester.pumpWidget(MaterialApp(
