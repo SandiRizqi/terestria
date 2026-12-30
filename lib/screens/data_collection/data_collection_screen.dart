@@ -155,7 +155,23 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       TrackingSessionManager.instance.sessionFor(widget.project.id);
 
   /// Titik yang digambar/divalidasi/disimpan: milik sesi bila ada.
-  List<GeoPoint> get _collectedPoints => _session?.points ?? _manualPoints;
+  List<GeoPoint> get _collectedPoints =>
+      _fixedTarget != null ? _manualPoints : _session?.points ?? _manualPoints;
+
+  /// Target yang lokasinya sudah ditentukan penugasan: titik = lokasi itu, tidak diambil ulang.
+  /// Null untuk pengumpulan biasa dan target tanpa koordinat (titiknya diambil di lapangan).
+  AssignmentTarget? get _fixedTarget {
+    final t = widget.target?.target;
+    return t != null && t.hasPosition && widget.project.geometryType == GeometryType.point ? t : null;
+  }
+
+  void _placeTargetPoint() {
+    final t = _fixedTarget;
+    if (t == null) return;
+    _manualPoints
+      ..clear()
+      ..add(targetPoint(t, phone: _currentLocation, now: DateTime.now()));
+  }
 
   /// Sedang tracking = sesi ada & belum di-Stop (draft pendingSave = selesai).
   bool get _isTracking {
@@ -201,6 +217,9 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   /// Kamera awal (map_center.dart): PDF bergeoreferensi, posisi, atau ikhtisar Indonesia.
   MapStart _mapStart() {
+    if (_fixedTarget case final t?) {
+      return MapStart(LatLng(t.latitude!, t.longitude!), locationZoom);
+    }
     final b = _selectedBasemap;
     final location = _currentLocation;
     return mapStart(
@@ -265,6 +284,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     super.initState();
 
     WidgetsBinding.instance.addObserver(this);
+
+    if (_fixedTarget != null) {
+      // Peta dibuka di target dan tetap di sana saat GPS bergerak.
+      _placeTargetPoint();
+      _followMe = false;
+      _userMovedMap = true;
+    }
 
     // Inisialisasi AnimationController untuk smooth marker movement. Hanya
     // layer marker (AnimatedBuilder) yang ikut per frame, bukan seluruh layar.
@@ -1816,7 +1842,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // draft cukup menyimpan titik manual + isian form.
     unawaited(_draftService.save(
       _draftKey,
-      points: _session == null ? List.of(_manualPoints) : const [],
+      points: _session == null && _fixedTarget == null ? List.of(_manualPoints) : const [],
       formData: {
         for (final e in _formData.entries)
           if (!_lockedValues.containsKey(e.key)) e.key: e.value,
@@ -1829,7 +1855,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   Future<void> _restoreDraft() async {
     final draft = await _draftService.load(_draftKey);
     if (draft == null || !mounted) return;
-    final restorePoints = _session == null && draft.points.isNotEmpty;
+    final restorePoints =
+        _session == null && _fixedTarget == null && draft.points.isNotEmpty;
     setState(() {
       if (restorePoints) {
         _manualPoints
@@ -1861,7 +1888,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   void _discardDraft() {
     if (!mounted) return;
     setState(() {
-      if (_session == null) _manualPoints.clear();
+      if (_session == null && _fixedTarget == null) _manualPoints.clear();
       _formData = _blankForm();
       _featureStyle = null;
     });
@@ -2174,6 +2201,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       return false;
     }
 
+    _placeTargetPoint(); // jam dan posisi HP saat menyimpan
     setState(() => _isSaving = true);
 
     try {
@@ -2197,7 +2225,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       await _storageService.saveGeoData(geoData);
 
       // Sesi project ini selesai → lepas dari manajer multi-project.
-      TrackingSessionManager.instance.stop(widget.project.id);
+      if (_fixedTarget == null) TrackingSessionManager.instance.stop(widget.project.id);
       _manualPoints.clear();
       _recordSaved = !continueCollecting;
       _draftDebounce?.cancel();
@@ -2885,6 +2913,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   /// janggal (tepi poligon berpotongan, luas/panjang ≈0, titik ganda).
   /// Dulu dialog wajib muncul di setiap simpan. Return true = lanjut ke form.
   Future<bool> _confirmBeforeForm() async {
+    // Tidak ada titik GPS yang perlu dicek.
+    if (_fixedTarget != null) return true;
     final loc = _currentLocation;
     final meetsReq =
         loc == null || _locationService.pointMeetsCurrentRequirement(loc);
@@ -2938,6 +2968,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     return result ?? false;
   }
 
+  Future<void> _openForm() async {
+    // Konfirmasi hanya bila GPS/geometri perlu dicek.
+    final ok = await _confirmBeforeForm();
+    if (!ok || !mounted) return;
+    _showFormBottomSheet();
+  }
+
   Widget _buildWarningLine(String text) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
@@ -2986,10 +3023,18 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                         child: ListView(
                           padding: const EdgeInsets.all(AppTheme.spacingMedium),
                           children: [
-                            if (widget.target != null)
-                              if (farWarning(widget.target!.target, _collectedPoints)
-                                  case final warning?)
-                                _buildWarningLine('$warning You can still save it.'),
+                            if (_fixedTarget case final t?)
+                              ValueListenableBuilder<GeoPoint?>(
+                                valueListenable: _locationNotifier,
+                                builder: (_, phone, __) {
+                                  final warning = phone == null
+                                      ? 'Phone location is not available.'
+                                      : farWarning(t, [phone]);
+                                  return warning == null
+                                      ? const SizedBox.shrink()
+                                      : _buildWarningLine('$warning You can still save it.');
+                                },
+                              ),
                             AccuracySummary(
                               geometryType: widget.project.geometryType,
                               points: _collectedPoints,
@@ -3394,14 +3439,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                       : AppTheme.textSecondary, // Abu-abu tua jika disabled
                 ),
                 padding: EdgeInsets.zero,
-                onPressed: _canSaveData()
-                    ? () async {
-                        // Konfirmasi hanya bila GPS/geometri perlu dicek.
-                        final ok = await _confirmBeforeForm();
-                        if (!ok || !mounted) return;
-                        _showFormBottomSheet();
-                      }
-                    : null,
+                onPressed: _canSaveData() ? _openForm : null,
                 tooltip: _getConfirmTooltip(),
               ),
             ),
@@ -3529,7 +3567,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                     ..._buildExistingDataLayers(),
 
                     // Collected Points Layers (currently being collected)
-                    if (_collectedPoints.isNotEmpty) ...[
+                    if (_collectedPoints.isNotEmpty && _fixedTarget == null) ...[
                       // Line/Polygon stroke
                       if (widget.project.geometryType == GeometryType.line ||
                           widget.project.geometryType == GeometryType.polygon)
@@ -3713,7 +3751,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
         ),
 
       // Center Crosshair Marker dengan koordinat (hanya muncul setelah loading selesai)
-      if (!_isLoadingLocation)
+      if (!_isLoadingLocation && _fixedTarget == null)
         const Center(
           child: IgnorePointer(
             child: Padding(
@@ -4212,6 +4250,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       onAddPoint: _addCurrentPoint,
       onUndoPoint: _undoLastPoint,
       onClearPoints: _clearPoints,
+      onFillForm: _fixedTarget == null ? null : () => _openForm(),
       onHeightChanged: (h) {
         if (mounted) _bottomControlsHeight.value = h;
       },

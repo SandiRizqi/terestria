@@ -38,6 +38,14 @@ class GeoPoint {
   final double? rawLongitude;
   final double? rawAccuracy;
 
+  /// Titik memakai lokasi target penugasan, bukan hasil pengukuran. Posisi HP saat menyimpan
+  /// ([phoneLatitude], [phoneLongitude], [phoneAccuracy]; null = tidak ada) dikirim terpisah
+  /// supaya pemeriksa tetap tahu jaraknya.
+  final bool fromTarget;
+  final double? phoneLatitude;
+  final double? phoneLongitude;
+  final double? phoneAccuracy;
+
   GeoPoint({
     required this.latitude,
     required this.longitude,
@@ -55,6 +63,10 @@ class GeoPoint {
     this.rawLatitude,
     this.rawLongitude,
     this.rawAccuracy,
+    this.fromTarget = false,
+    this.phoneLatitude,
+    this.phoneLongitude,
+    this.phoneAccuracy,
   });
 
   /// Titik untuk DIREKAM ke jalur: koordinat mentah bila tersedia (tanpa
@@ -93,8 +105,19 @@ class GeoPoint {
       if (sdNorth != null) 'sdNorth': sdNorth,
       if (sdEast != null) 'sdEast': sdEast,
       if (sdUp != null) 'sdUp': sdUp,
+      ...targetJson,
     };
   }
+
+  /// Bagian JSON titik target, sama di HP dan di kiriman ke server; kosong untuk titik biasa.
+  Map<String, dynamic> get targetJson => {
+        if (fromTarget) ...{
+          'fromTarget': true,
+          'phoneLatitude': phoneLatitude,
+          'phoneLongitude': phoneLongitude,
+          'phoneAccuracy': phoneAccuracy,
+        },
+      };
 
   /// Toleran: angka boleh int/double/string (server lama), `fixQuality` /
   /// `satelliteCount` boleh camelCase atau snake_case. Lat/lon/timestamp wajib;
@@ -114,6 +137,10 @@ class GeoPoint {
       sdNorth: parseDouble(json['sdNorth']),
       sdEast: parseDouble(json['sdEast']),
       sdUp: parseDouble(json['sdUp']),
+      fromTarget: parseBool(json['fromTarget']),
+      phoneLatitude: parseDouble(json['phoneLatitude']),
+      phoneLongitude: parseDouble(json['phoneLongitude']),
+      phoneAccuracy: parseDouble(json['phoneAccuracy']),
     );
   }
 
@@ -149,6 +176,10 @@ class GeoPoint {
       rawLatitude: rawLatitude,
       rawLongitude: rawLongitude,
       rawAccuracy: rawAccuracy,
+      fromTarget: fromTarget,
+      phoneLatitude: phoneLatitude,
+      phoneLongitude: phoneLongitude,
+      phoneAccuracy: phoneAccuracy,
     );
   }
 

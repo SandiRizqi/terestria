@@ -43,6 +43,10 @@ class CollapsibleBottomControls extends StatefulWidget {
   final VoidCallback onUndoPoint;
   final VoidCallback onClearPoints;
 
+  /// Diisi bila lokasi sudah ditentukan penugasan: panel hanya berisi tombol membuka form,
+  /// tanpa Add point, Undo, dan Clear.
+  final VoidCallback? onFillForm;
+
   /// Tinggi yang ditempati panel dari tepi bawah layar (kartu + jarak bawah).
   final ValueChanged<double>? onHeightChanged;
 
@@ -60,6 +64,7 @@ class CollapsibleBottomControls extends StatefulWidget {
     required this.onAddPoint,
     required this.onUndoPoint,
     required this.onClearPoints,
+    this.onFillForm,
     this.onHeightChanged,
   }) : super(key: key);
 
@@ -188,6 +193,21 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
         ],
       );
 
+  List<Widget> _fixedLocation(VoidCallback onFillForm) => [
+        Text('Location set by the assignment',
+            style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: onFillForm,
+            icon: const Icon(Icons.edit_note, size: 24),
+            label: _oneLine('Fill in the form', weight: FontWeight.w600),
+            style: _filled(AppTheme.primaryColor),
+          ),
+        ),
+      ];
+
   /// Start/Stop (+ Pause/Resume saat tracking) + tombol sembunyikan/munculkan.
   Widget _trackingRow() => Row(
         children: [
@@ -268,7 +288,9 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
                       _addRow(),
                     ],
                   ]
-                : [_addRow()],
+                : widget.onFillForm != null
+                    ? _fixedLocation(widget.onFillForm!)
+                    : [_addRow()],
           ),
         ),
       ),

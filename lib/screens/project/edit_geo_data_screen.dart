@@ -330,7 +330,11 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                                 '${widget.geoData.collectedBy == null ? '' : ' by ${widget.geoData.collectedBy}'}',
                           ),
                           const SizedBox(height: 14),
-                          SizedBox(
+                          // Lokasi dari penugasan tidak bisa digeser.
+                          if (_points.any((p) => p.fromTarget))
+                            Text('Location set by the assignment.',
+                                style: TextStyle(color: AppTheme.textSecondary))
+                          else SizedBox(
                             width: double.infinity,
                             child: OutlinedButton.icon(
                               onPressed: _isSaving ? null : _editGeometry,

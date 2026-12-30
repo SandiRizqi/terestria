@@ -261,6 +261,7 @@ class SyncService {
                   'fixQuality': point.fixQuality,
                   'satelliteCount': point.satelliteCount,
                   'timestamp': point.timestamp.toUtc().toIso8601String(),
+                  ...point.targetJson,
                 })
             .toList(),
         'created_at': geoData.createdAt.toUtc().toIso8601String(),

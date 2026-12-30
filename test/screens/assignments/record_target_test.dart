@@ -17,6 +17,7 @@ import 'package:geoform_app/services/collection_draft_service.dart';
 import 'package:geoform_app/services/connectivity_service.dart';
 import 'package:geoform_app/services/database_service.dart';
 import 'package:geoform_app/services/pinned_values_service.dart';
+import 'package:geoform_app/services/sync_service.dart';
 import 'package:geoform_app/widgets/dynamic_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -59,6 +60,54 @@ void main() {
       expect(farWarning(target, const []), isNull);
       expect(farWarning(testTarget('P1'), [at(1)]), isNull);
     });
+  });
+
+  group('titik target', () {
+    final target = testTarget('P1', latitude: -6.6, longitude: 106.81);
+    GeoPoint phone(Duration age) => GeoPoint(
+        latitude: -6.601, longitude: 106.81, accuracy: 4, timestamp: _now.subtract(age));
+
+    test('memakai lokasi target; posisi HP ikut sebagai bukti, juga lewat JSON', () {
+      final p = targetPoint(target, phone: phone(const Duration(seconds: 5)), now: _now);
+      expect((p.latitude, p.longitude, p.accuracy, p.fromTarget), (-6.6, 106.81, 0, true));
+      final back = GeoPoint.fromJson(p.toJson());
+      expect((back.fromTarget, back.phoneLatitude, back.phoneLongitude, back.phoneAccuracy),
+          (true, -6.601, 106.81, 4));
+      final moved = back.copyWith(speed: 1);
+      expect((moved.fromTarget, moved.phoneLatitude), (true, -6.601));
+    });
+
+    test('posisi HP yang basi atau tidak ada tidak dipakai', () {
+      for (final old in [null, phone(const Duration(minutes: 5))]) {
+        final p = targetPoint(target, phone: old, now: _now);
+        expect((p.fromTarget, p.phoneLatitude), (true, null));
+      }
+    });
+
+    test('dikirim ke server; titik biasa tidak berubah', () {
+      Map<String, dynamic> sent(GeoPoint p) => (SyncService.buildGeoDataPayload(
+              testRecord('g1').copyWith(points: [p]), _project, const {})['points'] as List)
+          .single as Map<String, dynamic>;
+      final point = sent(targetPoint(target, phone: phone(Duration.zero), now: _now));
+      expect((point['fromTarget'], point['phoneLatitude'], point['phoneAccuracy']), (true, -6.601, 4));
+      expect(sent(testPoint(0)).keys, isNot(contains('fromTarget')));
+    });
+  });
+
+  testWidgets('edit: titik dari penugasan tidak bisa digeser', (tester) async {
+    Future<void> open(GeoPoint p) async {
+      await tester.pumpWidget(MaterialApp(
+          key: UniqueKey(),
+          home: EditGeoDataScreen(
+              geoData: testRecord('g1').copyWith(points: [p]), project: _project)));
+      await tester.pumpAndSettle();
+    }
+
+    await open(targetPoint(testTarget('P1', latitude: 0, longitude: 100), now: _now));
+    expect(find.text('Move the point'), findsNothing);
+    expect(find.text('Location set by the assignment.'), findsOneWidget);
+    await open(testPoint(0));
+    expect(find.text('Move the point'), findsOneWidget);
   });
 
   testWidgets('form: ID terkunci, menang atas pin, dan ikut tersimpan', (tester) async {
@@ -201,6 +250,24 @@ void main() {
       await tester.pump();
     }
 
+    testWidgets('target tanpa koordinat: titik tetap diambil di lapangan', (tester) async {
+      SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true});
+      await tester.runAsync(() async {
+        await useTestSqlite();
+        await DatabaseService().saveProject(_project);
+      });
+      await tester.pumpWidget(MaterialApp(
+          home: DataCollectionScreen(
+              project: _project, target: RecordTarget(testTarget('P1'), 'Plot ID'))));
+      await settle(tester, 16);
+      expect(find.text('Add point'), findsOneWidget);
+      expect(find.text('Fill in the form'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      ConnectivityService().stopMonitoring();
+      await tester.pump(const Duration(seconds: 20));
+    });
+
     testWidgets('titik tersimpan dengan target dan ID-nya; draft target lain tidak terbawa',
         (tester) async {
       tester.view.physicalSize = const Size(412, 915);
@@ -222,10 +289,14 @@ void main() {
               target: RecordTarget(
                   testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID'))));
       await settle(tester, 16);
-      await tester.tap(find.byTooltip('Save data'));
+      // Lokasi dari penugasan: tidak ada titik yang diambil atau digeser.
+      expect(find.text('Location set by the assignment'), findsOneWidget);
+      expect(find.text('Add point'), findsNothing);
+      expect(find.byTooltip('Undo last point'), findsNothing);
+      await tester.tap(find.text('Fill in the form'));
       await settle(tester);
 
-      expect(find.textContaining('from this target. You can still save it.'), findsOneWidget);
+      expect(find.text('Phone location is not available. You can still save it.'), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
       expect(find.text('milik P1'), findsOneWidget);
       expect(find.text('Save & next'), findsNothing);
@@ -236,6 +307,9 @@ void main() {
       final records = await tester.runAsync(() => DatabaseService().loadGeoData('p1'));
       expect(records!.single.targetId, 'id-P1');
       expect(records.single.formData, {'Plot ID': 'P1', 'Catatan': 'milik P1'});
+      // Draft versi lama berisi titik GPS; yang dipakai tetap lokasi target.
+      final point = records.single.points.single;
+      expect((point.latitude, point.longitude, point.fromTarget), (-6.6, 106.81, true));
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('collection_draft_p1@id-P1'), isFalse);
       expect(prefs.containsKey('collection_draft_p1@id-P2'), isTrue);

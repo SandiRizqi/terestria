@@ -1,6 +1,7 @@
 import '../../models/assignment.dart';
 import '../../models/geo_data_model.dart';
 import '../../widgets/map/tools/measure_math.dart' show haversineMeters;
+import '../project_rules.dart' show maxFixAge;
 
 /// Aturan penugasan di HP. Salinan `assignments/rules.py` di server untuk dipakai offline;
 /// `test/fixtures/assignment_status_cases.json` sama dengan milik server.
@@ -79,6 +80,22 @@ String? recordAgainWarning(AssignmentTarget target, String? username) {
 double? distanceTo(AssignmentTarget t, GeoPoint? from) => from == null || !t.hasPosition
     ? null
     : haversineMeters(from.latitude, from.longitude, t.latitude!, t.longitude!);
+
+/// Titik data target: lokasinya dari penugasan, bukan diukur ulang (akurasi 0). [phone] = posisi
+/// HP saat ini; fix yang lebih tua dari [maxFixAge] tidak dipakai sebagai bukti.
+GeoPoint targetPoint(AssignmentTarget t, {GeoPoint? phone, required DateTime now}) {
+  final fix = phone != null && now.difference(phone.timestamp) <= maxFixAge ? phone : null;
+  return GeoPoint(
+    latitude: t.latitude!,
+    longitude: t.longitude!,
+    accuracy: 0,
+    timestamp: now,
+    fromTarget: true,
+    phoneLatitude: fix?.latitude,
+    phoneLongitude: fix?.longitude,
+    phoneAccuracy: fix?.accuracy,
+  );
+}
 
 /// Peringatan bila titik yang direkam jauh dari target; null = cukup dekat. Data tetap bisa
 /// disimpan, dan pemeriksa melihat tanda yang sama.
