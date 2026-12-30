@@ -81,10 +81,13 @@ double? distanceTo(AssignmentTarget t, GeoPoint? from) => from == null || !t.has
     ? null
     : haversineMeters(from.latitude, from.longitude, t.latitude!, t.longitude!);
 
+GeoPoint? freshFix(GeoPoint? phone, DateTime now) =>
+    phone != null && now.difference(phone.timestamp) <= maxFixAge ? phone : null;
+
 /// Titik data target: lokasinya dari penugasan, bukan diukur ulang (akurasi 0). [phone] = posisi
 /// HP saat ini; fix yang lebih tua dari [maxFixAge] tidak dipakai sebagai bukti.
 GeoPoint targetPoint(AssignmentTarget t, {GeoPoint? phone, required DateTime now}) {
-  final fix = phone != null && now.difference(phone.timestamp) <= maxFixAge ? phone : null;
+  final fix = freshFix(phone, now);
   return GeoPoint(
     latitude: t.latitude!,
     longitude: t.longitude!,

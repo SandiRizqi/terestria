@@ -250,6 +250,69 @@ void main() {
       await tester.pump();
     }
 
+    group('Record dengan GPS', () {
+      const gps = MethodChannel('flutter.baseflow.com/geolocator');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const updates = MethodChannel('flutter.baseflow.com/geolocator_updates');
+      setUp(() => messenger.setMockMethodCallHandler(updates, (_) async => null));
+      tearDown(() {
+        messenger.setMockMethodCallHandler(gps, null);
+        messenger.setMockMethodCallHandler(updates, null);
+      });
+
+      Future<void> openAt(WidgetTester tester, double latitude) async {
+        SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true});
+        messenger.setMockMethodCallHandler(
+            permissions,
+            (c) async => c.method == 'requestPermissions'
+                ? {for (final p in c.arguments as List) p: 1}
+                : 1);
+        messenger.setMockMethodCallHandler(
+            gps,
+            (c) async => switch (c.method) {
+                  'isLocationServiceEnabled' => true,
+                  'checkPermission' || 'requestPermission' => 3,
+                  _ => {
+                      'latitude': latitude,
+                      'longitude': 106.81,
+                      'accuracy': 5.0,
+                      'timestamp': DateTime.now().millisecondsSinceEpoch,
+                    },
+                });
+        await tester.runAsync(() async {
+          await useTestSqlite();
+          await DatabaseService().saveProject(_project);
+        });
+        await tester.pumpWidget(MaterialApp(
+            home: DataCollectionScreen(
+                project: _project,
+                target: RecordTarget(
+                    testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID'))));
+        await settle(tester, 16);
+      }
+
+      Future<void> close(WidgetTester tester) async {
+        await tester.pumpWidget(const SizedBox());
+        ConnectivityService().stopMonitoring();
+        await tester.pump(const Duration(seconds: 20));
+      }
+
+      testWidgets('di dekat target: form langsung terbuka', (tester) async {
+        await openAt(tester, -6.6001); // 11 m
+        expect(find.text('Survey data'), findsOneWidget);
+        expect(find.textContaining('You can still save it.'), findsNothing);
+        await close(tester);
+      });
+
+      testWidgets('masih jauh: peta dengan jaraknya', (tester) async {
+        await openAt(tester, -6.602); // 222 m
+        expect(find.text('Survey data'), findsNothing);
+        expect(find.text('You are 222 m from this target.'), findsOneWidget);
+        expect(find.text('Fill in the form'), findsOneWidget);
+        await close(tester);
+      });
+    });
+
     testWidgets('target tanpa koordinat: titik tetap diambil di lapangan', (tester) async {
       SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true});
       await tester.runAsync(() async {

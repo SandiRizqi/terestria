@@ -165,6 +165,24 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     return t != null && t.hasPosition && widget.project.geometryType == GeometryType.point ? t : null;
   }
 
+  bool _draftRestored = false;
+  bool _nearChecked = false;
+
+  /// Sudah di dekat target saat layar dibuka: langsung ke form. Hanya dinilai sekali, dari
+  /// posisi pertama, supaya form tidak muncul tiba-tiba saat user memakai peta.
+  void _openFormWhenNear() {
+    final t = _fixedTarget;
+    final phone = freshFix(_currentLocation, DateTime.now());
+    if (_nearChecked || !_draftRestored || !mounted || t == null || phone == null) return;
+    _nearChecked = true;
+    if (farWarning(t, [phone]) != null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // Dialog izin atau layar lain sedang terbuka: tombol di peta tetap ada.
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _openForm();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   void _placeTargetPoint() {
     final t = _fixedTarget;
     if (t == null) return;
@@ -290,6 +308,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       _placeTargetPoint();
       _followMe = false;
       _userMovedMap = true;
+      _locationNotifier.addListener(_openFormWhenNear);
     }
 
     // Inisialisasi AnimationController untuk smooth marker movement. Hanya
@@ -754,6 +773,8 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     await _settingsService.initialize();
     if (mounted) await _loadExistingData();
     if (mounted) await _restoreDraft();
+    _draftRestored = true;
+    if (mounted) _openFormWhenNear();
   }
 
   /// Dipanggil setiap kali settings berubah (listener di SettingsService).
@@ -4233,6 +4254,17 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
   }
 
   Widget _buildBottomControls() {
+    final t = _fixedTarget;
+    if (t == null) return _bottomControls();
+    // Jarak ke target ikut berubah selama surveyor berjalan.
+    return ValueListenableBuilder<GeoPoint?>(
+      valueListenable: _locationNotifier,
+      builder: (_, phone, __) => _bottomControls(
+          fixedLocationText: phone == null ? null : farWarning(t, [phone])),
+    );
+  }
+
+  Widget _bottomControls({String? fixedLocationText}) {
     return CollapsibleBottomControls(
       isExpanded: _isBottomSheetExpanded,
       onToggleExpanded: () {
@@ -4251,6 +4283,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       onUndoPoint: _undoLastPoint,
       onClearPoints: _clearPoints,
       onFillForm: _fixedTarget == null ? null : () => _openForm(),
+      fixedLocationText: fixedLocationText ?? 'Location set by the assignment',
       onHeightChanged: (h) {
         if (mounted) _bottomControlsHeight.value = h;
       },

@@ -47,6 +47,9 @@ class CollapsibleBottomControls extends StatefulWidget {
   /// tanpa Add point, Undo, dan Clear.
   final VoidCallback? onFillForm;
 
+  /// Keterangan di atas tombol form, mis. jarak ke target.
+  final String fixedLocationText;
+
   /// Tinggi yang ditempati panel dari tepi bawah layar (kartu + jarak bawah).
   final ValueChanged<double>? onHeightChanged;
 
@@ -65,6 +68,7 @@ class CollapsibleBottomControls extends StatefulWidget {
     required this.onUndoPoint,
     required this.onClearPoints,
     this.onFillForm,
+    this.fixedLocationText = 'Location set by the assignment',
     this.onHeightChanged,
   }) : super(key: key);
 
@@ -194,7 +198,8 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
       );
 
   List<Widget> _fixedLocation(VoidCallback onFillForm) => [
-        Text('Location set by the assignment',
+        Text(widget.fixedLocationText,
+            textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
         const SizedBox(height: 10),
         SizedBox(
