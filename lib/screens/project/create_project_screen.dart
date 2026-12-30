@@ -431,10 +431,12 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
       ),
       body: ContentWidth(child: SafeArea(
         top: false,
+        bottom: false,
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: EdgeInsets.fromLTRB(
+                16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               const FormSectionLabel('Project Name'),
               TextFormField(

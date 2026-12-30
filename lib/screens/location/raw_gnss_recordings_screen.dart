@@ -140,6 +140,7 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
         const SizedBox(width: 16),
       ]),
       body: ContentWidth(child: SafeArea(
+        bottom: false,
         child: sessions == null
             ? const Center(child: CircularProgressIndicator())
             : sessions.isEmpty
@@ -153,7 +154,8 @@ class _RawGnssRecordingsScreenState extends State<RawGnssRecordingsScreen> {
                     ),
                   ))
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                    padding: EdgeInsets.fromLTRB(
+                        16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
                     children: [
                       Text('${sessions.length} recording(s) · ${_size(total)}',
                           style: TextStyle(

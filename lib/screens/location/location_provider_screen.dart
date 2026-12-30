@@ -773,9 +773,10 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
           ],
         ),
         body: ContentWidth(child: SafeArea(
-          top: true,
+          bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            padding: EdgeInsets.fromLTRB(
+                16, 4, 16, 16 + MediaQuery.paddingOf(context).bottom),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

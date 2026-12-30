@@ -135,9 +135,11 @@ class _ProjectGroupsScreenState extends State<ProjectGroupsScreen> {
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: 'Project groups'),
       body: SafeArea(
+        bottom: false,
         child: ContentWidth(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: EdgeInsets.fromLTRB(
+                16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
             children: [
               if (requests.isNotEmpty) ...[
                 const TemplateSectionLabel('Your requests',
@@ -323,9 +325,11 @@ class _SendGroupRequestScreenState extends State<SendGroupRequestScreen> {
       backgroundColor: AppTheme.scaffoldBackground,
       appBar: templateAppBar(context, title: 'Add to project group'),
       body: SafeArea(
+        bottom: false,
         child: ContentWidth(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: EdgeInsets.fromLTRB(
+                16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
             children: [
               Text(widget.group.name,
                   style: TextStyle(

@@ -382,6 +382,7 @@ class _CacheManagementScreenState extends State<CacheManagementScreen> {
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               top: false,
+              bottom: false,
               child: Column(
                 children: [
                   _buildSummaryCard(),

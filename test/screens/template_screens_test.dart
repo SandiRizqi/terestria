@@ -321,6 +321,31 @@ void main() {
     expect(tester.getRect(last).bottom, lessThanOrEqualTo(740 - 34));
   });
 
+  for (final (name, screen) in [
+    ('Settings', const SettingsScreen() as Widget),
+    ('GPS settings', const GpsSettingsScreen()),
+    ('Location Provider', const LocationProviderScreen()),
+  ]) {
+    testWidgets('$name: bergulir sampai tepi bawah layar iPhone', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.padding = const FakeViewPadding(bottom: 34);
+      tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+      await _push(tester, screen, settle: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      final scroll = find.byWidgetPredicate((w) =>
+          (w is ListView && w.scrollDirection == Axis.vertical) || w is SingleChildScrollView && w.scrollDirection == Axis.vertical);
+      expect(tester.getRect(scroll.first).bottom, 740);
+      final w = tester.widget(scroll.first);
+      final padding = (w is ListView ? w.padding : (w as SingleChildScrollView).padding)! as EdgeInsets;
+      expect(padding.bottom, greaterThanOrEqualTo(34));
+
+      // Location Provider punya timer berkala yang baru berhenti sesudah layarnya ditutup.
+      await tester.pumpWidget(const SizedBox());
+      ConnectivityService().stopMonitoring();
+      await tester.pump(const Duration(seconds: 10));
+    });
+  }
+
   group('T21 Analysis', () {
     AnalysisReportService service(Object Function(String endpoint) body) =>
         AnalysisReportService(

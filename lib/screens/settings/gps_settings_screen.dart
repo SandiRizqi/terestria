@@ -96,8 +96,9 @@ class _GpsSettingsScreenState extends State<GpsSettingsScreen> {
         ],
       ),
       body: ContentWidth(child: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             _sectionTitle('Basic'),
             _card([

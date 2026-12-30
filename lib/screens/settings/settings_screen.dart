@@ -135,8 +135,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
       body: ContentWidth(child: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             _buildHeader(),
 

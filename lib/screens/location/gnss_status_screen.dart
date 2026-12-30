@@ -160,6 +160,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
           const SizedBox(width: 16),
         ]),
         body: ContentWidth(child: SafeArea(
+          bottom: false,
           child: Column(
             children: [
               _header(),
@@ -220,7 +221,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
         if (wide) {
           final plot = (c.maxHeight - 2 * pad).clamp(160.0, c.maxWidth * 0.55);
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(pad),
+            padding: EdgeInsets.fromLTRB(
+                pad, pad, pad, pad + MediaQuery.paddingOf(context).bottom),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -234,7 +236,8 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
         // Portrait: skyplot tidak lebih dari ~60 % tinggi tab.
         final plot = (c.maxWidth - 2 * pad).clamp(160.0, c.maxHeight * 0.6);
         return ListView(
-          padding: const EdgeInsets.fromLTRB(pad, 12, pad, 24),
+          padding: EdgeInsets.fromLTRB(
+              pad, 12, pad, 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             Center(
                 child:
@@ -267,7 +270,7 @@ class _GnssStatusScreenState extends State<GnssStatusScreen> {
   }
 
   Widget _scroll(List<Widget> children) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: children,
       );
 
