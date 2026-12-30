@@ -19,9 +19,9 @@ Future<Directory> useTestSqlite() async {
   return dir;
 }
 
-/// Baris `geo_data` untuk skema v8 beku: [DatabaseService.geoDataToRow] tanpa kolom v10.
+/// Baris `geo_data` untuk skema v8 beku: [DatabaseService.geoDataToRow] tanpa kolom sesudah v9.
 Map<String, Object?> v8GeoDataRow(GeoData g) => DatabaseService.geoDataToRow(g)
-  ..removeWhere((k, _) => GeoDataStore.columnsAddedInV10.contains(k));
+  ..removeWhere((k, _) => GeoDataStore.columnsAddedAfterV9.contains(k));
 
 /// Path berkas DB utama app di folder test saat ini.
 Future<String> appDatabasePath() async =>

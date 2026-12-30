@@ -57,11 +57,13 @@ class GeoDataStore {
     'rejectedWhileEditing': 'INTEGER DEFAULT 0',
     // v10: dihapus di server saat HP masih punya edit (tasks/spec-sync-server-deleted.md).
     'deletedOnServer': 'INTEGER DEFAULT 0',
+    // v12: target penugasan yang dikerjakan titik ini.
+    'targetId': 'TEXT',
   };
 
-  /// Kolom `geo_data` yang ditambahkan sesudah v9 (DB v10). Test skema lama membuang kolom ini
+  /// Kolom `geo_data` yang ditambahkan sesudah v9 (DB v10 dan v12). Test skema lama membuang kolom ini
   /// dari [DatabaseService.geoDataToRow].
-  static const columnsAddedInV10 = [
+  static const columnsAddedAfterV9 = [
     'formVersion',
     'lastSyncErrorCode',
     'verificationStatus',
@@ -70,6 +72,7 @@ class GeoDataStore {
     'validationErrors',
     'rejectedWhileEditing',
     'deletedOnServer',
+    'targetId',
   ];
 
   static String _createRecordsSql(String name) => 'CREATE TABLE $name (\n'

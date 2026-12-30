@@ -13,6 +13,7 @@ import '../models/sync_conflict.dart';
 import '../utils/app_logger.dart';
 import '../utils/project_list.dart';
 import '../utils/geometry_stats.dart';
+import 'assignments/assignment_store.dart';
 import 'geo_data_store.dart';
 import 'group_requests/group_request_store.dart';
 import 'large_column_reader.dart';
@@ -38,7 +39,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static Database? _database;
-  static const int _databaseVersion = 11;
+  static const int _databaseVersion = 12;
 
   /// Versi skema DB (dicantumkan di info log diagnostik).
   static const int schemaVersion = _databaseVersion;
@@ -229,6 +230,8 @@ class DatabaseService {
     await _createSyncConflictsTable(db);
 
     await GroupRequestStore.createTables(db);
+
+    await AssignmentStore.createTables(db);
   }
 
   /// Versi server dari record yang KONFLIK (server menolak push dengan 409,
@@ -387,6 +390,12 @@ class DatabaseService {
       // Permintaan masuk project group (gis-backend tasks/spec-project-group-requests.md).
       // Hanya tabel baru.
       await GroupRequestStore.createTables(db);
+    }
+
+    if (oldVersion < 12) {
+      // Penugasan (gis-backend tasks/spec-assignments.md §9): tabel baru dan kolom `targetId`.
+      await AssignmentStore.createTables(db);
+      await GeoDataStore.addMissingColumns(db);
     }
   }
 
@@ -587,6 +596,7 @@ class DatabaseService {
             : jsonEncode(geoData.validationErrors),
         'rejectedWhileEditing': geoData.rejectedWhileEditing ? 1 : 0,
         'deletedOnServer': geoData.deletedOnServer ? 1 : 0,
+        'targetId': geoData.targetId,
       };
 
   /// Baris record lengkap lewat [GeoDataStore.full]: kolom `points` besar
@@ -886,6 +896,7 @@ class DatabaseService {
     await GeoDataStore(db).clearAll();
     await db.delete('projects');
     await GroupRequestStore.clearAll(db);
+    await AssignmentStore.clearAll(db);
   }
 
   Future<void> closeDatabase() async {
@@ -1002,6 +1013,7 @@ class DatabaseService {
       validationErrors: _validationErrorsFromColumn(map['validationErrors']),
       rejectedWhileEditing: map['rejectedWhileEditing'] == 1,
       deletedOnServer: map['deletedOnServer'] == 1,
+      targetId: map['targetId'] as String?,
     );
   }
 

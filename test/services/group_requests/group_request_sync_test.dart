@@ -426,7 +426,7 @@ void main() {
 
       expect((await db.loadProjects()).single.id, 'p1');
       expect((await db.loadGeoData('p1')).single.points, hasLength(3));
-      expect(await (await db.database).getVersion(), 11);
+      expect(await (await db.database).getVersion(), DatabaseService.schemaVersion);
       await sync.queue(_project('p1'), _group);
       expect(await store.queuedCount('budi'), 1);
     });

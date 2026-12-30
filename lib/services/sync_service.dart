@@ -16,6 +16,7 @@ import 'crashlytics_service.dart';
 import 'connectivity_service.dart';
 import 'sync_watermark_service.dart';
 import 'pull_preflight.dart';
+import 'assignments/assignment_sync.dart';
 import 'group_requests/group_request_sync.dart';
 
 import '../utils/app_logger.dart';
@@ -39,6 +40,9 @@ class SyncService {
 
   /// Null hanya di test yang tidak menyangkut project group.
   final GroupRequestSync? _groupRequests;
+
+  /// Tarik tugas sesudah titik terkirim; null hanya di test yang tidak menyangkut tugas.
+  final Future<void> Function()? _refreshAssignments;
 
   static const _tag = 'SYNC';
 
@@ -71,7 +75,8 @@ class SyncService {
         _photoSyncService = PhotoSyncService(),
         _connectivity = ConnectivityService(),
         _watermark = SyncWatermarkService(),
-        _groupRequests = GroupRequestSync.instance;
+        _groupRequests = GroupRequestSync.instance,
+        _refreshAssignments = (() => AssignmentSync.instance.refresh());
 
   /// Konstruktor untuk pengujian: memungkinkan injeksi dependency.
   /// Argumen yang tidak diberikan jatuh ke singleton default.
@@ -82,12 +87,14 @@ class SyncService {
     ConnectivityService? connectivity,
     SyncWatermarkService? watermark,
     GroupRequestSync? groupRequests,
+    Future<void> Function()? refreshAssignments,
   })  : _apiService = apiService ?? ApiService(),
         _storageService = storageService ?? StorageService(),
         _photoSyncService = photoSyncService ?? PhotoSyncService(),
         _connectivity = connectivity ?? ConnectivityService(),
         _watermark = watermark ?? SyncWatermarkService(),
-        _groupRequests = groupRequests;
+        _groupRequests = groupRequests,
+        _refreshAssignments = refreshAssignments;
 
   static const String geoDataPushEndpoint = ApiConfig.syncDataEndpoint;
   static const String projectAccessEndpoint = '${ApiConfig.syncProjectEndpoint}access/';
@@ -260,6 +267,10 @@ class SyncService {
         if (restore) 'restore': true,
         // Versi form saat record diisi; server lama mengabaikannya.
         if (geoData.formVersion != null) 'form_version': geoData.formVersion,
+        // Hanya kiriman pertama: sesudahnya hubungan ke target milik server, dan pemeriksa bisa
+        // sudah memindahkannya.
+        if (geoData.targetId != null && geoData.serverUpdatedAt == null)
+          'assignment_target_id': geoData.targetId,
         // SELALU dikirim: null = kembali ke default (server menghapus style).
         // Server tanpa kolom style (versi lama) mengabaikannya.
         'style': featureStyleToJson(geoData.style),
@@ -341,6 +352,7 @@ class SyncService {
 
       await _storageService.saveGeoData(
         applyServerStyle(geoData, raw, existingGeoData).copyWith(
+          targetId: existingGeoData.targetId,
           formData: processedFormData,
           isSynced: true,
           serverUpdatedAt: geoData.updatedAt,
@@ -1030,6 +1042,9 @@ class SyncService {
           ? BatchSyncResult(
               total: 0, successCount: 0, failCount: 0, errors: const [])
           : await syncMultipleGeoData(pending, current, onProgress: onProgress);
+      if (uploaded.successCount > 0 && pending.any((g) => g.targetId != null)) {
+        await _refreshAssignments?.call();
+      }
       return skipped.isEmpty
           ? uploaded
           : _withSkippedConflicts(uploaded, skipped);
@@ -1056,7 +1071,11 @@ class SyncService {
   }) {
     return runExclusive(() async {
       final result = await _syncAllUnsyncedData(onProgress: onProgress);
-      if (!result.abortedDueToConnection) await maybeCheckProjectAccess();
+      if (!result.abortedDueToConnection) {
+        // Sesudah titik terkirim, supaya status target langsung benar.
+        if (!result.abortedDueToAuth) await _refreshAssignments?.call();
+        await maybeCheckProjectAccess();
+      }
       return result;
     });
   }
@@ -1714,6 +1733,7 @@ class SyncService {
           final local = await _storageService.getGeoDataById(geoDataId);
           await _storageService.saveGeoData(
               applyServerStyle(server, conflict.serverJson, local).copyWith(
+            targetId: local?.targetId,
             formData: formData,
             isSynced: true,
             syncedAt: DateTime.now(),
