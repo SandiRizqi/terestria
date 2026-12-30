@@ -1,3 +1,4 @@
+import 'package:latlong2/latlong.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -119,6 +120,32 @@ void main() {
         textScaler: TextScaler.noScaling);
     expect(layers.whereType<PolygonLayer>().single.polygons, hasLength(1));
     expect(layers.whereType<MarkerLayer>().single.markers, hasLength(1));
+  });
+
+  test('layer user: lubang polygon tidak ikut terwarnai', () {
+    final outer = [[100.0, 0.0], [100.4, 0.0], [100.4, 0.4], [100.0, 0.4], [100.0, 0.0]];
+    final hole = [[100.1, 0.1], [100.2, 0.1], [100.2, 0.2], [100.1, 0.1]];
+    Map<String, dynamic> feature(String type, List coordinates) => {
+          'properties': {},
+          'geometry': {'type': type, 'coordinates': coordinates}
+        };
+    final polygons = buildUserLayer(
+            _layer('A'),
+            {
+              'features': [
+                feature('Polygon', [outer, hole]),
+                feature('MultiPolygon', [
+                  [outer],
+                  [outer, hole, [[100.3, 0.3]]] // lubang rusak dilewati, polygonnya tetap ada
+                ]),
+              ]
+            },
+            textScaler: TextScaler.noScaling)
+        .whereType<PolygonLayer>()
+        .single
+        .polygons;
+    expect([for (final p in polygons) p.holePointsList?.length ?? 0], [1, 0, 1]);
+    expect(polygons.first.holePointsList!.single.first, const LatLng(0.1, 100.1));
   });
 
   testWidgets('peta tugas: saat mengukur, mengetuk target menambah titik ukur', (tester) async {

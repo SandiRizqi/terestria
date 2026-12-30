@@ -40,6 +40,10 @@ List<Widget> buildUserLayer(LayerModel layer, Map<String, dynamic> geoJson,
     if (outer.length < 3) return;
     polygons.add(Polygon(
         points: [for (final c in outer) _latLng(c as List)],
+        holePointsList: [
+          for (final hole in rings.skip(1).cast<List>())
+            if (hole.length >= 3) [for (final c in hole) _latLng(c as List)],
+        ],
         color: style.fillColor.withValues(alpha: style.fillOpacity),
         borderColor: style.strokeColor,
         borderStrokeWidth: style.strokeWidth));
