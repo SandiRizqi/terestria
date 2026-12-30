@@ -79,6 +79,23 @@ void main() {
     expect(find.text('Layer B'), findsOneWidget);
   });
 
+  testWidgets('panel Layers: gagal disimpan, tombol tidak ikut menyala', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: LayersSheet(
+            layers: [_layer('A')],
+            onToggle: (_, __) async => throw StateError('disk'),
+            onAdd: () async => [])));
+    // Seluruh baris bisa diketuk, dan namanya terbaca oleh pembaca layar.
+    await tester.tap(find.text('Layer A'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    expect(find.text('0 of 1 active'), findsOneWidget);
+    expect(find.text('Could not change this layer. Try again.'), findsOneWidget);
+    expect(tester.getSemantics(find.byType(Switch)).label, contains('Layer A'));
+  });
+
   test('layer user: satu fitur rusak dilewati, label ikut digambar', () {
     final layers = buildUserLayer(
         _layer('A', label: 'nama'),

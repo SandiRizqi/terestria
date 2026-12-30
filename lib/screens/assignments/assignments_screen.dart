@@ -127,10 +127,14 @@ class _AssignmentsScreenState extends State<AssignmentsScreen> {
                           if (shown.isEmpty)
                             _closed
                                 ? const AssignmentEmpty(title: 'No closed assignments')
-                                : const AssignmentEmpty(
-                                    title: 'No active assignments',
-                                    text: 'Work assigned to you shows up here. '
-                                        'Pull down to check again.'),
+                                : _fetchedAt == null
+                                    ? const AssignmentEmpty(
+                                        title: 'Assignments not downloaded yet',
+                                        text: 'Connect to the internet, then pull down.')
+                                    : const AssignmentEmpty(
+                                        title: 'No active assignments',
+                                        text: 'Work assigned to you shows up here. '
+                                            'Pull down to check again.'),
                           for (final v in shown)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),

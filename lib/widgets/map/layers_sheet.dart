@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/layer_model.dart';
 import '../../screens/layers/layers_screen.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/app_logger.dart';
 import '../common/modal_parts.dart';
 
 /// Panel Layers untuk semua peta: nyalakan atau matikan layer, dan tambah layer baru.
@@ -46,20 +47,30 @@ class _LayersSheetState extends State<LayersSheet> {
   late List<LayerModel> _layers = List.of(widget.layers);
   final _loading = <String>{};
 
+  bool _failed = false;
+
   Future<void> _toggle(LayerModel layer, bool active) async {
-    setState(() => _loading.add(layer.id));
+    setState(() {
+      _loading.add(layer.id);
+      _failed = false;
+    });
+    var saved = false;
     try {
       await widget.onToggle(layer, active);
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loading.remove(layer.id);
-          _layers = [
-            for (final l in _layers) l.id == layer.id ? l.copyWith(isActive: active) : l,
-          ];
-        });
-      }
+      saved = true;
+    } catch (e, st) {
+      logError('Could not change layer ${layer.id}', tag: 'LAYER', error: e, stack: st);
     }
+    if (!mounted) return;
+    setState(() {
+      _loading.remove(layer.id);
+      _failed = !saved;
+      if (saved) {
+        _layers = [
+          for (final l in _layers) l.id == layer.id ? l.copyWith(isActive: active) : l,
+        ];
+      }
+    });
   }
 
   Future<void> _add() async {
@@ -94,7 +105,14 @@ class _LayersSheetState extends State<LayersSheet> {
                   child: Text('No layers on this phone yet. Add a file such as GeoJSON, KMZ, or SHP.',
                       style: TextStyle(fontSize: 14, color: AppTheme.textSecondary)),
                 ),
-              for (final layer in _layers) _tile(layer),
+              // Di dalam panel: snackbar tertutup oleh panel ini.
+              if (_failed)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Text('Could not change this layer. Try again.',
+                      style: TextStyle(fontSize: 14, color: AppTheme.errorText)),
+                ),
+              for (final layer in _layers) MergeSemantics(child: _tile(layer)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: OutlinedButton.icon(
@@ -111,6 +129,7 @@ class _LayersSheetState extends State<LayersSheet> {
   Widget _tile(LayerModel layer) {
     final color = layer.style.fillColor;
     return ListTile(
+      onTap: _loading.contains(layer.id) ? null : () => _toggle(layer, !layer.isActive),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       leading: Container(
         width: 40,

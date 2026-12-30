@@ -14,6 +14,7 @@ Future<TargetAction?> showTargetSheet(BuildContext context,
         {required AssignmentTarget target,
         required String? username,
         required double? distance,
+        required bool locationOff,
         required String? block,
         required bool hasRecord}) =>
     showModalBottomSheet<TargetAction>(
@@ -23,6 +24,7 @@ Future<TargetAction?> showTargetSheet(BuildContext context,
           target: target,
           username: username,
           distance: distance,
+          locationOff: locationOff,
           block: block,
           hasRecord: hasRecord),
     );
@@ -38,12 +40,14 @@ class _TargetSheet extends StatelessWidget {
       {required this.target,
       required this.username,
       required this.distance,
+      required this.locationOff,
       required this.block,
       required this.hasRecord});
 
   final AssignmentTarget target;
   final String? username;
   final double? distance;
+  final bool locationOff;
   final String? block;
   final bool hasRecord;
 
@@ -81,7 +85,9 @@ class _TargetSheet extends StatelessWidget {
                     !t.hasPosition
                         ? 'No location for this target'
                         : distance == null
-                            ? 'Waiting for GPS'
+                            ? locationOff
+                                ? 'Location is off. Allow it in the phone settings.'
+                                : 'Waiting for GPS'
                             : '${formatDistance(distance!)} away',
                     style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
               ],

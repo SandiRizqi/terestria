@@ -41,10 +41,12 @@ bool matchesFilter(TargetFilter filter, AssignmentTarget t) => switch (filter) {
         t.status == TargetStatus.approved || t.status == TargetStatus.reportedElsewhere,
     };
 
-/// Posisi HP selama layar terbuka; tanpa izin lokasi tidak pernah memberi posisi.
+/// Posisi HP selama layar terbuka; tanpa izin lokasi berakhir dengan galat.
 Stream<GeoPoint> _phoneLocations() async* {
   final service = LocationServiceV2();
-  if (!await service.checkAndRequestPermission(requestBackground: false)) return;
+  if (!await service.checkAndRequestPermission(requestBackground: false)) {
+    throw StateError('Location permission not granted');
+  }
   await service.initialize();
   await service.loadLocationSettings();
   await service.startForegroundTracking();
@@ -101,6 +103,9 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
   bool _loaded = false;
   GeoPoint? _location;
 
+  /// Izin ditolak atau GPS gagal: posisi tidak akan datang, jadi jangan menyuruh menunggu.
+  bool _locationOff = false;
+
   /// Posisi saat daftar terakhir diurutkan, supaya baris tidak melompat setiap posisi berubah.
   GeoPoint? _sortedFrom;
   bool _map = true;
@@ -113,8 +118,10 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     _changes.addListener(_load);
     _load();
     _refresh(quiet: true);
-    _locationSub = widget.locations().listen(_onLocation,
-        onError: (Object e) => logWarn('Location for assignment failed: $e', tag: 'ASSIGNMENT'));
+    _locationSub = widget.locations().listen(_onLocation, onError: (Object e) {
+      logWarn('Location for assignment failed: $e', tag: 'ASSIGNMENT');
+      if (mounted) setState(() => _locationOff = true);
+    });
   }
 
   @override
@@ -129,6 +136,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     if (!mounted) return;
     setState(() {
       _location = p;
+      _locationOff = false;
       final from = _sortedFrom;
       if (from == null ||
           haversineMeters(from.latitude, from.longitude, p.latitude, p.longitude) > 15) {
@@ -197,6 +205,7 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
         target: t,
         username: view.username,
         distance: distanceTo(t, _location),
+        locationOff: _locationOff,
         block: recordBlock(view.assignment, t, view.username, widget.now()),
         hasRecord: view.myRecords.containsKey(t.id));
     if (!mounted || action == null) return;
@@ -330,6 +339,12 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
             options: _filters(view.targets),
             selected: _filter,
             onSelected: (f) => setState(() => _filter = f)),
+        if (_map && _mapNote(shown) != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: Text(_mapNote(shown)!,
+                style: TextStyle(fontSize: 13, color: AppTheme.textSecondary)),
+          ),
         const SizedBox(height: 6),
         Expanded(
           child: _map
@@ -339,6 +354,17 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
         ),
       ],
     );
+  }
+
+  /// Peta kosong atau tidak lengkap harus menyebut sebabnya; di daftar semuanya terlihat.
+  static String? _mapNote(List<AssignmentTarget> shown) {
+    if (shown.isEmpty) return 'No targets found.';
+    final unplaced = shown.where((t) => !t.hasPosition).length;
+    return switch (unplaced) {
+      0 => null,
+      1 => '1 target has no location. Open the list to see it.',
+      _ => '$unplaced targets have no location. Open the list to see them.',
+    };
   }
 
   Widget _list(AssignmentView view, List<AssignmentTarget> shown) => RefreshIndicator(
@@ -402,7 +428,9 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
             label: Text(!_nearestFirst
                 ? 'Sorted by ID'
                 : _sortedFrom == null
-                    ? 'Sorted by ID until GPS is ready'
+                    ? _locationOff
+                        ? 'Sorted by ID, location is off'
+                        : 'Sorted by ID until GPS is ready'
                     : 'Nearest first'),
           ),
         ],

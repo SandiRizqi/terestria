@@ -84,6 +84,17 @@ void main() {
     });
   });
 
+  testWidgets('belum pernah terunduh: tidak mengaku tidak ada tugas', (tester) async {
+    source
+      ..views = []
+      ..fetched = null;
+    refreshed = AssignmentRefresh.failed;
+    await tester.pumpWidget(MaterialApp(home: listScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('No active assignments'), findsNothing);
+    expect(find.text('Assignments not downloaded yet'), findsOneWidget);
+  });
+
   group('kartu beranda', () {
     Future<void> pump(WidgetTester tester) async {
       await tester.pumpWidget(MaterialApp(
@@ -181,6 +192,27 @@ void main() {
       await tester.tap(find.text('P2'));
       await tester.pumpAndSettle();
       expect(find.text('Waiting for GPS'), findsOneWidget);
+    });
+
+    testWidgets('izin lokasi ditolak: tidak mengaku menunggu GPS', (tester) async {
+      targets([testTarget('P2', latitude: 0, longitude: 100)]);
+      await pump(tester, gps: Stream.error(StateError('denied')));
+      expect(find.text('Sorted by ID, location is off'), findsOneWidget);
+      await tester.tap(find.text('P2'));
+      await tester.pumpAndSettle();
+      expect(find.text('Waiting for GPS'), findsNothing);
+      expect(find.text('Location is off. Allow it in the phone settings.'), findsOneWidget);
+    });
+
+    testWidgets('peta menjelaskan target yang tidak tampak di peta', (tester) async {
+      targets([testTarget('P1', latitude: 0, longitude: 100), testTarget('P2')]);
+      await pump(tester, map: true);
+      expect(find.text('1 target has no location. Open the list to see it.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No targets found.'), findsOneWidget);
+      targets([]);
+      await pump(tester, map: true);
     });
 
     testWidgets('saringan dan pencarian berlaku untuk peta dan daftar', (tester) async {
