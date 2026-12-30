@@ -1,0 +1,23 @@
+{
+ "target": [
+  {"name": "no data", "decisions": [], "reported": false, "status": "todo"},
+  {"name": "reported on web", "decisions": [], "reported": true, "status": "reported_elsewhere"},
+  {"name": "waiting", "decisions": [""], "reported": false, "status": "submitted"},
+  {"name": "waiting wins over web report", "decisions": [""], "reported": true, "status": "submitted"},
+  {"name": "all rejected", "decisions": ["rejected", "rejected"], "reported": false, "status": "rejected"},
+  {"name": "rejected wins over web report", "decisions": ["rejected"], "reported": true, "status": "rejected"},
+  {"name": "one of two rejected", "decisions": ["rejected", ""], "reported": false, "status": "submitted"},
+  {"name": "approved with unused copy", "decisions": ["not_used", "approved"], "reported": true, "status": "approved"},
+  {"name": "approved wins over waiting", "decisions": ["", "approved"], "reported": false, "status": "approved"},
+  {"name": "unused without approved needs a decision", "decisions": ["not_used"], "reported": false, "status": "submitted"}
+ ],
+ "assignment": [
+  {"name": "no due date", "status": "active", "due": null, "autoClose": true, "now": "2027-01-10T10:00:00+07:00", "current": "active", "overdue": false},
+  {"name": "last minute of the due day in WIB", "status": "active", "due": "2027-01-10", "autoClose": true, "now": "2027-01-10T23:59:59+07:00", "current": "active", "overdue": false},
+  {"name": "UTC evening is already the next day in WIB", "status": "active", "due": "2027-01-10", "autoClose": false, "now": "2027-01-10T17:00:00+00:00", "current": "active", "overdue": true},
+  {"name": "closes itself after the due day", "status": "active", "due": "2027-01-10", "autoClose": true, "now": "2027-01-11T00:00:00+07:00", "current": "completed", "overdue": false},
+  {"name": "paused also closes itself", "status": "paused", "due": "2027-01-10", "autoClose": true, "now": "2027-01-12T00:00:00+07:00", "current": "completed", "overdue": false},
+  {"name": "draft never closes", "status": "draft", "due": "2027-01-10", "autoClose": true, "now": "2027-01-12T00:00:00+07:00", "current": "draft", "overdue": false},
+  {"name": "cancelled is not overdue", "status": "cancelled", "due": "2027-01-10", "autoClose": false, "now": "2027-01-12T00:00:00+07:00", "current": "cancelled", "overdue": false}
+ ]
+}

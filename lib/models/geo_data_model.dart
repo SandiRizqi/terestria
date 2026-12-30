@@ -232,6 +232,10 @@ class GeoData {
   /// buang salinan atau kirim ulang (tasks/spec-sync-server-deleted.md).
   final bool deletedOnServer;
 
+  /// Target penugasan yang dikerjakan titik ini (`AssignmentTarget.id`); null = bukan dari tugas.
+  /// Hanya di HP; server menerimanya sebagai `assignment_target_id`.
+  final String? targetId;
+
   GeoData({
     required this.id,
     required this.projectId,
@@ -253,6 +257,7 @@ class GeoData {
     this.validationErrors = const [],
     this.rejectedWhileEditing = false,
     this.deletedOnServer = false,
+    this.targetId,
     this.pointsOmitted = false,
     GeometryStats? geometryStats,
   })  : _points = points,
@@ -281,6 +286,7 @@ class GeoData {
       if (validationErrors.isNotEmpty) 'validationErrors': validationErrors,
       if (rejectedWhileEditing) 'rejectedWhileEditing': true,
       if (deletedOnServer) 'deletedOnServer': true,
+      if (targetId != null) 'targetId': targetId,
     };
   }
 
@@ -328,6 +334,7 @@ class GeoData {
       rejectedWhileEditing: parseBool(json['rejectedWhileEditing']),
       // Hanya dari JSON lokal; tanda hapus dari server dibaca terpisah (pull).
       deletedOnServer: parseBool(json['deletedOnServer']),
+      targetId: parseString(json['targetId']),
     );
   }
 
@@ -365,6 +372,7 @@ class GeoData {
         validationErrors: validationErrors,
         rejectedWhileEditing: rejectedWhileEditing,
         deletedOnServer: deletedOnServer,
+        targetId: targetId,
       );
 
   // Method untuk membuat copy dengan update sync status
@@ -393,6 +401,7 @@ class GeoData {
     List<String>? validationErrors,
     bool? rejectedWhileEditing,
     bool? deletedOnServer,
+    String? targetId,
   }) {
     return GeoData(
       id: id ?? this.id,
@@ -422,6 +431,7 @@ class GeoData {
       validationErrors: validationErrors ?? this.validationErrors,
       rejectedWhileEditing: rejectedWhileEditing ?? this.rejectedWhileEditing,
       deletedOnServer: deletedOnServer ?? this.deletedOnServer,
+      targetId: targetId ?? this.targetId,
     );
   }
 
