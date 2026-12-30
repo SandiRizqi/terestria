@@ -6,9 +6,6 @@ import '../project_rules.dart' show maxFixAge;
 /// Aturan penugasan di HP. Salinan `assignments/rules.py` di server untuk dipakai offline;
 /// `test/fixtures/assignment_status_cases.json` sama dengan milik server.
 
-/// Jarak ke target (meter) yang mulai diperingatkan. Data tetap bisa disimpan.
-const farMeters = 30;
-
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
 ];
@@ -81,36 +78,40 @@ double? distanceTo(AssignmentTarget t, GeoPoint? from) => from == null || !t.has
     ? null
     : haversineMeters(from.latitude, from.longitude, t.latitude!, t.longitude!);
 
+/// [phone] bila tidak lebih tua dari [maxFixAge].
 GeoPoint? freshFix(GeoPoint? phone, DateTime now) =>
     phone != null && now.difference(phone.timestamp) <= maxFixAge ? phone : null;
 
 /// Titik data target: lokasinya dari penugasan, bukan diukur ulang (akurasi 0). [phone] = posisi
-/// HP saat ini; fix yang lebih tua dari [maxFixAge] tidak dipakai sebagai bukti.
+/// HP sebagai bukti kehadiran.
 GeoPoint targetPoint(AssignmentTarget t, {GeoPoint? phone, required DateTime now}) {
-  final fix = freshFix(phone, now);
   return GeoPoint(
     latitude: t.latitude!,
     longitude: t.longitude!,
     accuracy: 0,
     timestamp: now,
     fromTarget: true,
-    phoneLatitude: fix?.latitude,
-    phoneLongitude: fix?.longitude,
-    phoneAccuracy: fix?.accuracy,
+    phoneLatitude: phone?.latitude,
+    phoneLongitude: phone?.longitude,
+    phoneAccuracy: phone?.accuracy,
   );
 }
 
-/// Peringatan bila titik yang direkam jauh dari target; null = cukup dekat. Data tetap bisa
-/// disimpan, dan pemeriksa melihat tanda yang sama.
-String? farWarning(AssignmentTarget target, List<GeoPoint> points) {
-  double? nearest;
-  for (final p in points) {
-    final d = distanceTo(target, p);
-    if (d != null && (nearest == null || d < nearest)) nearest = d;
-  }
-  if (nearest == null || nearest <= farMeters) return null;
-  final far = nearest < 1000 ? '${nearest.round()} m' : '${(nearest / 1000).toStringAsFixed(1)} km';
+/// Jarak ke target bila melebihi [maxDistance] meter; null = cukup dekat, atau target tanpa
+/// koordinat.
+String? farWarning(AssignmentTarget target, GeoPoint phone, int maxDistance) {
+  final d = distanceTo(target, phone);
+  if (d == null || d <= maxDistance) return null;
+  final far = d < 1000 ? '${d.round()} m' : '${(d / 1000).toStringAsFixed(1)} km';
   return 'You are $far from this target.';
+}
+
+/// Alasan form terkunci; null = boleh diisi.
+String? formLock(AssignmentTarget target, GeoPoint? phone, int maxDistance) {
+  if (!target.hasPosition) return null;
+  if (phone == null) return 'Waiting for GPS. The form opens within $maxDistance m of this target.';
+  final far = farWarning(target, phone, maxDistance);
+  return far == null ? null : '$far The form opens within $maxDistance m.';
 }
 
 /// Target dengan status yang memperhitungkan titik di HP ini ([records]). Titik dicocokkan lewat

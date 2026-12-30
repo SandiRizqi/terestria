@@ -256,7 +256,8 @@ class _AssignmentDetailScreenState extends State<AssignmentDetailScreen> {
     }
     final project = await (widget.loadProject ?? _project)(view.assignment);
     if (project == null || !mounted) return;
-    final target = RecordTarget(t, view.assignment.codeField);
+    final target = RecordTarget(t, view.assignment.codeField,
+        maxDistance: view.assignment.maxDistance);
     await _push(widget.recordScreen?.call(project, target) ??
         DataCollectionScreen(project: project, target: target));
   }

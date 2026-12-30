@@ -28,6 +28,7 @@ class Assignment {
     this.startsOn,
     this.dueOn,
     this.autoClose = false,
+    this.maxDistance = defaultMaxDistance,
     this.counts = const {},
   });
 
@@ -47,6 +48,12 @@ class Assignment {
   final String? startsOn;
   final String? dueOn;
   final bool autoClose;
+
+  /// Batas server lama yang belum mengirimnya, dalam meter.
+  static const defaultMaxDistance = 30;
+
+  /// Jarak terjauh (meter) dari target untuk bisa membuka form.
+  final int maxDistance;
   final Map<TargetStatus, int> counts;
 
   static TargetStatus targetStatus(Object? name) => name == 'reported_elsewhere'
@@ -72,6 +79,7 @@ class Assignment {
       startsOn: parseString(json['startsOn']),
       dueOn: parseString(json['dueOn']),
       autoClose: parseBool(json['autoClose']),
+      maxDistance: parseInt(json['maxDistance']) ?? defaultMaxDistance,
       counts: {
         if (counts is Map)
           for (final e in counts.entries) targetStatus(e.key): parseInt(e.value) ?? 0,
@@ -145,9 +153,13 @@ class AssignmentTarget {
 
 /// Target yang sedang direkam lewat form project-nya.
 class RecordTarget {
-  const RecordTarget(this.target, this.codeField);
+  const RecordTarget(this.target, this.codeField,
+      {this.maxDistance = Assignment.defaultMaxDistance});
 
   final AssignmentTarget target;
+
+  /// [Assignment.maxDistance].
+  final int maxDistance;
 
   /// Label isian yang berisi kode target ([Assignment.codeField]).
   final String codeField;

@@ -47,6 +47,9 @@ class CollapsibleBottomControls extends StatefulWidget {
   /// tanpa Add point, Undo, dan Clear.
   final VoidCallback? onFillForm;
 
+  /// Terlalu jauh dari target: tombol form mati.
+  final bool formLocked;
+
   /// Keterangan di atas tombol form, mis. jarak ke target.
   final String fixedLocationText;
 
@@ -68,6 +71,7 @@ class CollapsibleBottomControls extends StatefulWidget {
     required this.onUndoPoint,
     required this.onClearPoints,
     this.onFillForm,
+    this.formLocked = false,
     this.fixedLocationText = 'Location set by the assignment',
     this.onHeightChanged,
   }) : super(key: key);
@@ -205,8 +209,8 @@ class _CollapsibleBottomControlsState extends State<CollapsibleBottomControls> {
         SizedBox(
           width: double.infinity,
           child: ElevatedButton.icon(
-            onPressed: onFillForm,
-            icon: const Icon(Icons.edit_note, size: 24),
+            onPressed: widget.formLocked ? null : onFillForm,
+            icon: Icon(widget.formLocked ? Icons.lock_outline_rounded : Icons.edit_note, size: 24),
             label: _oneLine('Fill in the form', weight: FontWeight.w600),
             style: _filled(AppTheme.primaryColor),
           ),

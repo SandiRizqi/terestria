@@ -38,7 +38,14 @@ void main() {
     final cases = jsonDecode(File('test/fixtures/assignment_status_cases.json').readAsStringSync());
     for (final c in cases['assignment'] as List) {
       if (c['status'] == 'draft') continue; // tidak pernah dikirim ke HP
-      test(c['name'], () {
+      test('batas jarak dari server; server lama memakai 30 m', () {
+    int of(Map<String, dynamic> extra) =>
+        Assignment.fromJson({'id': 'a', 'projectId': 'p', 'status': 'active', ...extra}).maxDistance;
+    expect(of({'maxDistance': 75}), 75);
+    expect(of({}), 30);
+  });
+
+  test(c['name'], () {
         final a = Assignment.fromJson({
           'id': 'a', 'projectId': 'p', 'status': c['status'], 'dueOn': c['due'], 'autoClose': c['autoClose'],
         });

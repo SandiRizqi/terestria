@@ -175,7 +175,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     final phone = freshFix(_currentLocation, DateTime.now());
     if (_nearChecked || !_draftRestored || !mounted || t == null || phone == null) return;
     _nearChecked = true;
-    if (farWarning(t, [phone]) != null) return;
+    if (formLock(t, phone, widget.target!.maxDistance) != null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Dialog izin atau layar lain sedang terbuka: tombol di peta tetap ada.
       if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _openForm();
@@ -183,12 +183,25 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     WidgetsBinding.instance.ensureVisualUpdate();
   }
 
-  void _placeTargetPoint() {
+  /// Posisi HP saat form dibuka, dipakai bila GPS hilang sebelum data disimpan.
+  GeoPoint? _openedFrom;
+
+  /// Posisi HP sekarang. HP yang diam tidak mengirim posisi baru (distanceFilter), jadi yang
+  /// basi diminta ulang.
+  Future<GeoPoint?> _phoneNow() async {
+    final fresh = freshFix(_currentLocation, DateTime.now());
+    if (fresh != null) return fresh;
+    final asked = freshFix(await _locationService.getCurrentLocation(), DateTime.now());
+    if (asked != null && mounted) _currentLocation = asked;
+    return asked;
+  }
+
+  void _placeTargetPoint({GeoPoint? phone}) {
     final t = _fixedTarget;
     if (t == null) return;
     _manualPoints
       ..clear()
-      ..add(targetPoint(t, phone: _currentLocation, now: DateTime.now()));
+      ..add(targetPoint(t, phone: phone, now: DateTime.now()));
   }
 
   /// Sedang tracking = sesi ada & belum di-Stop (draft pendingSave = selesai).
@@ -2222,10 +2235,13 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       return false;
     }
 
-    _placeTargetPoint(); // jam dan posisi HP saat menyimpan
     setState(() => _isSaving = true);
 
     try {
+      if (_fixedTarget != null) {
+        // Jam dan posisi HP saat menyimpan.
+        _placeTargetPoint(phone: await _phoneNow() ?? _openedFrom);
+      }
       // Ambil username dari AuthService
       final user = await AuthService().getUser();
 
@@ -2989,7 +3005,29 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     return result ?? false;
   }
 
+  bool _checkingDistance = false;
+
   Future<void> _openForm() async {
+    if (_fixedTarget case final t?) {
+      if (_checkingDistance) return;
+      _checkingDistance = true;
+      if (freshFix(_currentLocation, DateTime.now()) == null) {
+        showInfoFeedback(context, 'Checking your location…');
+      }
+      final GeoPoint? phone;
+      try {
+        phone = await _phoneNow();
+      } finally {
+        _checkingDistance = false;
+      }
+      if (!mounted) return;
+      final lock = formLock(t, phone, widget.target!.maxDistance);
+      if (lock != null) {
+        showInfoFeedback(context, lock, warning: true, duration: const Duration(seconds: 4));
+        return;
+      }
+      _openedFrom = phone;
+    }
     // Konfirmasi hanya bila GPS/geometri perlu dicek.
     final ok = await _confirmBeforeForm();
     if (!ok || !mounted) return;
@@ -3048,12 +3086,14 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                               ValueListenableBuilder<GeoPoint?>(
                                 valueListenable: _locationNotifier,
                                 builder: (_, phone, __) {
+                                  // Menjauh setelah form dibuka: tetap bisa disimpan.
                                   final warning = phone == null
-                                      ? 'Phone location is not available.'
-                                      : farWarning(t, [phone]);
+                                      ? null
+                                      : farWarning(t, phone, widget.target!.maxDistance);
                                   return warning == null
                                       ? const SizedBox.shrink()
-                                      : _buildWarningLine('$warning You can still save it.');
+                                      : _buildWarningLine(
+                                          '$warning The reviewer will see this distance.');
                                 },
                               ),
                             AccuracySummary(
@@ -4259,12 +4299,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
     // Jarak ke target ikut berubah selama surveyor berjalan.
     return ValueListenableBuilder<GeoPoint?>(
       valueListenable: _locationNotifier,
-      builder: (_, phone, __) => _bottomControls(
-          fixedLocationText: phone == null ? null : farWarning(t, [phone])),
+      builder: (_, phone, __) {
+        final lock = formLock(t, phone, widget.target!.maxDistance);
+        // Tanpa posisi tombolnya tetap bisa ditekan, untuk meminta posisi lagi.
+        return _bottomControls(fixedLocationText: lock, formLocked: phone != null && lock != null);
+      },
     );
   }
 
-  Widget _bottomControls({String? fixedLocationText}) {
+  Widget _bottomControls({String? fixedLocationText, bool formLocked = false}) {
     return CollapsibleBottomControls(
       isExpanded: _isBottomSheetExpanded,
       onToggleExpanded: () {
@@ -4283,6 +4326,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       onUndoPoint: _undoLastPoint,
       onClearPoints: _clearPoints,
       onFillForm: _fixedTarget == null ? null : () => _openForm(),
+      formLocked: formLocked,
       fixedLocationText: fixedLocationText ?? 'Location set by the assignment',
       onHeightChanged: (h) {
         if (mounted) _bottomControlsHeight.value = h;

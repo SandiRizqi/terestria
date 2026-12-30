@@ -49,16 +49,19 @@ void main() {
     final target = testTarget('P1', latitude: 0, longitude: 100);
     GeoPoint at(double lat) => GeoPoint(latitude: lat, longitude: 100, timestamp: _now);
 
-    test('peringatan hanya di atas 30 m, memakai titik terdekat', () {
-      expect(farWarning(target, [at(0.0002)]), isNull); // 22 m
-      expect(farWarning(target, [at(0.000764)]), 'You are 85 m from this target.');
-      expect(farWarning(target, [at(0.02)]), 'You are 2.2 km from this target.');
-      expect(farWarning(target, [at(0.02), at(0)]), isNull);
+    test('form terkunci hanya di luar batas tugas', () {
+      expect(formLock(target, at(0.0002), 30), isNull); // 22 m
+      expect(formLock(target, at(0.000764), 30),
+          'You are 85 m from this target. The form opens within 30 m.');
+      expect(formLock(target, at(0.000764), 100), isNull);
+      expect(formLock(target, at(0.0002), 10), contains('22 m'));
+      expect(farWarning(target, at(0.02), 30), 'You are 2.2 km from this target.');
     });
 
-    test('tanpa titik atau tanpa letak target: tidak ada peringatan', () {
-      expect(farWarning(target, const []), isNull);
-      expect(farWarning(testTarget('P1'), [at(1)]), isNull);
+    test('tanpa GPS terkunci; target tanpa koordinat tidak pernah terkunci', () {
+      expect(formLock(target, null, 30), contains('Waiting for GPS'));
+      expect(formLock(testTarget('P1'), null, 30), isNull);
+      expect(formLock(testTarget('P1'), at(1), 30), isNull);
     });
   });
 
@@ -77,11 +80,11 @@ void main() {
       expect((moved.fromTarget, moved.phoneLatitude), (true, -6.601));
     });
 
-    test('posisi HP yang basi atau tidak ada tidak dipakai', () {
-      for (final old in [null, phone(const Duration(minutes: 5))]) {
-        final p = targetPoint(target, phone: old, now: _now);
-        expect((p.fromTarget, p.phoneLatitude), (true, null));
-      }
+    test('posisi HP yang basi tidak dianggap posisi sekarang', () {
+      expect(freshFix(phone(const Duration(seconds: 5)), _now), isNotNull);
+      expect(freshFix(phone(const Duration(minutes: 5)), _now), isNull);
+      expect(freshFix(null, _now), isNull);
+      expect(targetPoint(target, now: _now).phoneLatitude, isNull);
     });
 
     test('dikirim ke server; titik biasa tidak berubah', () {
@@ -191,6 +194,7 @@ void main() {
       await tapRecord(tester);
       expect(recorded!.target.id, 'id-P1');
       expect(recorded!.lockedValues, {'Plot ID': 'P1'});
+      expect(recorded!.maxDistance, 30);
     });
 
     testWidgets('ditolak: langsung bisa direkam lagi', (tester) async {
@@ -260,8 +264,9 @@ void main() {
         messenger.setMockMethodCallHandler(updates, null);
       });
 
-      Future<void> openAt(WidgetTester tester, double latitude) async {
-        SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true});
+      Future<void> openAt(WidgetTester tester, double latitude,
+          {int maxDistance = 30, Map<String, Object> prefs = const {}}) async {
+        SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true, ...prefs});
         messenger.setMockMethodCallHandler(
             permissions,
             (c) async => c.method == 'requestPermissions'
@@ -287,7 +292,8 @@ void main() {
             home: DataCollectionScreen(
                 project: _project,
                 target: RecordTarget(
-                    testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID'))));
+                    testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID',
+                    maxDistance: maxDistance))));
         await settle(tester, 16);
       }
 
@@ -300,15 +306,55 @@ void main() {
       testWidgets('di dekat target: form langsung terbuka', (tester) async {
         await openAt(tester, -6.6001); // 11 m
         expect(find.text('Survey data'), findsOneWidget);
-        expect(find.textContaining('You can still save it.'), findsNothing);
         await close(tester);
       });
 
-      testWidgets('masih jauh: peta dengan jaraknya', (tester) async {
+      testWidgets('tersimpan di lokasi target dengan ID-nya; draft target lain tidak terbawa',
+          (tester) async {
+        tester.view.physicalSize = const Size(412, 915);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await openAt(tester, -6.6001, prefs: {
+          'collection_draft_p1': draft('milik project'),
+          'collection_draft_p1@id-P2': draft('milik P2'),
+          'collection_draft_p1@id-P1': draft('milik P1'),
+        });
+        expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+        expect(find.text('milik P1'), findsOneWidget);
+        expect(find.text('Save & next'), findsNothing);
+
+        await settle(tester, 8); // pemberitahuan draft hilang sendiri, tombol Save bisa ditekan
+        await tester.tap(find.text('Save'));
+        await settle(tester, 12);
+        final records = await tester.runAsync(() => DatabaseService().loadGeoData('p1'));
+        expect(records!.single.targetId, 'id-P1');
+        expect(records.single.formData, {'Plot ID': 'P1', 'Catatan': 'milik P1'});
+        // Draft versi lama berisi titik GPS; yang dipakai tetap lokasi target.
+        final point = records.single.points.single;
+        expect((point.latitude, point.longitude, point.fromTarget), (-6.6, 106.81, true));
+        expect((point.phoneLatitude, point.phoneAccuracy), (-6.6001, 5.0));
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.containsKey('collection_draft_p1@id-P1'), isFalse);
+        expect(prefs.containsKey('collection_draft_p1@id-P2'), isTrue);
+        await close(tester);
+      });
+
+      testWidgets('batas tugas yang lebih longgar membuka form', (tester) async {
+        await openAt(tester, -6.602, maxDistance: 300);
+        expect(find.text('Survey data'), findsOneWidget);
+        await close(tester);
+      });
+
+      testWidgets('masih jauh: form terkunci, peta menampilkan jaraknya', (tester) async {
         await openAt(tester, -6.602); // 222 m
         expect(find.text('Survey data'), findsNothing);
-        expect(find.text('You are 222 m from this target.'), findsOneWidget);
-        expect(find.text('Fill in the form'), findsOneWidget);
+        expect(find.text('You are 222 m from this target. The form opens within 30 m.'),
+            findsOneWidget);
+        await tester.tap(find.text('Fill in the form'));
+        await settle(tester);
+        await tester.tap(find.byTooltip('Save data'));
+        await settle(tester);
+        expect(find.text('Survey data'), findsNothing);
         await close(tester);
       });
     });
@@ -331,17 +377,8 @@ void main() {
       await tester.pump(const Duration(seconds: 20));
     });
 
-    testWidgets('titik tersimpan dengan target dan ID-nya; draft target lain tidak terbawa',
-        (tester) async {
-      tester.view.physicalSize = const Size(412, 915);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({
-        'bg_location_rationale_declined': true,
-        'collection_draft_p1': draft('milik project'),
-        'collection_draft_p1@id-P2': draft('milik P2'),
-        'collection_draft_p1@id-P1': draft('milik P1'),
-      });
+    testWidgets('tanpa GPS: form tidak terbuka', (tester) async {
+      SharedPreferences.setMockInitialValues({'bg_location_rationale_declined': true});
       await tester.runAsync(() async {
         await useTestSqlite();
         await DatabaseService().saveProject(_project);
@@ -352,30 +389,12 @@ void main() {
               target: RecordTarget(
                   testTarget('P1', latitude: -6.6, longitude: 106.81), 'Plot ID'))));
       await settle(tester, 16);
-      // Lokasi dari penugasan: tidak ada titik yang diambil atau digeser.
-      expect(find.text('Location set by the assignment'), findsOneWidget);
       expect(find.text('Add point'), findsNothing);
       expect(find.byTooltip('Undo last point'), findsNothing);
       await tester.tap(find.text('Fill in the form'));
       await settle(tester);
-
-      expect(find.text('Phone location is not available. You can still save it.'), findsOneWidget);
-      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
-      expect(find.text('milik P1'), findsOneWidget);
-      expect(find.text('Save & next'), findsNothing);
-
-      await settle(tester, 8); // pemberitahuan draft hilang sendiri, tombol Save bisa ditekan
-      await tester.tap(find.text('Save'));
-      await settle(tester, 12);
-      final records = await tester.runAsync(() => DatabaseService().loadGeoData('p1'));
-      expect(records!.single.targetId, 'id-P1');
-      expect(records.single.formData, {'Plot ID': 'P1', 'Catatan': 'milik P1'});
-      // Draft versi lama berisi titik GPS; yang dipakai tetap lokasi target.
-      final point = records.single.points.single;
-      expect((point.latitude, point.longitude, point.fromTarget), (-6.6, 106.81, true));
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.containsKey('collection_draft_p1@id-P1'), isFalse);
-      expect(prefs.containsKey('collection_draft_p1@id-P2'), isTrue);
+      expect(find.text('Survey data'), findsNothing);
+      expect(find.textContaining('Waiting for GPS.'), findsWidgets);
 
       await tester.pumpWidget(const SizedBox());
       ConnectivityService().stopMonitoring();
