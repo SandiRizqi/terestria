@@ -9,6 +9,7 @@ import '../../services/basemap/pdf_tile_provider.dart';
 import '../../services/basemap/pdf_tile_source.dart';
 import '../../services/tile_providers/sqlite_cached_tile_provider.dart';
 import '../../utils/app_logger.dart';
+import 'reload_on_reconnect.dart';
 
 /// Layer basemap untuk `FlutterMap` — dipakai DataCollection, Navigasi, dan
 /// Notification Map.
@@ -54,22 +55,22 @@ List<Widget> buildBasemapLayers(
   // Basemap tile (online/custom/PDF mode tile) — SqliteCachedTileProvider agar
   // tile ter-cache tetap muncul saat offline. URL sqlite:// / overlay://
   // dikosongkan: tile diambil provider dari database lokal.
+  final local = basemap.urlTemplate.startsWith('sqlite://') ||
+      basemap.urlTemplate.startsWith('overlay://');
+  TileLayer tiles() => TileLayer(
+        key: ValueKey('basemap-${basemap.id}'),
+        // Proxy basemap cloud selalu lewat akar API app (lihat ApiConfig.tileUrl).
+        urlTemplate: local ? '' : ApiConfig.tileUrl(basemap.urlTemplate),
+        userAgentPackageName: ApiConfig.bundleName,
+        minZoom: basemap.minZoom.toDouble(),
+        maxZoom: basemap.maxZoom.toDouble(),
+        tileProvider: SqliteCachedTileProvider(
+          basemapId: basemap.id,
+          maxStale: const Duration(days: 30),
+        ),
+      );
   return [
-    TileLayer(
-      key: ValueKey('basemap-${basemap.id}'),
-      urlTemplate: basemap.urlTemplate.startsWith('sqlite://') ||
-              basemap.urlTemplate.startsWith('overlay://')
-          ? ''
-          // Proxy basemap cloud selalu lewat akar API app (lihat ApiConfig.tileUrl).
-          : ApiConfig.tileUrl(basemap.urlTemplate),
-      userAgentPackageName: ApiConfig.bundleName,
-      minZoom: basemap.minZoom.toDouble(),
-      maxZoom: basemap.maxZoom.toDouble(),
-      tileProvider: SqliteCachedTileProvider(
-        basemapId: basemap.id,
-        maxStale: const Duration(days: 30),
-      ),
-    ),
+    local ? tiles() : ReloadOnReconnect(key: ValueKey('online-${basemap.id}'), builder: tiles),
   ];
 }
 

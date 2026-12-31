@@ -639,5 +639,5 @@ class _GeometryEditorScreenState extends State<GeometryEditorScreen>
     );
   }
 
-  TileLayer _osmLayer() => osmTileLayer();
+  Widget _osmLayer() => onlineOsmLayer();
 }

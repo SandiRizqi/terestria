@@ -200,7 +200,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
         title: const Text('Routing Data Missing'),
         content: const Text(
           'Navigation needs road data.\n\n'
-          'Download it directly from the server (per company), or import a .pbf file manually.',
+          'Download it directly from the server (per company), or import a road file you already have.',
         ),
         actions: [
           TextButton(
@@ -263,7 +263,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
               const SheetHeader(
                 padding: EdgeInsets.zero,
                 title: 'Routing Data',
-                subtitle: 'Offline routing needs road data (.pbf).',
+                subtitle: 'Offline routing needs road data.',
               ),
               if (osmFilePath == null)
                 ..._buildNoDataActions()
@@ -330,7 +330,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'No road data yet. Download it from the server or import a .pbf file.',
+              'No road data yet. Download it from the server or import a road file.',
               style: TextStyle(fontSize: 12, color: AppTheme.warningText),
             ),
           ),
@@ -378,7 +378,7 @@ mixin RoutingDataManager<T extends StatefulWidget> on State<T> {
             importOsmFile();
           },
           icon: const Icon(Icons.file_open_rounded, size: 16),
-          label: const Text('Import .pbf File'),
+          label: const Text('Import road file'),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppTheme.textPrimary,
             padding: const EdgeInsets.symmetric(vertical: 14),

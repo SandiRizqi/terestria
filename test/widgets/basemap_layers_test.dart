@@ -11,6 +11,7 @@ import 'package:geoform_app/services/basemap/pdf_tile_math.dart';
 import 'package:geoform_app/services/basemap/pdf_tile_provider.dart';
 import 'package:geoform_app/services/basemap/pdf_tile_source.dart';
 import 'package:geoform_app/widgets/map/basemap_layers.dart';
+import 'package:geoform_app/widgets/map/reload_on_reconnect.dart';
 import 'package:latlong2/latlong.dart';
 
 Basemap _overlay(String id) => Basemap(
@@ -144,9 +145,10 @@ void main() {
           type: BasemapType.builtin,
           urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
       final layer = buildBasemapLayers(osm, overlay: null, fallback: _fallback)
-          .single as TileLayer;
-      expect(layer.urlTemplate, osm.urlTemplate);
-      expect(layer.key, const ValueKey('basemap-osm'));
+          .single as ReloadOnReconnect;
+      final tiles = layer.builder() as TileLayer;
+      expect(tiles.urlTemplate, osm.urlTemplate);
+      expect(tiles.key, const ValueKey('basemap-osm'));
     });
   });
 
@@ -215,7 +217,7 @@ void main() {
       overlay: null,
       fallback: _fallback,
     );
-    final tileLayer = layers.whereType<TileLayer>().single;
+    final tileLayer = (layers.whereType<ReloadOnReconnect>().single.builder() as TileLayer);
     expect(tileLayer.urlTemplate, '${ApiConfig.apiRoot}/proxy?tile=$tile');
   });
 
@@ -226,6 +228,6 @@ void main() {
       overlay: null,
       fallback: _fallback,
     );
-    expect(layers.whereType<TileLayer>().single.urlTemplate, osm);
+    expect((layers.whereType<ReloadOnReconnect>().single.builder() as TileLayer).urlTemplate, osm);
   });
 }

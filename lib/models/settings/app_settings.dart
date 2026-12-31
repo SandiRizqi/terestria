@@ -201,8 +201,17 @@ class AppSettings {
     return ThemeMode.system;
   }
 
-  // Format area dengan unit yang dipilih
+  /// Dibulatkan, dengan koma tiap tiga angka (547,549).
+  static String _grouped(double value) => value.round().toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+
+  // Format area dengan unit yang dipilih; m² mulai 1 ha disertai hektarenya.
   String formatArea(double areaInSquareMeters) {
+    if (areaUnit == AreaUnit.squareMeters && areaInSquareMeters >= 10000) {
+      const ha = AreaUnit.hectares;
+      return '${_grouped(areaInSquareMeters)} ${areaUnit.symbol} '
+          '(${ha.convert(areaInSquareMeters).toStringAsFixed(2)} ${ha.symbol})';
+    }
     final converted = areaUnit.convert(areaInSquareMeters);
     return '${converted.toStringAsFixed(2)} ${areaUnit.symbol}';
   }

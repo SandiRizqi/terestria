@@ -758,7 +758,7 @@ class _NotificationMapScreenState extends State<NotificationMapScreen>
   // Basemap rendering
   // ═══════════════════════════════════════════════════════════
 
-  TileLayer _defaultTileLayer() => osmTileLayer();
+  Widget _defaultTileLayer() => onlineOsmLayer();
 
   // ═══════════════════════════════════════════════════════════
   // User GeoJSON layers

@@ -39,6 +39,10 @@ class SqliteCachedTileProvider extends TileProvider {
   })  : _cacheService = TileCacheSqliteService(),
         _downloadManager = TileDownloadManager();
 
+  /// Sinyal kembali: hasil cek "offline" (berlaku 30 dtk) tidak dipakai lagi.
+  static void recheckConnection() =>
+      _SqliteTileImage._lastCheck = DateTime.fromMillisecondsSinceEpoch(0);
+
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) {
     return _SqliteTileImage(

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
+import '../../widgets/navigation/navigation_hint_chip.dart';
 import '../../widgets/map/compass_button.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
@@ -212,7 +213,7 @@ class _NavigationScreenState extends State<NavigationScreen>
 
   void _openCameraView() {
     if (_routeResult == null) {
-      _showSnackBar('Set a destination first. Camera view shows the route to it.');
+      _showSnackBar('Press and hold the map to choose a destination first. Camera view shows the route to it.');
       return;
     }
     Navigator.push(
@@ -671,7 +672,7 @@ class _NavigationScreenState extends State<NavigationScreen>
             fallback: _osmFallback,
           )
         else
-          osmTileLayer(),
+          onlineOsmLayer(),
 
         // Basemap jaringan jalan (raster on-device, lazy; zoom>10; toggle) —
         // di atas basemap, di bawah data lain.
@@ -887,9 +888,18 @@ class _NavigationScreenState extends State<NavigationScreen>
                     : Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: _buildCoordinatesChip()),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: _buildCoordinatesChip()),
+                              if (_destinationPoint == null) ...[
+                                const SizedBox(height: 6),
+                                const NavigationHintChip(),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
           ),
@@ -1074,6 +1084,10 @@ class _NavigationScreenState extends State<NavigationScreen>
         onRoute: (profile) {
           Navigator.pop(context);
           _calculateRoute(to: point, profile: profile);
+        },
+        onDownloadRoads: () {
+          Navigator.pop(context);
+          downloadRoadsFromServer();
         },
         onImportOsm: () {
           Navigator.pop(context);
@@ -1310,7 +1324,7 @@ class _NavigationScreenState extends State<NavigationScreen>
   // LAYER BUILDERS
   // ─────────────────────────────────────────────────────────────────────────
 
-  TileLayer _osmFallback() => osmTileLayer();
+  Widget _osmFallback() => onlineOsmLayer();
 
   List<Widget> _buildGeoJsonLayers() => [
         for (final layer in _layers)
@@ -1443,12 +1457,14 @@ class _RouteTargetSheet extends StatelessWidget {
   final LatLng  point;
   final bool    hasOsm;
   final void Function(String profile) onRoute;
+  final VoidCallback onDownloadRoads;
   final VoidCallback onImportOsm;
 
   const _RouteTargetSheet({
     required this.point,
     required this.hasOsm,
     required this.onRoute,
+    required this.onDownloadRoads,
     required this.onImportOsm,
   });
 
@@ -1485,7 +1501,7 @@ class _RouteTargetSheet extends StatelessWidget {
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
-                    'Routing data not imported. Please import a .pbf file first.',
+                    'Road data is not on this phone yet. Download the roads for your company first.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ),
@@ -1495,13 +1511,20 @@ class _RouteTargetSheet extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: onImportOsm,
-                icon:  const Icon(Icons.file_open_rounded, size: 16),
-                label: const Text('Import Routing Data'),
+                onPressed: onDownloadRoads,
+                icon:  const Icon(Icons.cloud_download_outlined, size: 16),
+                label: const Text('Download roads'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryGreen,
                   foregroundColor: Colors.white,
                 ),
+              ),
+            ),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                onPressed: onImportOsm,
+                child: const Text('Import a road file instead'),
               ),
             ),
           ] else ...[

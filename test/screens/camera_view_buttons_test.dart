@@ -81,8 +81,10 @@ void main() {
 
   testWidgets('Navigation tanpa rute: diminta memilih tujuan, kamera tidak dibuka', (tester) async {
     await open(tester, const NavigationScreen());
+    // Cara memilih tujuan sudah terlihat sebelum tombol apa pun ditekan.
+    expect(find.text('Press and hold the map to choose a destination'), findsOneWidget);
     await tapCamera(tester);
-    expect(find.text('Set a destination first. Camera view shows the route to it.'), findsOneWidget);
+    expect(find.text('Press and hold the map to choose a destination first. Camera view shows the route to it.'), findsOneWidget);
     expect(find.text('Open camera'), findsNothing);
     await close(tester);
   });

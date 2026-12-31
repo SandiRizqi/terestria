@@ -87,9 +87,9 @@ class _CameraInsetMapState extends State<CameraInsetMap> {
             ),
             children: [
               if (basemap != null)
-                ...buildBasemapLayers(basemap, overlay: p.overlay, fallback: osmTileLayer)
+                ...buildBasemapLayers(basemap, overlay: p.overlay, fallback: onlineOsmLayer)
               else
-                osmTileLayer(),
+                onlineOsmLayer(),
               if (p.route != null)
                 PolylineLayer(
                   polylines: routePolylines(

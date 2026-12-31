@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter_compass/flutter_compass.dart';
+import '../../widgets/map/reload_on_reconnect.dart';
 import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/map_attribution.dart';
 import '../../widgets/map/map_controls_column.dart';
@@ -667,8 +668,12 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check_circle_outline, size: 18, color: Colors.green),
-          const SizedBox(width: 8),
+          // Titik, bukan centang: butir ini belum tentu sudah terpenuhi.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+            child: Icon(Icons.circle, size: 6, color: AppTheme.textSecondary),
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: Text(text, style: const TextStyle(fontSize: 13)),
           ),
@@ -3283,7 +3288,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
 
   /// Layer OSM langsung dari jaringan: dasar di bawah overlay PDF & cadangan
   /// bila overlay tak bisa ditampilkan.
-  TileLayer _osmNetworkLayer() => osmTileLayer();
+  Widget _osmNetworkLayer() => onlineOsmLayer();
 
   // P0: Satu layer per tipe geometri, bukan satu layer per record
   List<Widget> _buildExistingDataLayers() {
@@ -3662,13 +3667,15 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
                         fallback: _osmNetworkLayer,
                       )
                     else
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: ApiConfig.bundleName,
-                        tileProvider: SqliteCachedTileProvider(
-                          basemapId: 'osm_road',
-                          maxStale: const Duration(days: 30),
+                      ReloadOnReconnect(
+                        builder: () => TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: ApiConfig.bundleName,
+                          tileProvider: SqliteCachedTileProvider(
+                            basemapId: 'osm_road',
+                            maxStale: const Duration(days: 30),
+                          ),
                         ),
                       ),
 

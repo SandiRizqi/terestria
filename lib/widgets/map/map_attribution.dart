@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/basemap_model.dart';
 import '../../services/basemap/pdf_overlay.dart';
 import '../../theme/app_theme.dart';
+import 'reload_on_reconnect.dart';
 
 const String _osm = '© OpenStreetMap contributors';
 
@@ -51,8 +52,9 @@ class MapAttribution extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = mapAttributionText(basemap, roads: roads);
-    if (text == null) return const SizedBox.shrink();
-    final osm = text.contains('OpenStreetMap');
+    final osm = text?.contains('OpenStreetMap') ?? false;
+    // Peta PDF tersimpan di HP; peta lain butuh sinyal untuk area yang belum pernah dibuka.
+    final online = basemap?.type != BasemapType.pdf;
     return Positioned(
       left: left,
       bottom: bottom,
@@ -60,19 +62,30 @@ class MapAttribution extends StatelessWidget {
       child: Align(
         alignment: Alignment.bottomLeft,
         heightFactor: 1,
-        child: Semantics(
-          link: osm,
-          child: GestureDetector(
-            onTap: osm ? () => openUrl(Uri.parse('https://www.openstreetmap.org/copyright')) : null,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppTheme.cardBackground.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (online) const OfflineMapNotice(),
+            if (text != null)
+              Semantics(
+                link: osm,
+                child: GestureDetector(
+                  onTap: osm
+                      ? () => openUrl(Uri.parse('https://www.openstreetmap.org/copyright'))
+                      : null,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBackground.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(text,
+                        style: TextStyle(fontSize: 11, height: 1.2, color: AppTheme.textPrimary)),
+                  ),
+                ),
               ),
-              child: Text(text, style: TextStyle(fontSize: 11, height: 1.2, color: AppTheme.textPrimary)),
-            ),
-          ),
+          ],
         ),
       ),
     );

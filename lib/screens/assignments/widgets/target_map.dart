@@ -250,9 +250,9 @@ class _TargetMapState extends State<TargetMap>
           ),
           children: [
             if (basemap == null)
-              osmTileLayer()
+              onlineOsmLayer()
             else
-              ...buildBasemapLayers(basemap, overlay: _overlay.spec, fallback: osmTileLayer),
+              ...buildBasemapLayers(basemap, overlay: _overlay.spec, fallback: onlineOsmLayer),
             ...userLayerWidgets,
             ..._targetLayers(),
             ...buildMapToolsLayers(),

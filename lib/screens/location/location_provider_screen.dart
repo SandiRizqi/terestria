@@ -496,8 +496,11 @@ class _LocationProviderScreenState extends State<LocationProviderScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.check_circle_outline, size: 16, color: AppTheme.infoText),
-          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+            child: Icon(Icons.circle, size: 6, color: AppTheme.textSecondary),
+          ),
+          const SizedBox(width: 4),
           Expanded(
             child: Text(text, style: const TextStyle(fontSize: 13)),
           ),
