@@ -248,7 +248,7 @@ class LocationServiceV2 {
   // ============================================================================
 /// [requestBackground] false = izin lokasi latar belakang tidak diminta
 /// (user memilih "Not now" pada penjelasan izin); GPS foreground tetap jalan.
-Future<bool> initialize({bool requestBackground = true}) async {
+Future<bool> initialize({bool requestBackground = false}) async {
   logDebug('Initializing LocationService...');
  
   try {
@@ -349,7 +349,7 @@ Future<bool> initialize({bool requestBackground = true}) async {
   // PERMISSION & SERVICE CHECK
   // ============================================================================
   
-  Future<bool> checkAndRequestPermission({bool requestBackground = true}) async {
+  Future<bool> checkAndRequestPermission({bool requestBackground = false}) async {
     return await PermissionService.requestAllPermissions(requestBackground: requestBackground);
   }
   
