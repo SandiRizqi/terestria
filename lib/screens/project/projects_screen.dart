@@ -438,11 +438,29 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     }
   }
 
+  bool _openingEditor = false;
+
   Future<void> _editProject(Project project) async {
+    if (_openingEditor) return;
+    _openingEditor = true;
+    // Form bisa sudah diubah di dashboard: mulai dari versi terbaru bila ada sinyal. Lambat atau
+    // gagal: salinan HP dipakai, dan server menggabungkannya saat dikirim.
+    var current = project;
+    try {
+      if (project.isSynced && _connectivityService.isOnline) {
+        current = await SyncService()
+                .refreshProjectFromServer(project.id)
+                .timeout(const Duration(seconds: 5), onTimeout: () => null) ??
+            project;
+      }
+    } finally {
+      _openingEditor = false;
+    }
+    if (!mounted) return;
     final result = await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => CreateProjectScreen(project: project),
+        builder: (context) => CreateProjectScreen(project: current),
       ),
     );
 

@@ -798,6 +798,9 @@ class SyncService {
         // Tipe asli (termasuk yang tak dikenal app ini), default, min/maks,
         // dan satuan ikut terkirim.
         'form_fields': [for (final field in project.formFields) field.toSyncJson()],
+        // Versi form yang menjadi dasar: server yang formnya sudah lebih baru
+        // menggabungkan perubahan HP, bukan mengembalikan form lama.
+        if (project.formVersion != null) 'form_version': project.formVersion,
         // Aturan project (SPEC §3.5); null / [] = tanpa aturan.
         'min_accuracy': project.minAccuracy,
         'unique_fields': project.uniqueFields,
@@ -809,6 +812,7 @@ class SyncService {
   Future<SyncResult> _syncProject(Project project) async {
     try {
       final Map<String, dynamic> payload = projectPayload(project);
+      final before = await _localProject(project.id);
 
       // Gunakan ApiService yang sudah include token
       final response = await _apiService.post(
@@ -836,17 +840,24 @@ class SyncService {
           );
         }
 
-        // Update sync status in local database
-        await _storageService.updateProjectSyncStatus(
-          project.id,
-          true,
-          syncedAt: DateTime.now(),
-        );
-        final data = responseData['data'];
-        final formVersion =
-            data is Map ? parseInt(data['formVersion'] ?? data['form_version']) : null;
-        if (formVersion != null) {
-          await _storageService.adoptProjectFormVersion(project.id, formVersion);
+        final local = await _localProject(project.id);
+        if (local?.updatedAt != before?.updatedAt) {
+          // Diedit lagi selama diunggah: tetap menunggu dikirim, dengan versi form dasarnya.
+          logInfo('Project ${project.id} was edited during its upload', tag: _tag);
+        } else {
+          // Update sync status in local database
+          await _storageService.updateProjectSyncStatus(
+            project.id,
+            true,
+            syncedAt: DateTime.now(),
+          );
+          final data = responseData['data'];
+          final formVersion =
+              data is Map ? parseInt(data['formVersion'] ?? data['form_version']) : null;
+          if (formVersion != null) {
+            await _storageService.adoptProjectFormVersion(project.id, formVersion);
+          }
+          if (data is Map && local != null) await _keepServerForm(project, local, data);
         }
         logInfo('Project "${project.name}" synced', tag: _tag);
 
@@ -899,6 +910,32 @@ class SyncService {
           success: false,
           message: 'Project upload failed unexpectedly. Details were saved '
               'to the diagnostic log.');
+    }
+  }
+
+  Future<Project?> _localProject(String id) async {
+    try {
+      return await _storageService.getProjectById(id);
+    } catch (e) {
+      logWarn('Project $id could not be read: $e', tag: _tag);
+      return null;
+    }
+  }
+
+  /// Server bisa menyimpan form yang berbeda dari kiriman HP (digabung dengan perubahan dashboard,
+  /// atau kiriman non-pembuat diabaikan). Tanpa ini HP memegang form lama dengan nomor versi baru,
+  /// dan edit berikutnya mengembalikan form lama itu.
+  Future<void> _keepServerForm(Project sent, Project local, Map data) async {
+    if ((data['formFields'] ?? data['form_fields']) is! List) return;
+    try {
+      final server = parseProjectFromServer(Map<String, dynamic>.from(data));
+      String form(Project p) => jsonEncode([for (final f in p.formFields) f.toSyncJson()]);
+      if (form(server) == form(sent)) return;
+      await _storageService.saveProject(
+          data.containsKey('collectors') ? server : server.copyWith(collectors: local.collectors));
+    } catch (e, st) {
+      logError('Server form of project ${sent.id} could not be stored',
+          tag: _tag, error: e, stack: st);
     }
   }
 
@@ -2047,6 +2084,11 @@ class BatchSyncResult {
   });
 
   bool get hasErrors => failCount > 0;
+
+  /// Record gagal yang bisa berhasil bila dikirim lagi. Yang menunggu keputusan user (konflik di
+  /// [waiting], terhapus di server) dan project yang aksesnya hilang akan ditolak lagi.
+  Set<String> retryableIds(Project project, Set<String> waiting) =>
+      project.canSend ? failedIds.toSet().difference(waiting) : const {};
   bool get allSuccess => successCount == total;
 
   String get summary {

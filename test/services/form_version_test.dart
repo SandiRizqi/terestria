@@ -29,13 +29,16 @@ Project _project({int? formVersion, bool isSynced = true}) => Project(
     );
 
 class _Api implements ApiService {
-  _Api(this.response);
+  _Api(this.response, {this.whileUploading});
   final Map<String, dynamic> response;
+  final Future<void> Function()? whileUploading;
 
   @override
   Future<http.Response> post(String endpoint,
-          {Map<String, String>? headers, dynamic body, Duration? timeout}) async =>
-      http.Response(jsonEncode(response), 200);
+          {Map<String, String>? headers, dynamic body, Duration? timeout}) async {
+    await whileUploading?.call();
+    return http.Response(jsonEncode(response), 200);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -121,6 +124,49 @@ void main() {
       expect(result.success, isTrue);
       expect((await service.getProjectById('p1'))!.formVersion, 3);
       expect((await service.loadGeoData('p1')).single.formVersion, 3);
+    });
+
+    group('form server berbeda dari kiriman HP', () {
+      Map<String, dynamic> server() => {
+            ..._project(formVersion: 3).toJson(),
+            'name': 'Nama baru',
+            'updatedAt': '2026-12-31T00:00:00Z',
+            'formFields': [
+              {'id': 'w', 'label': 'Dari web', 'type': 'text'}
+            ],
+          };
+
+      test('payload menyebut versi form yang menjadi dasar', () {
+        expect(SyncService.projectPayload(_project(formVersion: 2))['form_version'], 2);
+        expect(SyncService.projectPayload(_project()).containsKey('form_version'), isFalse);
+      });
+
+      test('HP memakai form gabungan dari server', () async {
+        final sent = _project(formVersion: 2, isSynced: false);
+        await service.saveProject(sent);
+        await SyncService.forTest(
+                apiService: _Api({'message': 'ok', 'data': server()}),
+                storageService: StorageService())
+            .syncProject(sent);
+        final stored = (await service.getProjectById('p1'))!;
+        expect(stored.formFields.single.label, 'Dari web');
+        expect(stored.formVersion, 3);
+        expect(stored.isSynced, isTrue);
+      });
+
+      test('project yang diedit lagi selama diunggah tidak ditimpa', () async {
+        final sent = _project(formVersion: 2, isSynced: false);
+        await service.saveProject(sent);
+        await SyncService.forTest(
+                apiService: _Api({'message': 'ok', 'data': server()},
+                    whileUploading: () => service.saveProject(sent.copyWith(
+                        name: 'Edit susulan',
+                        updatedAt: sent.updatedAt.add(const Duration(minutes: 1))))),
+                storageService: StorageService())
+            .syncProject(sent);
+        final stored = (await service.getProjectById('p1'))!;
+        expect((stored.name, stored.isSynced, stored.formVersion), ('Edit susulan', false, 2));
+      });
     });
 
     test('versi dari server dipakai project dan record tanpa versi', () async {

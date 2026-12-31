@@ -128,6 +128,10 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
         createdAt: widget.project?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
         createdBy: createdBy,
+        collectors: widget.project?.collectors ?? const [],
+        accessLost: widget.project?.accessLost,
+        // Dasar edit ini: server menggabungkan bila formnya sudah lebih baru.
+        formVersion: widget.project?.formVersion,
         minAccuracy: minAccuracyFromInput(_minAccuracyController.text),
         uniqueFields: uniqueFieldLabels(_formFields, keyIds),
       );

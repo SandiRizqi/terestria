@@ -205,6 +205,13 @@ class _ConflictResolutionSheetState extends State<ConflictResolutionSheet> {
     return 'Record ${id.length > 8 ? id.substring(0, 8) : id}';
   }
 
+  /// Pengubah terakhir bila server mengirimnya. Pengumpul titik tidak disebut: bukan dia yang
+  /// mengubah.
+  static String _editor(ConflictEntry e) {
+    final name = e.conflict.serverJson['updatedBy']?.toString().trim() ?? '';
+    return name.isEmpty ? '' : 'by $name, ';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -258,8 +265,7 @@ class _ConflictResolutionSheetState extends State<ConflictResolutionSheet> {
             Text(
               server == null
                   ? 'On the server: version not available'
-                  : 'On the server: ${server.collectedBy ?? 'someone'}, '
-                      '${_stamp(server.updatedAt)}',
+                  : 'On the server: edited ${_editor(e)}${_stamp(server.updatedAt)}',
               style: const TextStyle(fontSize: 12.5),
             ),
             if (changes.isNotEmpty) ...[

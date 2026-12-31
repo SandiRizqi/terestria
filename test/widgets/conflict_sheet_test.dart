@@ -50,6 +50,7 @@ Map<String, dynamic> _serverJson(String id) => {
       'created_at': '2026-09-01T00:00:00Z',
       'updated_at': '2026-09-30T02:40:00Z',
       'collected_by': 'rekan',
+      'updatedBy': 'Rina',
     };
 
 ConflictEntry _entry(String id) => ConflictEntry(
@@ -208,7 +209,8 @@ void main() {
 
     expect(find.text('Pohon 7'), findsOneWidget);
     expect(find.text('Pohon 9'), findsOneWidget);
-    expect(find.textContaining('rekan'), findsNWidgets(2));
+    expect(find.textContaining('On the server: edited by Rina, '), findsNWidgets(2));
+    expect(find.textContaining('rekan'), findsNothing, reason: 'pengumpul bukan pengubah');
     expect(tester.takeException(), isNull); // muat di 360 dp
 
     await tester.tap(find.widgetWithText(FilledButton, 'Keep mine').first);

@@ -1210,6 +1210,14 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     }
 
     final grouped = SyncService.groupErrors(r.errors);
+    final failed = r.failedIds.toSet();
+    final hasConflicts = _conflicts.any((c) => failed.contains(c.geoDataId));
+    final retryIds = r.retryableIds(_currentProject, {
+      for (final c in _conflicts) c.geoDataId,
+      for (final g in _geoDataList)
+        if (g.deletedOnServer) g.id,
+    });
+    final canRetry = r.projectFailed || failed.isEmpty || retryIds.isNotEmpty;
     showDialog<void>(
       context: context,
       builder: (ctx) => AppAlertDialog(
@@ -1251,16 +1259,23 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Close'),
           ),
-          FilledButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _syncNow(
-                  onlyIds: r.projectFailed || r.failedIds.isEmpty
-                      ? null
-                      : r.failedIds.toSet());
-            },
-            child: const Text('Retry failed'),
-          ),
+          if (canRetry)
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _syncNow(onlyIds: r.projectFailed || failed.isEmpty ? null : retryIds);
+              },
+              child: const Text('Retry failed'),
+            ),
+          // Konflik tidak selesai dengan mengirim ulang: user memilih versinya.
+          if (hasConflicts && !r.projectFailed)
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _openConflicts();
+              },
+              child: const Text('Choose versions'),
+            ),
         ],
       ),
     );
