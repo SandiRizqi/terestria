@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
+import '../utils/ios_container.dart';
 import '../models/project_model.dart';
 import '../models/feature_style.dart';
 import '../models/geo_data_model.dart';
@@ -39,7 +40,7 @@ class DatabaseService {
   DatabaseService._internal();
 
   static Database? _database;
-  static const int _databaseVersion = 12;
+  static const int _databaseVersion = 13;
 
   /// Versi skema DB (dicantumkan di info log diagnostik).
   static const int schemaVersion = _databaseVersion;
@@ -271,7 +272,8 @@ class DatabaseService {
         startedAt INTEGER NOT NULL,
         paused INTEGER NOT NULL DEFAULT 0,
         updatedAt INTEGER NOT NULL,
-        provider TEXT NOT NULL DEFAULT 'phone'
+        provider TEXT NOT NULL DEFAULT 'phone',
+        recordedMs INTEGER
       )
     ''');
     await db.execute('''
@@ -396,6 +398,14 @@ class DatabaseService {
       // Penugasan (gis-backend tasks/spec-assignments.md §9): tabel baru dan kolom `targetId`.
       await AssignmentStore.createTables(db);
       await GeoDataStore.addMissingColumns(db);
+    }
+
+    if (oldVersion < 13) {
+      // Lama merekam tanpa jeda (null = sesi dari versi lama).
+      final info = await db.rawQuery('PRAGMA table_info(tracking_sessions)');
+      if (missingColumns(info, const ['recordedMs']).isNotEmpty) {
+        await db.execute('ALTER TABLE tracking_sessions ADD COLUMN recordedMs INTEGER');
+      }
     }
   }
 
@@ -980,7 +990,8 @@ class DatabaseService {
 
   /// Baris `geo_data` → [GeoData] (kebalikan [geoDataToRow]).
   static GeoData geoDataFromRow(Map<String, dynamic> map) {
-    final formData = jsonDecode(map['formData']) as Map<String, dynamic>;
+    final formData =
+        jsonDecode(IosContainer.relocate(map['formData'] as String)) as Map<String, dynamic>;
     final pointsList = jsonDecode(map['points']) as List;
     final collectedBy = map['collectedBy'] as String?;
 

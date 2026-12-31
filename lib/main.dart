@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -22,6 +23,7 @@ import 'services/tracking/tracking_engine.dart';
 import 'utils/app_logger.dart';
 import 'widgets/auth/session_expiry_listener.dart';
 import 'services/tracking/tracking_persistence_coordinator.dart';
+import 'utils/ios_container.dart';
 import 'services/push_dispatcher.dart';
 
 /// Koordinator persistensi sesi tracking (restore + flush ke SQLite). Disimpan
@@ -38,6 +40,13 @@ void main() async {
       // 0. Log berkas diagnostik (bisa dibagikan dari Settings) — paling awal
       //    agar kegagalan init berikutnya ikut tercatat.
       await initAppLogging(source: 'app');
+
+      // Sebelum foto dan layer dibaca (lihat IosContainer).
+      try {
+        IosContainer.init((await getApplicationDocumentsDirectory()).path);
+      } catch (e) {
+        logWarn('App folder is unknown: $e', tag: 'APP');
+      }
 
       // 1. Initialize Firebase FIRST (CRITICAL!)
       try {

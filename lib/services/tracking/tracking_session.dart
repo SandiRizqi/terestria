@@ -28,19 +28,46 @@ class TrackingSession {
   final DateTime startedAt;
   final List<GeoPoint> points;
   final TrackSource source;
-  SessionState state;
+  SessionState _state;
+
+  Duration _recorded;
+  DateTime? _recordingSince; // null = tidak sedang merekam
+  final DateTime Function() _now;
+
+  SessionState get state => _state;
+  set state(SessionState next) {
+    if (next == _state) return;
+    final now = _now();
+    _recorded = recordedAt(now);
+    _recordingSince = next == SessionState.recording ? now : null;
+    _state = next;
+  }
+
+  /// Lama merekam sampai [now], tanpa waktu jeda dan tanpa waktu app mati.
+  Duration recordedAt(DateTime now) {
+    final since = _recordingSince;
+    return since == null || now.isBefore(since) ? _recorded : _recorded + now.difference(since);
+  }
 
   /// Naik setiap edit destruktif (undo/clear) — persistensi append-only lalu
   /// menulis ulang titik sesi ini alih-alih menambah dari posisi basi.
   int editVersion = 0;
 
+  /// [recorded]: lama merekam sesi yang dipulihkan; null = sesi baru.
   TrackingSession({
     required this.project,
     required this.startedAt,
     List<GeoPoint>? points,
     this.source = TrackSource.phone,
-    this.state = SessionState.recording,
-  }) : points = points ?? <GeoPoint>[];
+    SessionState state = SessionState.recording,
+    Duration? recorded,
+    DateTime Function()? now,
+  })  : points = points ?? <GeoPoint>[],
+        _state = state,
+        _recorded = recorded ?? Duration.zero,
+        _recordingSince =
+            recorded == null && state == SessionState.recording ? startedAt : null,
+        _now = now ?? DateTime.now;
 
   String get projectId => project.id;
   bool get isRecording => state == SessionState.recording;

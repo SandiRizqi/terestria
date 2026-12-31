@@ -70,13 +70,6 @@ List<TrackingSession> sortSessionsForPanel(Iterable<TrackingSession> sessions) =
         return byState != 0 ? byState : b.startedAt.compareTo(a.startedAt);
       });
 
-/// Durasi sesi: berjalan untuk sesi hidup; draft berhenti di titik terakhir.
-Duration sessionElapsed(TrackingSession s, DateTime now) {
-  if (!s.pendingSave) return now.difference(s.startedAt);
-  if (s.points.isEmpty) return Duration.zero;
-  return s.points.last.timestamp.difference(s.startedAt);
-}
-
 // ─── Banner di atas daftar project ───────────────────────────────────────────
 
 /// Banner di atas daftar project: ringkasan per status + nama project; tap →
@@ -566,7 +559,7 @@ class _SessionCard extends StatelessWidget {
                     icon: Icons.straighten, text: formatDistance(s.distanceMeters)),
                 _Metric(
                     icon: Icons.timer_outlined,
-                    text: formatElapsed(sessionElapsed(s, now))),
+                    text: formatElapsed(s.recordedAt(now))),
                 if (ago != null) _Metric(icon: Icons.gps_fixed, text: ago),
               ],
             ),

@@ -27,6 +27,7 @@ class SessionRepository {
         // Kolom lama `paused` menyimpan kode SessionState: 0/1/2.
         'paused': s.state.index,
         'provider': s.source.name,
+        'recordedMs': s.recordedAt(DateTime.now()).inMilliseconds,
         'updatedAt': DateTime.now().millisecondsSinceEpoch,
       };
 
@@ -50,7 +51,17 @@ class SessionRepository {
           orElse: () => TrackSource.phone, // baris lama (DB v4)
         ),
         points: points,
+        recorded: _recordedFromRow(row, points),
       );
+
+  /// Baris dari versi lama tidak punya lama merekam: sampai titik terakhir.
+  static Duration _recordedFromRow(Map<String, Object?> row, List<GeoPoint> points) {
+    final stored = row['recordedMs'] as int?;
+    if (stored != null) return Duration(milliseconds: stored);
+    if (points.isEmpty) return Duration.zero;
+    final ms = points.last.timestamp.millisecondsSinceEpoch - (row['startedAt'] as int);
+    return Duration(milliseconds: ms < 0 ? 0 : ms);
+  }
 
   /// Migrasi v5: tambah kolom `provider` hanya bila belum ada (hasil
   /// `PRAGMA table_info(tracking_sessions)`) — aman dijalankan berulang.

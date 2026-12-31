@@ -323,7 +323,7 @@ void main() {
 
       final old = (await db.loadGeoData('p1')).single;
       expect((old.points.length, old.targetId), (3, null));
-      expect(await (await db.database).getVersion(), 12);
+      expect(await (await db.database).getVersion(), DatabaseService.schemaVersion);
       await db.saveGeoData(old.copyWith(targetId: 't1'));
       expect((await db.loadGeoData('p1')).single.targetId, 't1');
       expect((await db.loadGeoDataListChecked('p1')).records.single.targetId, 't1');

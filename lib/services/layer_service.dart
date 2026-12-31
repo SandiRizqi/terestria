@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../utils/ios_container.dart';
 import '../models/layer_model.dart';
 
 /// Service to manage GeoJSON layers: persistence, file import, and helpers.
@@ -22,7 +23,7 @@ class LayerService {
     final layers = <LayerModel>[];
     for (final item in raw) {
       try {
-        layers.add(LayerModel.fromJson(jsonDecode(item) as Map<String, dynamic>));
+        layers.add(LayerModel.fromJson(jsonDecode(IosContainer.relocate(item)) as Map<String, dynamic>));
       } catch (_) {
         // skip corrupted entries
       }
@@ -39,7 +40,7 @@ class LayerService {
 
     final list = raw.map((e) {
       try {
-        return LayerModel.fromJson(jsonDecode(e) as Map<String, dynamic>);
+        return LayerModel.fromJson(jsonDecode(IosContainer.relocate(e)) as Map<String, dynamic>);
       } catch (_) {
         return null;
       }
@@ -63,7 +64,7 @@ class LayerService {
 
     final list = raw.map((e) {
       try {
-        return LayerModel.fromJson(jsonDecode(e) as Map<String, dynamic>);
+        return LayerModel.fromJson(jsonDecode(IosContainer.relocate(e)) as Map<String, dynamic>);
       } catch (_) {
         return null;
       }
