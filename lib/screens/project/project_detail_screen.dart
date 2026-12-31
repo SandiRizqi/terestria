@@ -11,6 +11,7 @@ import '../../models/project_model.dart';
 import '../../models/geo_data_model.dart';
 import '../../models/field_type_info.dart';
 import '../../models/form_field_model.dart';
+import '../../services/auto_sync_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/connectivity_service.dart';
 import '../../services/sync_service.dart';
@@ -384,6 +385,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   }
 
   void _initConnectivity() {
+    AutoSyncService.instance.lastRun.addListener(_onAutoSync);
     _connectivityService.startMonitoring();
     _isOnline = _connectivityService.isOnline;
     _connectivitySubscription = _connectivityService.connectivityStream.listen((isOnline) {
@@ -393,6 +395,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         });
       }
     });
+  }
+
+  void _onAutoSync() {
+    if (AutoSyncService.instance.lastRun.value != null && !_isSyncing) _loadGeoData(quiet: true);
   }
 
   void _onScroll() {
@@ -415,6 +421,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   @override
   void dispose() {
+    AutoSyncService.instance.lastRun.removeListener(_onAutoSync);
     _groupRequests.dispose();
     _searchController.dispose();
     _connectivitySubscription?.cancel();
@@ -481,9 +488,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   /// Record project ini yang berkonflik dengan versi server (lihat banner).
   List<SyncConflict> _conflicts = const [];
 
-  Future<void> _loadGeoData() async {
+  /// [quiet]: daftar yang tampil tidak diganti tanda memuat.
+  Future<void> _loadGeoData({bool quiet = false}) async {
     if (!mounted) return;
-    setState(() => _isLoading = true);
+    if (!quiet) setState(() => _isLoading = true);
     try {
       // Record yang tak bisa dibaca dilewati (lihat log DB); beri tahu user
       // agar tidak dikira hilang.

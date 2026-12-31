@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/project_model.dart';
+import '../../services/auto_sync_service.dart';
 import '../../services/assignments/assignment_source.dart';
 import '../../services/storage_service.dart';
 import '../../services/auth_service.dart';
@@ -68,6 +69,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   void _initConnectivity() {
+    AutoSyncService.instance.lastRun.addListener(_onAutoSync);
     _connectivityService.startMonitoring();
     _isOnline = _connectivityService.isOnline;
     _connectivitySubscription = _connectivityService.connectivityStream.listen((isOnline) {
@@ -81,13 +83,20 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   @override
   void dispose() {
+    AutoSyncService.instance.lastRun.removeListener(_onAutoSync);
     _searchController.dispose();
     _connectivitySubscription?.cancel();
     super.dispose();
   }
 
-  Future<void> _loadProjects() async {
-    setState(() => _isLoading = true);
+  void _onAutoSync() {
+    if (AutoSyncService.instance.lastRun.value != null) _loadProjects(quiet: true);
+  }
+
+  /// [quiet]: daftar yang tampil tidak diganti tanda memuat.
+  Future<void> _loadProjects({bool quiet = false}) async {
+    if (!mounted) return;
+    if (!quiet) setState(() => _isLoading = true);
     try {
       // Project tugas tampil di Assignments, tidak dobel di sini.
       final assigned = await const AssignmentSource().projectIds();
@@ -109,7 +118,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       });
       _applyFilters();
     } catch (e, stack) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
       crashlytics.recordError(e, stack, reason: 'Project: loadProjects failed');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

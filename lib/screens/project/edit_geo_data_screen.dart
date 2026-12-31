@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../models/form_field_model.dart';
+import '../../utils/field_values.dart';
+import '../../widgets/sync/conflict_sheet.dart';
 import '../../models/assignment.dart';
 import '../../models/feature_style.dart';
 import '../../models/geo_data_model.dart';
@@ -48,6 +53,22 @@ class EditGeoDataScreen extends StatefulWidget {
   State<EditGeoDataScreen> createState() => _EditGeoDataScreenState();
 }
 
+/// Record dasar untuk menyimpan edit yang dimulai dari [opened], bila [latest] sudah tersimpan.
+/// Isi sama (mis. auto-sync mengunggahnya selama diedit): pakai [latest], supaya versi servernya
+/// ikut. Isi berbeda (perubahan server masuk selama diedit): versi lama dipertahankan, supaya
+/// server mengembalikan konflik dan perubahan itu tidak tertimpa diam-diam.
+@visibleForTesting
+GeoData editBase(GeoData opened, GeoData? latest, Project project) {
+  if (latest == null) return opened;
+  final same = conflictChangeSummary(opened, latest, project).isEmpty &&
+      jsonEncode(featureStyleToJson(opened.style)) == jsonEncode(featureStyleToJson(latest.style));
+  if (same) return latest;
+  // Belum pernah melihat versi server: waktu dibuat pasti lebih lama dari versi itu.
+  return latest.serverUpdatedAt != null && opened.serverUpdatedAt == null
+      ? opened.copyWith(serverUpdatedAt: opened.createdAt)
+      : opened;
+}
+
 class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
   late final StorageService _storageService =
       widget.storageService ?? StorageService();
@@ -62,6 +83,22 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
 
   /// ID target tugas yang dikerjakan titik ini: tidak bisa diganti dari form.
   Map<String, dynamic> _locked = const {};
+
+  /// User sudah mengisi sesuatu; form sendiri bisa melengkapi nilai kosong tanpa disentuh.
+  bool _touched = false;
+
+  bool get _hasChanges =>
+      _geometryChanged ||
+      (_touched && _answers(_formData) != _answers(widget.geoData.formData)) ||
+      jsonEncode(featureStyleToJson(_style)) !=
+          jsonEncode(featureStyleToJson(widget.geoData.style));
+
+  String _answers(Map<String, dynamic> data) => jsonEncode([
+        for (final f in widget.project.formFields)
+          f.type == FieldType.photo
+              ? '${data[f.label] ?? ''}'.replaceAll('[]', '')
+              : displayFieldValue(f, data[f.label]).trim(),
+      ]);
 
   bool get _geometryChanged =>
       !GeometryEditSession.samePositions(_points, widget.geoData.points);
@@ -147,7 +184,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
           ? _formData
           : PhotoSyncService.mergeUploadedPhotoKeys(
               _formData, latest.formData, widget.project);
-      final updatedGeoData = widget.geoData.copyWith(
+      final updatedGeoData = editBase(widget.geoData, latest, widget.project).copyWith(
         formData: formData,
         points: _points,
         updatedAt: DateTime.now(),
@@ -177,7 +214,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
       context: context,
       builder: (ctx) => AppAlertDialog(
         title: const Text('Discard changes?'),
-        content: const Text('The corrected geometry has not been saved.'),
+        content: const Text('Your changes to this record have not been saved.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -213,7 +250,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
   Widget build(BuildContext context) {
     final type = widget.project.geometryType;
     return PopScope(
-      canPop: !_geometryChanged || _isSaving,
+      canPop: !_hasChanges || _isSaving,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         if (await _confirmDiscard() && mounted) Navigator.pop(context);
@@ -370,7 +407,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
                       controller: _formController,
                       onSaved: (data) => _formData = data,
                       onChanged: () {
-                        if (mounted) setState(() {});
+                        if (mounted) setState(() => _touched = true);
                       },
                       username: widget.geoData.collectedBy,
                       latitude:
