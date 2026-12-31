@@ -12,6 +12,7 @@ import '../../models/geo_data_model.dart';
 import '../../models/layer_model.dart';
 import '../../models/project_model.dart';
 import '../../services/assignments/assignment_source.dart';
+import '../../services/auto_sync_service.dart';
 import '../../services/geometry_edit.dart';
 import '../../services/project_rules.dart';
 import '../../services/photo_sync_service.dart';
@@ -193,6 +194,7 @@ class _EditGeoDataScreenState extends State<EditGeoDataScreen> {
         clearStyle: _style == null,
       ).withFormVersion(widget.project.formVersionForNewRecord);
       await _storageService.saveGeoData(updatedGeoData);
+      AutoSyncService.instance.recordSaved();
       logInfo(
           'Edited record ${widget.geoData.id} in "${widget.project.name}"'
           '${_geometryChanged ? ' (geometry ${widget.geoData.points.length} → ${_points.length} points)' : ''}',

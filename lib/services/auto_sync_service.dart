@@ -43,6 +43,7 @@ class AutoSyncService {
     bool Function()? authBlocked,
     Future<bool> Function()? loggedIn,
     DateTime Function()? now,
+    Future<int> Function()? pullChanges,
     this.debounce = const Duration(seconds: 15),
     this.retryInterval = const Duration(minutes: 15),
   })  : _isOnline = isOnline ?? (() => ConnectivityService().isOnline),
@@ -56,9 +57,11 @@ class AutoSyncService {
         _authBlocked = authBlocked ?? (() => AuthService().tokenRejected),
         _loggedIn = loggedIn ??
             (() async => (await AuthService().getToken()) != null),
-        _now = now ?? DateTime.now;
+        _now = now ?? DateTime.now,
+        _pullChanges = pullChanges;
 
-  static final AutoSyncService instance = AutoSyncService();
+  static final AutoSyncService instance =
+      AutoSyncService(pullChanges: () => SyncService().pullServerChanges());
 
   final bool Function() _isOnline;
   final Stream<bool> _onlineChanges;
@@ -69,6 +72,7 @@ class AutoSyncService {
   final bool Function() _authBlocked;
   final Future<bool> Function() _loggedIn;
   final DateTime Function() _now;
+  final Future<int> Function()? _pullChanges;
   final Duration debounce;
   final Duration retryInterval;
 
@@ -77,6 +81,15 @@ class AutoSyncService {
   /// Run terakhir (null = belum pernah di sesi app ini).
   final ValueNotifier<AutoSyncRun?> lastRun = ValueNotifier<AutoSyncRun?>(null);
 
+  /// Bertambah setiap kali perubahan dari server masuk ke HP; layar daftar memuat ulang.
+  final ValueNotifier<int> serverChanges = ValueNotifier<int>(0);
+
+  /// Jarak minimal antar cek otomatis perubahan di server.
+  static const pullEvery = Duration(minutes: 10);
+
+  static const _recordSaved = 'record saved';
+
+  DateTime? _lastPull;
   StreamSubscription<bool>? _connectivitySub;
   Timer? _debounceTimer;
   Timer? _periodic;
@@ -132,6 +145,7 @@ class AutoSyncService {
   void reset() {
     _failures = 0;
     _lastFailureAt = null;
+    _lastPull = null;
     lastRun.value = null;
   }
 
@@ -146,15 +160,46 @@ class AutoSyncService {
     _debounceTimer = Timer(debounce, () => runNow(reason));
   }
 
+  /// Titik baru atau hasil edit tersimpan di HP: kirim sebentar lagi bila online, tidak menunggu
+  /// koneksi berubah atau putaran berkala.
+  void recordSaved() {
+    if (isStarted) schedule(_recordSaved);
+  }
+
+  /// Ambil penolakan dan perubahan form dari server, paling sering tiap [pullEvery] kecuali
+  /// [force] (tarik untuk menyegarkan). Mengembalikan jumlah perubahan yang diterapkan.
+  Future<int> pullChanges({bool force = false}) async {
+    final pull = _pullChanges;
+    if (pull == null || !_isOnline() || _authBlocked()) return 0;
+    final last = _lastPull;
+    if (!force && last != null && _now().difference(last) < pullEvery) return 0;
+    _lastPull = _now();
+    try {
+      final changed = await pull();
+      if (changed > 0) {
+        logInfo('$changed change(s) received from the server', tag: _tag);
+        serverChanges.value++;
+      }
+      return changed;
+    } catch (e, st) {
+      logError('Could not check for server changes', tag: _tag, error: e, stack: st);
+      return 0;
+    }
+  }
+
   /// Jalankan bila syaratnya terpenuhi. Mengembalikan true bila sync berjalan.
   Future<bool> runNow(String reason) async {
-    if (_running || !_enabled()) return false;
+    if (!_enabled()) return false;
+    if (_running || _isSyncing.value) {
+      // Titik yang disimpan saat sync berjalan belum tentu ikut: coba lagi sesudahnya.
+      if (reason == _recordSaved && isStarted) schedule(reason);
+      return false;
+    }
     if (!_isOnline()) return false;
     if (_authBlocked()) {
       logDebug('Auto-sync skipped ($reason): session expired', tag: _tag);
       return false;
     }
-    if (_isSyncing.value) return false; // sync manual sedang berjalan
     final wait = backoffFor(_failures);
     if (_lastFailureAt != null && _now().difference(_lastFailureAt!) < wait) {
       logDebug('Auto-sync skipped ($reason): backing off ${wait.inMinutes} min',
@@ -166,7 +211,10 @@ class AutoSyncService {
     try {
       if (!await _loggedIn()) return false;
       final pending = await _pendingCount();
-      if (pending == 0) return false;
+      if (pending == 0) {
+        await pullChanges();
+        return false;
+      }
       logInfo('Auto-sync ($reason): $pending item(s) pending', tag: _tag);
       final result = await _syncAll();
       final ok = !result.hasErrors &&
@@ -194,6 +242,7 @@ class AutoSyncService {
         summary: summary,
         reasons: ok ? const [] : SyncService.groupErrors(result.errors),
       );
+      if (!result.abortedDueToConnection && !result.abortedDueToAuth) await pullChanges();
       return true;
     } catch (e, st) {
       _failures++;

@@ -386,6 +386,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
 
   void _initConnectivity() {
     AutoSyncService.instance.lastRun.addListener(_onAutoSync);
+    AutoSyncService.instance.serverChanges.addListener(_onServerChanges);
     _connectivityService.startMonitoring();
     _isOnline = _connectivityService.isOnline;
     _connectivitySubscription = _connectivityService.connectivityStream.listen((isOnline) {
@@ -395,6 +396,10 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
         });
       }
     });
+  }
+
+  void _onServerChanges() {
+    if (!_isSyncing) _loadGeoData(quiet: true);
   }
 
   void _onAutoSync() {
@@ -422,6 +427,7 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
   @override
   void dispose() {
     AutoSyncService.instance.lastRun.removeListener(_onAutoSync);
+    AutoSyncService.instance.serverChanges.removeListener(_onServerChanges);
     _groupRequests.dispose();
     _searchController.dispose();
     _connectivitySubscription?.cancel();
@@ -702,6 +708,8 @@ class _ProjectDetailScreenState extends State<ProjectDetailScreen> {
     });
 
     try {
+      // Form dulu: titik yang ditarik dinilai server dengan form terbaru.
+      await _syncService.refreshProjectFromServer(_currentProject.id);
       final result = await _syncService.pullGeoDataFromServer(
         _currentProject.id,
         forceFull: forceFull,

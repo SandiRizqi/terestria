@@ -14,6 +14,7 @@ import '../../widgets/map/compass_button.dart';
 import '../../widgets/map/map_attribution.dart';
 import '../../widgets/map/map_controls_column.dart';
 import '../../widgets/map/map_tool_button.dart';
+import '../../services/auto_sync_service.dart';
 import '../../services/gps_settings_service.dart';
 import '../../services/compass/compass_target.dart';
 import '../../widgets/compass/compass_panel.dart' show CompassFormTarget;
@@ -2317,6 +2318,7 @@ class _DataCollectionScreenState extends State<DataCollectionScreen>
       );
 
       await _storageService.saveGeoData(geoData);
+      AutoSyncService.instance.recordSaved();
 
       // Sesi project ini selesai → lepas dari manajer multi-project.
       if (_fixedTarget == null) TrackingSessionManager.instance.stop(widget.project.id);

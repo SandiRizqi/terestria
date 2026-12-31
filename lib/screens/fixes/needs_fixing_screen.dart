@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/geo_data_model.dart';
 import '../../models/project_model.dart';
+import '../../services/auto_sync_service.dart';
 import '../../services/needs_fixing_source.dart';
 import '../../services/storage_service.dart';
 import '../../services/sync_service.dart';
@@ -34,6 +35,9 @@ class NeedsFixingScreen extends StatefulWidget {
   /// Untuk test; default [SyncService.discardDeletedPoint].
   final Future<void> Function(String id)? discard;
 
+  /// Untuk test; default [AutoSyncService.pullChanges].
+  final Future<void> Function()? pullChanges;
+
   const NeedsFixingScreen(
       {super.key,
       this.load,
@@ -41,7 +45,8 @@ class NeedsFixingScreen extends StatefulWidget {
       this.loadRecord,
       this.openFix,
       this.sendAgain,
-      this.discard});
+      this.discard,
+      this.pullChanges});
 
   @override
   State<NeedsFixingScreen> createState() => _NeedsFixingScreenState();
@@ -54,14 +59,27 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
   @override
   void initState() {
     super.initState();
+    AutoSyncService.instance.serverChanges.addListener(_reload);
     _reload();
+  }
+
+  @override
+  void dispose() {
+    AutoSyncService.instance.serverChanges.removeListener(_reload);
+    super.dispose();
+  }
+
+  /// Tarik ke bawah: tanyakan penolakan dan form terbaru ke server, lalu muat ulang.
+  Future<void> _refresh() async {
+    await (widget.pullChanges ?? () => AutoSyncService.instance.pullChanges(force: true))();
+    await _reload();
   }
 
   Future<void> _reload() async {
     final items = await (widget.load ?? const NeedsFixingSource().load)();
     final loadProject = widget.loadProject ?? StorageService().getProjectById;
     for (final id in items.map((i) => i.record.projectId).toSet()) {
-      _projects[id] ??= await loadProject(id);
+      _projects[id] = await loadProject(id);
     }
     if (mounted) setState(() => _items = items);
   }
@@ -119,11 +137,14 @@ class _NeedsFixingScreenState extends State<NeedsFixingScreen> {
       appBar: templateAppBar(context, title: 'Needs fixing'),
       body: ContentWidth(child: items == null
           ? const Center(child: CircularProgressIndicator())
-          : items.isEmpty
-              ? const _Empty()
-              : RefreshIndicator(
-                  onRefresh: _reload,
-                  child: ListView.separated(
+          : RefreshIndicator(
+              onRefresh: _refresh,
+              child: items.isEmpty
+                  ? const CustomScrollView(
+                      physics: AlwaysScrollableScrollPhysics(),
+                      slivers: [SliverFillRemaining(hasScrollBody: false, child: _Empty())])
+                  : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: items.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(height: 10),
@@ -256,7 +277,7 @@ class _Empty extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
               const SizedBox(height: 4),
-              Text('Rejected points show up here after a sync.',
+              Text('Rejected points show up here. Pull down to check the server.',
                   textAlign: TextAlign.center, style: TextStyle(color: AppTheme.textSecondary)),
             ],
           ),

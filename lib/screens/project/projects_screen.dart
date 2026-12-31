@@ -70,6 +70,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   void _initConnectivity() {
     AutoSyncService.instance.lastRun.addListener(_onAutoSync);
+    AutoSyncService.instance.serverChanges.addListener(_onServerChanges);
     _connectivityService.startMonitoring();
     _isOnline = _connectivityService.isOnline;
     _connectivitySubscription = _connectivityService.connectivityStream.listen((isOnline) {
@@ -84,9 +85,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   @override
   void dispose() {
     AutoSyncService.instance.lastRun.removeListener(_onAutoSync);
+    AutoSyncService.instance.serverChanges.removeListener(_onServerChanges);
     _searchController.dispose();
     _connectivitySubscription?.cancel();
     super.dispose();
+  }
+
+  void _onServerChanges() {
+    _loadProjects(quiet: true);
   }
 
   void _onAutoSync() {

@@ -1336,6 +1336,75 @@ class SyncService {
         }
       });
 
+  /// Perubahan server untuk data yang SUDAH ada di HP: form project yang diubah di WebGIS dan
+  /// titik yang ditolak pemeriksa. Tidak mengunduh titik orang lain, jadi ringan untuk
+  /// dijalankan berkala. Mengembalikan jumlah project dan titik yang berubah di HP.
+  Future<int> pullServerChanges() => runExclusive(() async {
+        var changed = 0;
+        final projects = (await _storageService.loadProjects())
+            .where((p) => p.isSynced && p.accessLost == null)
+            .toList();
+        for (final project in projects) {
+          final rejected = await _pullRejections(project.id);
+          if (rejected == null) break; // server tidak terjangkau: lanjut di putaran berikutnya
+          changed += rejected;
+          final after = await refreshProjectFromServer(project.id);
+          if (after != null && after.updatedAt.isAfter(project.updatedAt)) changed++;
+        }
+        await _groupRequests?.refreshMine(force: true);
+        await _refreshAssignments?.call();
+        return changed;
+      });
+
+  /// Terapkan penolakan baru di [projectId] pada titik yang ada di HP. Null bila server tidak
+  /// terjangkau atau sesi berakhir.
+  Future<int?> _pullRejections(String projectId) async {
+    final key = 'rejected_$projectId';
+    final since = await _watermark.getLastPull(key);
+    final after = since == null
+        ? ''
+        : '&updated_after=${Uri.encodeQueryComponent(since.toIso8601String())}';
+    var applied = 0;
+    var failed = false;
+    DateTime? newest;
+    try {
+      final project = await _storageService.getProjectById(projectId);
+      var pages = 1;
+      for (var page = 1; page <= pages; page++) {
+        final response = await _apiService.get('${ApiConfig.syncDataEndpoint}by-project/'
+            '?project_id=$projectId&status=rejected&page=$page&page_size=100$after');
+        if (response.statusCode == 401) return null;
+        final body = response.statusCode == 200 ? _decodeObject(response.body) : null;
+        if (body == null) return applied;
+        pages = parseInt(body['total_pages']) ?? 1;
+        for (final raw in body['data'] as List? ?? const []) {
+          if (raw is! Map || raw['isDeleted'] == true) continue;
+          try {
+            final record = GeoData.fromJson(Map<String, dynamic>.from(raw));
+            // Server lama yang belum mengenal status ini mengabaikan filternya.
+            if (record.verificationStatus != 'rejected') continue;
+            if (newest == null || record.updatedAt.isAfter(newest)) newest = record.updatedAt;
+            final local = await _storageService.getGeoDataById(record.id);
+            if (local == null || (local.serverUpdatedAt?.isAtSameMomentAs(record.updatedAt) ?? false)) {
+              continue;
+            }
+            final result = await _applyServerRecord(record, raw, project);
+            if (result != ServerRecordApplied.unchanged) applied++;
+          } catch (e, st) {
+            failed = true;
+            logError('Could not apply the rejection of ${raw['id']}',
+                tag: _tag, error: e, stack: st);
+          }
+        }
+      }
+      if (!failed && newest != null) await _watermark.setLastPull(key, newest);
+      return applied;
+    } catch (e) {
+      logWarn('Rejections of $projectId could not be checked: $e', tag: _tag);
+      return null;
+    }
+  }
+
   /// Pull projects from server and save to local database (eksklusif).
   Future<SyncResult> pullProjectsFromServer() =>
       runExclusive(_pullProjectsFromServer);

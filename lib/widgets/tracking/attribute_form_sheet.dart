@@ -6,6 +6,7 @@ import '../../models/geo_data_model.dart';
 import '../../models/layer_model.dart';
 import '../../models/project_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/auto_sync_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/storage_service.dart';
 import '../../services/project_rules.dart';
@@ -125,6 +126,7 @@ class _AttributeFormSheetState extends State<AttributeFormSheet> {
         style: _style,
       );
       await _storage.saveGeoData(geoData);
+      AutoSyncService.instance.recordSaved();
       logInfo(
           'Saved tracking record ${geoData.id} (${geoData.points.length} '
           'points) in "${widget.project.name}"',

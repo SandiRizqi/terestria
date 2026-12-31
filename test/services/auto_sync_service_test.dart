@@ -181,4 +181,80 @@ void main() {
       expect(runs, 2);
     });
   });
+
+  test('titik yang disimpan saat online terkirim tanpa menunggu putaran berkala', () {
+    fakeAsync((async) {
+      var runs = 0;
+      final syncing = ValueNotifier(false);
+      final svc = AutoSyncService(
+        isOnline: () => true,
+        onlineChanges: const Stream<bool>.empty(),
+        syncAll: () async {
+          runs++;
+          return _result();
+        },
+        isSyncing: syncing,
+        enabled: () => true,
+        pendingCount: () async => 1,
+        authBlocked: () => false,
+        loggedIn: () async => true,
+        now: () => DateTime(2026, 12, 31, 8),
+      );
+      svc.recordSaved();
+      async.elapse(const Duration(minutes: 1));
+      expect(runs, 0, reason: 'belum login: pengawas belum berjalan');
+
+      svc.start();
+      async.elapse(const Duration(seconds: 20));
+      expect(runs, 1, reason: 'app dibuka');
+
+      svc.recordSaved();
+      async.elapse(const Duration(seconds: 20));
+      expect(runs, 2);
+
+      // Disimpan saat sync manual berjalan: dikirim sesudahnya.
+      syncing.value = true;
+      svc.recordSaved();
+      async.elapse(const Duration(seconds: 40));
+      expect(runs, 2);
+      syncing.value = false;
+      async.elapse(const Duration(seconds: 20));
+      expect(runs, 3);
+      svc.stop();
+    });
+  });
+
+  test('perubahan server ditanyakan juga saat tidak ada yang perlu dikirim, dibatasi waktu',
+      () async {
+    var pulls = 0, changed = 1, notified = 0, online = true;
+    var now = DateTime(2026, 12, 31, 8);
+    final svc = AutoSyncService(
+      isOnline: () => online,
+      onlineChanges: const Stream<bool>.empty(),
+      syncAll: () async => _result(),
+      isSyncing: ValueNotifier(false),
+      enabled: () => true,
+      pendingCount: () async => 0,
+      authBlocked: () => false,
+      loggedIn: () async => true,
+      now: () => now,
+      pullChanges: () async {
+        pulls++;
+        return changed;
+      },
+    );
+    svc.serverChanges.addListener(() => notified++);
+
+    await svc.runNow('app opened');
+    expect([pulls, notified], [1, 1]);
+    now = now.add(const Duration(minutes: 5));
+    await svc.runNow('periodic');
+    expect(pulls, 1, reason: 'belum waktunya');
+    changed = 0;
+    await svc.pullChanges(force: true);
+    expect([pulls, notified], [2, 1], reason: 'tanpa perubahan layar tidak memuat ulang');
+    online = false;
+    await svc.pullChanges(force: true);
+    expect(pulls, 2);
+  });
 }
