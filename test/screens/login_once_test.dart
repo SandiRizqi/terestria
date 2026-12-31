@@ -24,6 +24,8 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(0), 'andi');
       await tester.enterText(find.byType(TextFormField).at(1), 'contoh123');
       for (var i = 0; i < 2; i++) {
+        // Fokus lagi: Done menutup keyboard.
+        await tester.showKeyboard(find.byType(TextFormField).at(1));
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pump();
       }
