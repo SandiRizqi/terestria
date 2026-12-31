@@ -161,18 +161,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           onCopy: () => _copyToClipboard(user.email!, 'Email'),
                         ),
 
-                      if (user.token != null) ...[
-                        _buildSectionTitle('Authentication'),
-                        _buildInfoCard(
-                          icon: Icons.key_outlined,
-                          label: 'User Token',
-                          value: _maskToken(user.token!),
-                          onCopy: () =>
-                              _copyToClipboard(user.token!, 'User Token'),
-                          isSecret: true,
-                        ),
-                      ],
-
                       _buildSectionTitle('Notifications'),
                       _buildInfoCard(
                         icon: Icons.notifications_outlined,
