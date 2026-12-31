@@ -116,7 +116,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('T17 Profile: AppBar template, kartu akun, token disamarkan',
+  testWidgets('T17 Profile: AppBar template, kartu akun, token login tidak ditampilkan',
       (tester) async {
     await _push(
       tester,
@@ -134,9 +134,9 @@ void main() {
     expect(find.text('RP'), findsOneWidget, reason: 'avatar inisial');
     expect(find.text('Rizky Pratama'), findsOneWidget);
     expect(find.text('rizky@example.com'), findsOneWidget);
-    expect(find.text('abcd...wxyz'), findsOneWidget);
+    expect(find.text('User Token'), findsNothing);
     expect(find.text('Device Token'), findsOneWidget);
-    expect(find.byTooltip('Copy'), findsNWidgets(3));
+    expect(find.byTooltip('Copy'), findsNWidgets(2));
     expect(
         find.ancestor(
             of: find.text('Username'), matching: find.byType(TemplateCard)),
