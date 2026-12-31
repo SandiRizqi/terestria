@@ -18,7 +18,7 @@ const List<FieldTypeInfo> fieldTypeInfos = [
   FieldTypeInfo(FieldType.text, 'Text', Icons.text_fields, 'Short text, one line'),
   FieldTypeInfo(FieldType.textarea, 'Long text', Icons.notes,
       'Notes over several lines'),
-  FieldTypeInfo(FieldType.number, 'Number', Icons.numbers, 'Whole number'),
+  FieldTypeInfo(FieldType.number, 'Number', Icons.numbers, 'Number, decimals allowed'),
   FieldTypeInfo(FieldType.decimal, 'Decimal', Icons.straighten,
       'Number with decimals'),
   FieldTypeInfo(FieldType.date, 'Date', Icons.calendar_today, 'A date'),

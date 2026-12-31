@@ -104,7 +104,7 @@ void main() {
       expect(fieldCardSubtitle(f(FieldType.text, required: true),
           isUniqueKey: false), 'Required');
       expect(fieldCardSubtitle(f(FieldType.number), isUniqueKey: false),
-          'Whole number');
+          'Number, decimals allowed');
       expect(fieldCardSubtitle(f(FieldType.text, required: true),
           isUniqueKey: true), 'Required · Unique key');
     });
